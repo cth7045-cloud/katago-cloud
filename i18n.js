@@ -20,13 +20,16 @@
     }
     return "en";
   }
+  // 검색 로봇(구글·네이버 Yeti·빙·다음 등)은 브라우저 언어(대개 en-US)로 바꾸지 않고 원문 한국어 그대로 (2026-11-29: 네이버 '미색인' 확인 중
+  // 찾음 — 영어로 페이지를 띄우는 로봇에게 한국어 사이트가 영어로 보였음). 주소에 ?lang=을 주면 그 언어로.
+  const bot = /googlebot|google-inspectiontool|bingbot|yeti\/|daumoa|duckduckbot|baiduspider|yandexbot|applebot|slurp|petalbot|crawler|spider/i.test(navigator.userAgent || "");
   let lang = "ko";
   try {
     const q = new URLSearchParams(location.search).get("lang");
-    if (ok(q)) localStorage.setItem("kgv.lang", q);
-    const saved = localStorage.getItem("kgv.lang");
-    lang = ok(saved) ? saved : detect();
-  } catch { lang = detect(); }
+    if (ok(q) && !bot) localStorage.setItem("kgv.lang", q);
+    const saved = bot ? null : localStorage.getItem("kgv.lang");
+    lang = ok(q) && bot ? q : ok(saved) ? saved : bot ? "ko" : detect();
+  } catch { lang = bot ? "ko" : detect(); }
   const me = document.currentScript, base = me ? me.src.replace(/[^/]*$/, "") : "";
   const api = {
     lang, locale: LOCALE[lang], list: LANGS,
