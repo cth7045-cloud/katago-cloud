@@ -1472,13 +1472,15 @@ function resultWords(re) {
   const m = /^\s*([BW])\s*\+\s*(.*)$/i.exec(re || "");
   if (!m) return /^(0|draw|jigo)$/i.test((re || "").trim()) ? "무승부" : (re || "");
   const who = m[1].toUpperCase() === "B" ? "흑" : "백", how = m[2].trim();
-  return `${re} ${who}승 ${who} 승 ` + (/^r/i.test(how) ? `${who}불계승 불계` : /^\d/.test(how) ? `${who}${how}집승 ${how}집` : how);
+  const num = /^\d+(\.\d+)?$/.test(how) ? String(Number(how)) : how;
+  return `${re} ${who}승 ${who} 승 ` + (/^r/i.test(how) ? `${who}불계승 불계` : /^\d/.test(how) ? `${who}${num}집승 ${num}집` : how);
 }
 // 폰의 내 기보 카드: 제목 아래 작은 한 줄 (결과 · 수 · 분석, 제목에 없으면 대국자·대국일)
 function mineMeta(k) {
   const m = /^\s*([BW])\s*\+\s*(.*)$/i.exec(k.result || ""), how = m ? m[2].trim() : "";
-  const res = m ? `${m[1].toUpperCase() === "B" ? "흑" : "백"} ${/^r/i.test(how) ? "불계승" : /^t/i.test(how) ? "시간승" : /^\d/.test(how) ? how + "집승" : "승"}`
+  const raw = m ? `${m[1].toUpperCase() === "B" ? "흑" : "백"} ${/^r/i.test(how) ? "불계승" : /^t/i.test(how) ? "시간승" : /^\d+(\.\d+)?$/.test(how) ? Number(how) + "집승" : /^\d/.test(how) ? how + "집승" : "승"}`
     : /^(0|draw|jigo)$/i.test((k.result || "").trim()) ? "무승부" : "";
+  const res = raw.replace(/(\d+\.\d*?)0+(?=집승)/g, "$1").replace(/\.+(?=집승)/g, "");
   const t = k.title || "", names = (k.black || k.white) && !(t.includes(k.black || "") && t.includes(k.white || "")) ? `${k.black || "?"} vs ${k.white || "?"}` : "";
   return [names, k.game_date && !t.includes(k.game_date) ? k.game_date : "", res, `${k.moves}수`, k.analyzed ? `분석 ${k.analyzed}` : ""].filter(Boolean).map(esc).join(" · ");
 }

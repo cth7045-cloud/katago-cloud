@@ -8212,12 +8212,12 @@ function drawSide() {
 function emptyHint(el, text) { if (text) el.dataset.empty = text; else delete el.dataset.empty; }
 function resultText(re) {
   const m = /^\s*([BW])\s*\+\s*(.*)$/i.exec(re || "");
-  if (!m) return /^(0|draw|jigo)$/i.test((re || "").trim()) ? "무승부" : (re || "");
+  if (!m) return /^(0|draw|jigo)$/i.test((re || "").trim()) ? "무승부" : (re || "").replace(/(\d+\.\d*?)0+(?=집승)/g, "$1").replace(/\.+(?=집승)/g, "");
   const who = m[1].toUpperCase() === "B" ? "흑" : "백", how = m[2].trim();
   if (/^r(esign)?$/i.test(how)) return who + " 불계승";
   if (/^t(ime)?$/i.test(how)) return who + " 시간승";
   if (/^f(orfeit)?$/i.test(how)) return who + " 반칙승";
-  if (/^\d+(\.\d+)?$/.test(how)) return `${who} ${how}집승`;
+  if (/^\d+(\.\d+)?$/.test(how)) return `${who} ${Number(how)}집승`;
   return who + " 승";
 }
 function drawGameInfo() {
