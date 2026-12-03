@@ -895,7 +895,56 @@ button.primary:hover { background: var(--blue-deep); }
 #rveBar { position: fixed; z-index: 950; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center;
   flex-wrap: wrap; justify-content: center; gap: 6px 8px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 10px; border-radius: 16px;
   background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(23, 26, 34, .22), 0 0 0 1px var(--line); font-size: 14px; }
-body.rve-on #saveMine { display: none !important; }   /* the report saves itself; a copy in 내 기보 is not what is being edited */
+body.rve-on #saveMine { display: none !important; }
+/* 그림 (2026-12-03): what the admin drew on a figure, the window to draw in, the notes' 서식 bar */
+.rv-svg .rv-lb { font-size: 14px; font-weight: 800; } .rv-svg .rv-lb.s2 { font-size: 11px; letter-spacing: -.03em; }
+.rv-svg .rv-tx { font-size: 15px; font-weight: 800; text-anchor: start; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.rve-figbtn { cursor: pointer; border-radius: 8px; transition: box-shadow .15s; } .rve-figbtn:hover { box-shadow: 0 0 0 3px rgba(44, 92, 246, .35); }
+.rve-c.red { color: #d0393e; } .rve-c.blue { color: #2c5cf6; } .rve-c.green { color: #1a7f46; }
+.rve-fmt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.rve-fmt button { min-height: 28px; min-width: 30px; padding: 2px 9px; font: inherit; font-size: 13px; font-weight: 650; border: 0; border-radius: 8px; background: #eef1f7; color: #171a22; cursor: pointer; }
+.rve-fmt button:hover { background: #e2e7f1; } .rve-fmt button.rve-c.red { color: #d0393e; } .rve-fmt button.rve-c.blue { color: #2c5cf6; } .rve-fmt button.rve-c.green { color: #1a7f46; }
+.rve-fmt .sep { width: 1px; height: 18px; background: #dde2ec; margin: 0 3px; }
+#rveFig { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: #e6e9f0; color: #171a22; }
+#rveFig[hidden] { display: none; }
+#rveFig button { font: inherit; font-size: 13.5px; font-weight: 650; min-height: 34px; padding: 4px 12px; border: 0; border-radius: 999px; background: #fff; color: #171a22; cursor: pointer; }
+#rveFig button:hover { background: #f1f3f8; } #rveFig button:disabled { opacity: .4; cursor: default; }
+#rveFig button.pri { background: #2c5cf6; color: #fff; } #rveFig button.pri:hover { background: #1f47d6; }
+.rf-top { display: flex; align-items: center; gap: 6px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); background: #fff; box-shadow: 0 1px 0 #dde2ec; }
+#rveFig button, .rf-opts label { white-space: nowrap; }
+.rf-top #rfTitle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.rf-top .rv-msg { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: #6b7285; }
+#rveFig button.rf-ic { width: 36px; padding: 0; background: #eef1f7; display: inline-grid; place-items: center; }
+#rveFig .rf-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } #rveFig .rf-top button:not(.pri) { background: #eef1f7; }
+.rf-tools { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 12px 4px; }
+#rveFig .rf-tools button { min-width: 36px; padding: 4px 11px; }
+#rveFig .rf-tools button.sym { font-size: 16px; padding: 0 8px; }
+#rveFig .rf-tools button.on, #rveFig .rf-opts .seg button.on { background: #171a22; color: #fff; }
+.rf-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 4px 12px 6px; font-size: 13.5px; }
+.rf-opts label { display: inline-flex; align-items: center; gap: 6px; }
+.rf-opts select, .rf-opts input { font: inherit; font-size: 14px; min-height: 32px; box-sizing: border-box; border: 1px solid #dde2ec; border-radius: 8px; padding: 3px 8px; background: #fff; color: #171a22; }
+.rf-opts #rfFollow { width: 64px; } .rf-opts .rf-text { width: 180px; max-width: 100%; }
+.rf-opts .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: #fff; }
+#rveFig .rf-opts .seg button { flex: 0 0 auto; width: auto; min-width: 0; min-height: 30px; padding: 2px 12px; background: transparent; white-space: nowrap; }
+.rf-colors { display: inline-flex; gap: 5px; }
+#rveFig .rf-colors button { width: 30px; min-width: 30px; min-height: 30px; height: 30px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .08); }
+#rveFig .rf-colors button.on { box-shadow: 0 0 0 2px #e6e9f0, 0 0 0 4px #171a22; }
+.rf-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: 6px 10px; overflow: hidden; }
+#rfStage svg.rv-svg { width: 100%; height: 100%; max-width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.rf-note { min-height: 18px; padding: 0 12px calc(8px + env(safe-area-inset-bottom)); font-size: 12.5px; color: #6b7285; text-align: center; }
+@media (max-width: 640px) {
+  .rf-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .rf-tools::-webkit-scrollbar { display: none; }
+  #rveFig .rf-tools button { flex: 0 0 auto; }
+  #rveFig .rf-top #rfClear { padding: 4px 10px; }
+  .rf-top .rv-msg { display: none; }
+}
+@media (prefers-color-scheme: dark) {
+  #rveFig { background: #0c1222; color: #e8ebf2; } .rf-top { background: #141b2e; box-shadow: 0 1px 0 #243049; }
+  #rveFig button, #rveFig .rf-top button:not(.pri), #rveFig button.rf-ic { background: #1d2740; color: #e8ebf2; } #rveFig button:hover { background: #26324f; }
+  #rveFig .rf-tools button.on, #rveFig .rf-opts .seg button.on { background: #e8ebf2; color: #0c1222; }
+  .rf-opts .seg { background: #1d2740; } .rf-opts select, .rf-opts input { background: #141b2e; color: #e8ebf2; border-color: #243049; }
+  #rveFig .rf-colors button.on { box-shadow: 0 0 0 2px #0c1222, 0 0 0 4px #e8ebf2; } .rf-note, .rf-top .rv-msg { color: #98a2b8; }
+}   /* the report saves itself; a copy in 내 기보 is not what is being edited */
 #rveBarText { font-weight: 700; padding: 0 4px; font-variant-numeric: tabular-nums; }
 #rveBar button.pri { background: var(--blue); color: #fff; } #rveBar button.pri:hover { background: var(--blue-deep); } #rveBar button:disabled { opacity: .45; cursor: default; }
 .rv-pdf .rv-toc { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important; }
@@ -1413,6 +1462,26 @@ body.playing .menubar #reviewOpen, body.playing .menubar #saveMine { display: no
   <button type="button" id="rveBarAdd" class="pri">이 수를 장면으로</button><button type="button" id="rveBarDone" class="pri" hidden>참고도로 넣기</button><button type="button" id="rveBarCancel" hidden>취소</button>
   <button type="button" id="rveBarReport">리포트</button>
   <span id="rveBarMsg" class="rv-msg" role="status"></span>
+</div>
+<div id="rveFig" role="dialog" aria-modal="true" aria-label="그림 편집" hidden>
+  <div class="rf-top">
+    <b id="rfTitle">그림 편집</b>
+    <span id="rfMsg" class="rv-msg" role="status"></span>
+    <button type="button" id="rfUndo" class="rf-ic" title="실행 취소 (Ctrl+Z)" aria-label="실행 취소"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button type="button" id="rfRedo" class="rf-ic" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button type="button" id="rfClear">모두 지우기</button>
+    <button type="button" id="rfDone" class="pri">완료</button>
+  </div>
+  <div class="rf-tools" id="rfTools" role="toolbar" aria-label="도구"></div>
+  <div class="rf-opts">
+    <span class="rf-colors" id="rfColors" role="group" aria-label="색"></span>
+    <input id="rfText" class="rf-text" maxlength="40" placeholder="넣을 글" aria-label="넣을 글" hidden>
+    <span class="seg" id="rfRange" role="group" aria-label="보일 곳"><button type="button" data-v="auto">자동</button><button type="button" data-v="whole">판 전체</button><button type="button" data-v="crop">직접</button></span>
+    <label id="rfNumWrap">번호 <select id="rfNum"><option value="one">1부터</option><option value="real">실제 수</option><option value="none">없음</option></select></label>
+    <label id="rfFollowWrap">이어서 보일 실전 <input id="rfFollow" type="number" min="0" max="30" inputmode="numeric"> 수</label>
+  </div>
+  <div class="rf-stage" id="rfStage"></div>
+  <div class="rf-note" id="rfNote"></div>
 </div>
 
 <dialog id="gmEndDlg" aria-label="대국 종료">
@@ -3502,6 +3571,11 @@ $("hideEval").onchange = () => {
   hover = null; selectedPv = null; schedule();
 };
 document.addEventListener("keydown", e => {
+  if (rfs) {   // 그림 편집: Esc closes it (leaving the text box first), Ctrl+Z · Ctrl+Y (Ctrl+Shift+Z) undo and redo
+    if (e.key === "Escape") { if (e.target === $("rfText")) e.target.blur(); else rveFigClose(); }
+    else if ((e.ctrlKey || e.metaKey) && !e.target.matches("input, textarea, select") && /^[zy]$/i.test(e.key)) { e.preventDefault(); rfStep(!(e.key.toLowerCase() === "y" || e.shiftKey)); }
+    return;
+  }
   if (rvState) {   // 복기 리포트 over the screen (편집: Esc leaves a field first, then goes to the board)
     if (e.key === "Escape") { if (rve && e.target.matches("input, select, textarea")) e.target.blur(); else if (rve) rveToBoard(null); else leaveReview(); }
     return;
@@ -6683,14 +6757,17 @@ function rvCrop(pts) {   // [x0, x1, y0, y1]: around the stones, out to an edge 
 }
 // One diagram (SVG): grid as it stands, then the numbered stones; a point already shown (a stone taken there, or a numbered one)
 // gets no second stone but a note "k = j" (or "k = Q4" for a stone that was there before). ring: "mistake" / "blunder" / "".
-function rvBoard(grid, stones, crop) {
-  const [x0, x1, y0, y1] = crop, S = 26, P = 20, cut = S * .55;
+// items = the 그림 an admin drew on it (복기 리포트 편집, rvItemsSvg): 칠하기 under the stones, the rest over them. no null = a stone
+// shown without its number.
+const RV_S = 26, RV_P = 20;
+function rvBoard(grid, stones, crop, items = null) {
+  const [x0, x1, y0, y1] = crop, S = RV_S, P = RV_P, cut = S * .55;
   const X = x => P + (x - x0) * S, Y = y => P + (y - y0) * S, W = P * 2 + (x1 - x0) * S, H = P * 2 + (y1 - y0) * S;
   const shown = Array.from(grid), label = new Map(), notes = [], top = [];
   for (const s of stones) {
     const i = idx(s.xy[0], s.xy[1]);
-    if (shown[i]) { notes.push(`${s.no} = ${label.has(i) ? label.get(i) : gtp(s.xy[0], s.xy[1])}`); continue; }
-    shown[i] = s.color === "B" ? 1 : 2; label.set(i, s.no); if (s.ring) top.push([i, s.ring]);
+    if (shown[i]) { if (s.no !== null) notes.push(`${s.no} = ${label.has(i) ? label.get(i) : gtp(s.xy[0], s.xy[1])}`); continue; }
+    shown[i] = s.color === "B" ? 1 : 2; if (s.no !== null) label.set(i, s.no); if (s.ring) top.push([i, s.ring]);
   }
   let g = `<svg class="rv-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"><rect width="${W}" height="${H}" rx="6" class="rv-wood"/>`;
   for (let x = x0; x <= x1; x++) g += `<line x1="${X(x)}" y1="${Y(y0) - (y0 ? cut : 0)}" x2="${X(x)}" y2="${Y(y1) + (y1 < N - 1 ? cut : 0)}"${x === 0 || x === N - 1 ? ' class="e"' : ""}/>`;
@@ -6700,13 +6777,53 @@ function rvBoard(grid, stones, crop) {
   for (const [sx, sy] of stars) if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) g += `<circle cx="${X(sx)}" cy="${Y(sy)}" r="2.4" class="rv-star"/>`;
   for (let x = x0; x <= x1; x++) g += `<text x="${X(x)}" y="${P * .48}" class="rv-co">${LETTERS[x]}</text>`;
   for (let y = y0; y <= y1; y++) g += `<text x="${P * .45}" y="${Y(y)}" class="rv-co">${N - y}</text>`;
+  if (items && items.length) g += rvItemsSvg(items, shown, X, Y, S, true);
   for (let i = 0; i < N * N; i++) {
     const c = shown[i], x = i % N, y = (i / N) | 0; if (!c || x < x0 || x > x1 || y < y0 || y > y1) continue;
     g += `<circle cx="${X(x)}" cy="${Y(y)}" r="${S * .47}" class="${c === 1 ? "rv-b" : "rv-w"}"/>`;
     if (label.has(i)) { const t = String(label.get(i)); g += `<text x="${X(x)}" y="${Y(y)}" class="rv-n ${c === 1 ? "on-b" : "on-w"}${t.length > 2 ? " s3" : ""}">${t}</text>`; }
   }
   for (const [i, ring] of top) { const x = i % N, y = (i / N) | 0; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) g += `<circle cx="${X(x)}" cy="${Y(y)}" r="${S * .56}" class="rv-ring ${ring}"/>`; }
+  if (items && items.length) g += rvItemsSvg(items, shown, X, Y, S, false);
   return {svg: g + "</svg>", notes};
+}
+// 그림 (user 2026-12-03 "상세하게 해설 가능하게 바둑판 위에 그림을 그리거나, 다른 편집프로그램에서 제공하는 기능들도"): what the
+// admin drew on a figure of the report, in board coordinates (a point [x, y] = an intersection; pen strokes and 글상자 any
+// place) so the figure can be cut to any part. 기호 △□○✕ and 글자 sit on a point (one 기호 a point, like SGF's TR/SQ/CR/MA/LB),
+// 화살표·선 join two points, 칠하기 shades a point's square (under the stones), 흐리게 fades a stone, 펜·형광펜 are free lines,
+// 글 is a line of text. Colours: 기본 = black, white on a black stone (or yellow for 형광펜, blue for 칠하기).
+const RVE_INK = {auto: "", red: "#e5484d", blue: "#2c5cf6", green: "#1f9d55", orange: "#f08c00", purple: "#8e4ec6"};
+const RVE_INK_NAMES = [["auto", "기본"], ["red", "빨강"], ["blue", "파랑"], ["green", "초록"], ["orange", "주황"], ["purple", "보라"]];
+function rvItemsSvg(items, shown, X, Y, S, under) {
+  const f = v => v.toFixed(1), out = [];
+  const on = p => p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N ? shown[idx(p[0], p[1])] : 0;
+  const halo = (d, w) => `<path d="${d}" style="fill:none;stroke:#fff;stroke-width:${w + 2.6};stroke-linecap:round;stroke-linejoin:round;opacity:.85"/>`;
+  for (const it of items) {
+    if ((it.k === "area") !== under) continue;
+    const st = it.p && Number.isInteger(it.p[0]) ? on(it.p) : 0, col = RVE_INK[it.c] || (st === 1 ? "#ffffff" : "#171a22");
+    const cx = it.p ? X(it.p[0]) : 0, cy = it.p ? Y(it.p[1]) : 0, mark = `fill:none;stroke:${col};stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round`;
+    if (it.k === "area") out.push(`<rect x="${f(cx - S / 2)}" y="${f(cy - S / 2)}" width="${S}" height="${S}" style="fill:${RVE_INK[it.c] || "#2c5cf6"};opacity:.26"/>`);
+    else if (it.k === "dim") out.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(S * .5)}" class="rv-wood" style="opacity:.64"/>`);
+    else if (it.k === "tr") { const r = S * .3; out.push(`<path d="M${f(cx)} ${f(cy - r)}L${f(cx - r * .866)} ${f(cy + r * .5)}L${f(cx + r * .866)} ${f(cy + r * .5)}Z" style="${mark}"/>`); }
+    else if (it.k === "sq") { const r = S * .2; out.push(`<path d="M${f(cx - r)} ${f(cy - r)}H${f(cx + r)}V${f(cy + r)}H${f(cx - r)}Z" style="${mark}"/>`); }
+    else if (it.k === "cr") out.push(`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(S * .23)}" style="${mark}"/>`);
+    else if (it.k === "ma") { const r = S * .19; out.push(`<path d="M${f(cx - r)} ${f(cy - r)}L${f(cx + r)} ${f(cy + r)}M${f(cx + r)} ${f(cy - r)}L${f(cx - r)} ${f(cy + r)}" style="${mark};stroke-width:2.7"/>`); }
+    else if (it.k === "lb") out.push((st ? `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(S * .47)}" class="${st === 1 ? "rv-b" : "rv-w"}"/>` : `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(S * .36)}" class="rv-wood"/>`) +
+      `<text x="${f(cx)}" y="${f(cy)}" class="rv-lb${it.t.length > 1 ? " s2" : ""}" style="fill:${col}">${escHtml(it.t)}</text>`);
+    else if (it.k === "ar" || it.k === "ln") {
+      const ax = X(it.a[0]), ay = Y(it.a[1]), bx = X(it.b[0]), by = Y(it.b[1]), d = Math.hypot(bx - ax, by - ay); if (d < 1) continue;
+      const ux = (bx - ax) / d, uy = (by - ay) / d, c2 = RVE_INK[it.c] || "#171a22";
+      if (it.k === "ln") { const p = `M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}`; out.push(halo(p, 3) + `<path d="${p}" style="fill:none;stroke:${c2};stroke-width:3;stroke-linecap:round"/>`); continue; }
+      const h = Math.min(S * .55, d * .5), hw = h * .5, tx = bx - ux * S * .1, ty = by - uy * S * .1, hx = tx - ux * h, hy = ty - uy * h;
+      const p = `M${f(ax + ux * S * .12)} ${f(ay + uy * S * .12)}L${f(hx + ux * 2)} ${f(hy + uy * 2)}`, head = `M${f(tx)} ${f(ty)}L${f(hx - uy * hw)} ${f(hy + ux * hw)}L${f(hx + uy * hw)} ${f(hy - ux * hw)}Z`;
+      out.push(halo(p, 3) + halo(head, 0) + `<path d="${p}" style="fill:none;stroke:${c2};stroke-width:3;stroke-linecap:round"/><path d="${head}" style="fill:${c2};stroke:${c2};stroke-width:1;stroke-linejoin:round"/>`);
+    } else if (it.k === "pen" || it.k === "hl") {
+      const pts = it.pts.length > 1 ? it.pts : [it.pts[0], [it.pts[0][0] + .01, it.pts[0][1]]], d = "M" + pts.map(q => `${f(X(q[0]))} ${f(Y(q[1]))}`).join("L");
+      if (it.k === "hl") out.push(`<path d="${d}" style="fill:none;stroke:${RVE_INK[it.c] || "#f5c400"};stroke-width:${f(S * .56)};stroke-linecap:round;stroke-linejoin:round;opacity:.4"/>`);
+      else out.push(halo(d, 3) + `<path d="${d}" style="fill:none;stroke:${RVE_INK[it.c] || "#171a22"};stroke-width:3;stroke-linecap:round;stroke-linejoin:round"/>`);
+    } else if (it.k === "text") out.push(`<text x="${f(cx)}" y="${f(cy)}" class="rv-tx" style="fill:${RVE_INK[it.c] || "#171a22"}">${escHtml(it.t)}</text>`);
+  }
+  return out.join("");
 }
 function rvMiniBoard(grid, playedXY, color, grade, bestXY) {   // tiny full-board thumbnail for cover 4-col TOC
   const S = 166 / Math.max(1, N - 1), P = 9, W = P * 2 + (N - 1) * S;
@@ -7162,8 +7279,12 @@ $("rvClose").onclick = () => rve ? rveToBoard(null) : leaveReview();   // 편집
 $("rvPrint").onclick = rvPdf;
 $("rvSide").onclick = ev => { const b = ev.target.closest("button[data-v]"); if (!b || !rvState) return; rvState.side = b.dataset.v; renderReview(); };
 $("rvPages").onclick = ev => {
+  const fmt = rve && ev.target.closest(".rve-fmt button");
+  if (fmt) { rveFmtApply(fmt); return; }
   const act = rve && ev.target.closest("button[data-act]");
   if (act) { rveAct(act); return; }
+  const fig = rve && rve.edit && ev.target.closest("[data-fig]");
+  if (fig) { const sc = rveSceneOf(fig); if (sc) rveFigOpen(sc, rveRefOf(fig, sc)); return; }
   const go = ev.target.closest("button[data-go]"), to = ev.target.closest("[data-to]");
   if (go && rvState) {   // the scene on the board: the move it is about; Back comes back to the report
     const same = rvState.root === root, n = lineThrough(root)[+go.dataset.go];
@@ -7184,11 +7305,13 @@ $("rvPages").onclick = ev => {
 // written by the admin on the 복기 리포트's layout — nothing comes from the automatic report unless asked for (AI가 고른
 // 실수·악수 넣기, AI 수순 넣기). The cover's tables, graph dots and contents cards are worked out from the doc each time it
 // is drawn: the scenes' grades and losses per side and per stage, the biggest loss.
-// doc = {v: 1, summary, scenes: [{id, move, grade, loss, text, refs: [{id, title, tag, text, moves: [[c, gtp]…], ev, whole}]}]}
+// doc = {v: 1, summary, scenes: [{id, move, grade, loss, text, fig, refs: [{id, title, tag, text, moves: [[c, gtp]…], ev, fig}]}]}
 //   move = the main line's move number (scenes kept in that order); grade 악수·실수·좋은 수; loss = typed by the admin (집),
 //   null = the saved analysis' (moveGrade) when there is one; a 참고도 starts in the position before the move (one that
 //   starts with the move played shows what follows it); ev = the AI's reading at its end when it was put in (black's
-//   lead and win rate), said under it; whole = the whole board instead of the part the stones are in.
+//   lead and win rate), said under it; fig = its 그림 (rveCleanFig: what was drawn on it, the part of the board shown —
+//   auto: around the stones and drawings, whole, or [x0, x1, y0, y1] — and for a 참고도 how its stones are numbered, for the
+//   실전 how many of the game's next moves it shows too). Older docs had whole (= range "whole") on a 참고도.
 // (rve is declared with root and cur, at the top: render() reads it from the first draw)
 const RVE_GRADES = [["blunder", "악수"], ["mistake", "실수"], ["good", "좋은 수"]];
 const rveGradeLabel = g => (RVE_GRADES.find(x => x[0] === g) || RVE_GRADES[1])[1];
@@ -7202,15 +7325,81 @@ function rveClean(d) {   // the doc as the table holds it, made safe to draw and
     && (m[1] === "pass" || parseGtp(m[1]))).slice(0, 80).map(m => [m[0], m[1]]);
   const scenes = (d && Array.isArray(d.scenes) ? d.scenes : []).filter(s => s && Number.isInteger(s.move) && s.move > 0).slice(0, 200).map(s => ({
     id: str(s.id, 20) || rveNewId(), move: s.move, grade: RVE_GRADES.some(g => g[0] === s.grade) ? s.grade : "mistake", loss: num(s.loss), text: str(s.text, 4000),
+    fig: rveCleanFig(s.fig, false, true),
     refs: (Array.isArray(s.refs) ? s.refs : []).filter(r => r && typeof r === "object").slice(0, 12).map(r => ({id: str(r.id, 20) || rveNewId(),
-      title: str(r.title, 60), tag: str(r.tag, 40), text: str(r.text, 4000), moves: moves(r.moves), ev: ev(r.ev), whole: !!r.whole})).filter(r => r.moves.length)}));
+      title: str(r.title, 60), tag: str(r.tag, 40), text: str(r.text, 4000), moves: moves(r.moves), ev: ev(r.ev), fig: rveCleanFig(r.fig, true, !!r.whole)})).filter(r => r.moves.length)}));
   scenes.sort((a, b) => a.move - b.move);
   return {v: 1, summary: d && typeof d.summary === "string" ? d.summary.slice(0, 8000) : "", scenes};
+}
+function rveCleanFig(f, ref, whole) {   // a figure's 그림, safe to draw (points on the board, known kinds and colours, at most 400 things)
+  f = f && typeof f === "object" ? f : {};
+  const ink = c => Object.prototype.hasOwnProperty.call(RVE_INK, c) ? c : "auto", txt = (t, k) => typeof t === "string" ? t.trim().slice(0, k) : "";
+  const pt = q => Array.isArray(q) && Number.isInteger(q[0]) && Number.isInteger(q[1]) && q[0] >= 0 && q[0] < N && q[1] >= 0 && q[1] < N ? [q[0], q[1]] : null;
+  const fp = q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]) && q[0] >= -1 && q[0] <= N && q[1] >= -1 && q[1] <= N
+    ? [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100] : null;
+  const items = [];
+  for (const it of Array.isArray(f.items) ? f.items : []) {
+    if (!it || typeof it !== "object" || items.length >= 400) continue;
+    const c = ink(it.c);
+    if (["tr", "sq", "cr", "ma", "area", "dim"].includes(it.k)) { const q = pt(it.p); if (q) items.push({k: it.k, p: q, c}); }
+    else if (it.k === "lb") { const q = pt(it.p), t = txt(it.t, 3); if (q && t) items.push({k: "lb", p: q, t, c}); }
+    else if (it.k === "ar" || it.k === "ln") { const a = pt(it.a), b = pt(it.b); if (a && b && (a[0] !== b[0] || a[1] !== b[1])) items.push({k: it.k, a, b, c}); }
+    else if (it.k === "pen" || it.k === "hl") { const pts = (Array.isArray(it.pts) ? it.pts : []).map(fp).filter(Boolean).slice(0, 600); if (pts.length) items.push({k: it.k, pts, c}); }
+    else if (it.k === "text") { const q = fp(it.p), t = txt(it.t, 40); if (q && t) items.push({k: "text", p: q, t, c}); }
+  }
+  const r = f.range, range = Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] < N && r[2] >= 0 && r[3] < N && r[0] < r[1] && r[2] < r[3]
+    ? r.slice() : r === "auto" || r === "whole" ? r : whole ? "whole" : "auto";
+  const out = {range, items};
+  if (ref) out.num = ["one", "real", "none"].includes(f.num) ? f.num : "one";
+  else out.follow = Number.isInteger(f.follow) ? Math.max(0, Math.min(30, f.follow)) : 0;
+  return out;
+}
+const rveNewScene = (move, grade) => ({id: rveNewId(), move, grade, loss: null, text: "", fig: rveCleanFig(null, false, true), refs: []});
+const rveNewRef = (moves, ev, tag = "") => ({id: rveNewId(), title: "", tag, text: "", moves, ev, fig: rveCleanFig(null, true, false)});
+// What a figure shows (the 실전 when rf is null): the position before the scene's move, its stones (numbered as asked) and the
+// 그림 on it. The 실전 = the move played (+ the game's next moves when asked, numbered as in the game); a 참고도 = its moves,
+// numbered from 1, from the scene's move number (실제 수) or not at all.
+function rveFigSpec(sc, rf) {
+  const line = lineThrough(root), n = line[sc.move];
+  if (!n || !n.parent || !n.move || n.move.pass) return null;
+  const c = n.move.c, played = noteMove(n), passes = [];
+  if (!rf) {
+    const stones = [{xy: parseGtp(played), color: c, no: n.depth, ring: sc.grade}];
+    for (let k = 1; k <= sc.fig.follow; k++) {
+      const m = line[n.depth + k]; if (!m) break;
+      if (m.move.pass) passes.push(`${m.depth} 패스`); else stones.push({xy: [m.move.x, m.move.y], color: m.move.c, no: m.depth, ring: ""});
+    }
+    return {n, grid: n.parent.grid, stones, passes, fig: sc.fig};
+  }
+  const start = rf.fig.num === "real" ? sc.move : 1, none = rf.fig.num === "none";
+  const stones = rf.moves.map(([col, m], k) => m === "pass" ? null
+    : {xy: parseGtp(m), color: col, no: none ? null : start + k, ring: k ? "" : m === played && col === c ? sc.grade : "best"}).filter(Boolean);
+  rf.moves.forEach(([, m], k) => { if (m === "pass" && !none) passes.push(`${start + k} 패스`); });
+  return {n, grid: n.parent.grid, stones, passes, fig: rf.fig, start};
+}
+const rveTextW = t => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? .6 : .34), 0);   // a 글상자's width in board lines (15px on 26)
+function rveItemPts(items) {   // the points a figure's drawings reach (for the part of the board shown)
+  const out = [], q = (x, y) => out.push([Math.max(0, Math.min(N - 1, Math.round(x))), Math.max(0, Math.min(N - 1, Math.round(y)))]);
+  for (const it of items) {
+    if (it.p) { q(it.p[0], it.p[1]); if (it.k === "text") q(it.p[0] + rveTextW(it.t), it.p[1]); }
+    if (it.a) { q(it.a[0], it.a[1]); q(it.b[0], it.b[1]); }
+    if (it.pts) for (const p of it.pts) q(p[0], p[1]);
+  }
+  return out;
+}
+function rveFigCrop(sp) {
+  const r = sp.fig.range;
+  if (Array.isArray(r)) return r;
+  const pts = r === "auto" ? [...sp.stones.map(st => st.xy), ...rveItemPts(sp.fig.items)] : [];
+  return pts.length ? rvCrop(pts) : [0, N - 1, 0, N - 1];
 }
 const rveSort = () => rve.doc.scenes.sort((a, b) => a.move - b.move);
 function rveAutoLoss(n) { const g = n && n.move && n.parent && moveGrade(n); return g ? Math.round(g.points * 10) / 10 : null; }
 const rveLoss = (s, n) => s.loss !== null && s.loss !== undefined ? s.loss : rveAutoLoss(n);
-const rveParas = t => (t || "").trim() ? `<div class="rve-text">${t.trim().split(/\n{2,}/).map(p => `<p>${escHtml(p).replace(/\n/g, "<br>")}</p>`).join("")}</div>` : "";
+// The notes' own marks (the 서식 bar under a box being typed in): **굵게**, {빨강:…} {파랑:…} {초록:…}
+const RVE_TEXT_INK = {빨강: "red", 파랑: "blue", 초록: "green"};
+const rveInline = t => escHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\{(빨강|파랑|초록):(.+?)\}/g, (a, c, x) => `<span class="rve-c ${RVE_TEXT_INK[c]}">${x}</span>`).replace(/\n/g, "<br>");
+const rveParas = t => (t || "").trim() ? `<div class="rve-text">${t.trim().split(/\n{2,}/).map(p => `<p>${rveInline(p)}</p>`).join("")}</div>` : "";
 const rveSceneOf = el => { const sec = el.closest("[data-sid]"); return sec && rve ? rve.doc.scenes.find(s => s.id === sec.dataset.sid) || null : null; };
 const rveRefOf = (el, sc) => { const r = el.closest("[data-rid]"); return r && sc ? sc.refs.find(x => x.id === r.dataset.rid) || null : null; };
 function rveScenes() {   // [{s, n, loss}] of the scenes whose move is on the main line now, in order
@@ -7350,12 +7539,10 @@ function rveCover(line, ok, edit) {
     `<h2>장면</h2>${tools}${cards}</div>`;
 }
 function rveRef(x, r, j, edit) {
-  const p = x.n.parent, c = x.n.move.c, played = noteMove(x.n);
-  const stones = r.moves.map(([col, m], k) => m === "pass" ? null
-    : {xy: parseGtp(m), color: col, no: k + 1, ring: k ? "" : m === played && col === c ? x.s.grade : "best"}).filter(Boolean);
-  const passes = r.moves.map(([, m], k) => m === "pass" ? `${k + 1} 패스` : "").filter(Boolean);
-  const B = rvBoard(p.grid, stones, r.whole || !stones.length ? [0, N - 1, 0, N - 1] : rvCrop(stones.map(st => st.xy)));
-  const sub = [stones[0] && stones[0].no === 1 ? `1 = ${r.moves[0][1]} · ${rvRegion([stones[0].xy])}` : "", `${r.moves.length}수`].filter(Boolean).join(" · ");
+  const c = x.n.move.c, sp = rveFigSpec(x.s, r), stones = sp.stones, passes = sp.passes;
+  const B = rvBoard(sp.grid, stones, rveFigCrop(sp), r.fig.items);
+  const first = r.moves[0][1] !== "pass" && stones[0];
+  const sub = [first ? `${first.no === null ? "첫 수" : first.no} = ${r.moves[0][1]} · ${rvRegion([first.xy])}` : "", `${r.moves.length}수`].filter(Boolean).join(" · ");
   const lead = r.ev ? (c === "B" ? r.ev.lead : -r.ev.lead) : 0, wr = r.ev ? Math.round(c === "B" ? r.ev.wr : 100 - r.ev.wr) : 0;
   const evSay = r.ev ? `이 수순이면 ${colorName(c)}이 ${Math.abs(lead).toFixed(1)}집 ${lead >= 0 ? "유리합니다" : "불리합니다"} (승률 ${wr}%).` : "";
   const notes = [...B.notes, ...passes], title = r.title || `참고도 ${j + 1}`;
@@ -7366,15 +7553,15 @@ function rveRef(x, r, j, edit) {
       (notes.length ? `<p class="rv-notes">${escHtml(notes.join(" · "))}</p>` : "") +
       `<div class="rve-row"><button type="button" class="rve-btn" data-act="up-ref"${j ? "" : " disabled"} aria-label="위로">↑</button>` +
       `<button type="button" class="rve-btn" data-act="down-ref"${j < x.s.refs.length - 1 ? "" : " disabled"} aria-label="아래로">↓</button>` +
-      `<button type="button" class="rve-btn" data-act="edit-ref">판에서 고치기</button><button type="button" class="rve-btn" data-act="whole-ref">${r.whole ? "부분만" : "판 전체"}</button>` +
-      `<button type="button" class="rve-btn del" data-act="del-ref">삭제</button></div></div>`
+      `<button type="button" class="rve-btn" data-act="fig">그림 편집</button><button type="button" class="rve-btn" data-act="edit-ref">판에서 고치기</button>` +
+      `<button type="button" class="rve-btn" data-act="dup-ref">복제</button><button type="button" class="rve-btn del" data-act="del-ref">삭제</button></div></div>`
     : `<div class="rv-note"><b>${escHtml(title)}${r.tag ? ` <em>${escHtml(r.tag)}</em>` : ""}</b><span class="rv-sub">${escHtml(sub)}</span>` +
       (evSay ? `<p>${escHtml(evSay)}</p>` : "") + rveParas(r.text) + (notes.length ? `<p class="rv-notes">${escHtml(notes.join(" · "))}</p>` : "") + `</div>`;
-  return `<div class="rv-ref" data-rid="${r.id}"><figure class="rv-fig">${B.svg}</figure>${body}</div>`;
+  return `<div class="rv-ref" data-rid="${r.id}"><figure class="rv-fig${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${B.svg}</figure>${body}</div>`;
 }
 function rveScene(x, k, edit) {
   const {s, n} = x, c = n.move.c, side = colorName(c), played = noteMove(n), auto = rveAutoLoss(n);
-  const R = rvBoard(n.parent.grid, [{xy: parseGtp(played), color: c, no: n.depth, ring: s.grade}], [0, N - 1, 0, N - 1]);
+  const sp = rveFigSpec(s, null), R = rvBoard(sp.grid, sp.stones, rveFigCrop(sp), s.fig.items), more = [...R.notes, ...sp.passes];
   const chip = s.grade !== "good" && x.loss !== null ? `<span class="rv-loss ${s.grade}">${escHtml(`−${x.loss.toFixed(1)}집`)}</span>` : "";
   let h = `<section class="rv-scene${edit ? " rve-scene" : ""}" id="rv-s${k}" data-sid="${s.id}"><header><span class="rv-k">장면 ${k}</span>` +
     `<b>${escHtml([`${n.depth}수째`, side, rveGradeLabel(s.grade)].join(" · "))}</b>${chip}<button type="button" class="rv-go" data-go="${n.depth}">판에서 보기</button></header>`;
@@ -7382,10 +7569,12 @@ function rveScene(x, k, edit) {
     RVE_GRADES.map(([g, l]) => `<option value="${g}"${g === s.grade ? " selected" : ""}>${l}</option>`).join("") + `</select></label>` +
     (s.grade === "good" ? "" : `<label>손해 <input class="rve-in rve-num" type="number" inputmode="decimal" step="0.1" min="0" max="999" data-f="loss" value="${s.loss ?? ""}" placeholder="${auto ?? ""}"> 집</label>` +
       (auto !== null ? `<span class="rve-hint">${escHtml(`AI ${auto.toFixed(1)}집`)}</span>` : "")) +
-    `<span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></div>`;
+    `<button type="button" class="rve-btn" data-act="fig">그림 편집</button><span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></div>`;
   const text = edit ? `<textarea class="rve-in" data-f="text" rows="3" placeholder="실전 설명">${escHtml(s.text)}</textarea>` : rveParas(s.text);
-  h += `<div class="rv-main"><figure class="rv-fig big">${R.svg}</figure><div class="rv-note"><b>실전</b>` +
-    `<span class="rv-sub">${escHtml(`${side} ${n.depth} ${played} · ${rvRegion([parseGtp(played)])}`)}</span>${text}</div></div>`;
+  const tail = sp.stones.length > 1 ? ` · ${n.depth + 1}~${sp.stones[sp.stones.length - 1].no}수까지` : "";
+  h += `<div class="rv-main"><figure class="rv-fig big${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${R.svg}</figure><div class="rv-note"><b>실전</b>` +
+    `<span class="rv-sub">${escHtml(`${side} ${n.depth} ${played} · ${rvRegion([parseGtp(played)])}${tail}`)}</span>${text}` +
+    (more.length ? `<p class="rv-notes">${escHtml(more.join(" · "))}</p>` : "") + `</div></div>`;
   if (s.refs.length) h += `<div class="rv-refs${s.refs.length === 1 ? " n1" : ""}">${s.refs.map((r, j) => rveRef(x, r, j, edit)).join("")}</div>`;
   if (edit) h += `<div class="rve-row"><button type="button" class="rve-btn pri" data-act="add-ref">＋ 참고도</button>` +
     (candidates(n.parent).length ? `<button type="button" class="rve-btn" data-act="ai-refs">AI 수순 넣기</button>` : "") + `</div>`;
@@ -7465,7 +7654,7 @@ function rveAddScene() {
   let sc = rve.doc.scenes.find(s => s.move === cur.depth);
   if (!sc) {
     const g = moveGrade(cur);
-    sc = {id: rveNewId(), move: cur.depth, grade: g && rveBad(g.grade) ? g.grade : "mistake", loss: null, text: "", refs: []};
+    sc = rveNewScene(cur.depth, g && rveBad(g.grade) ? g.grade : "mistake");
     rve.doc.scenes.push(sc); rveSort(); rveDirty();
   }
   rveBackToReport(sc.id);
@@ -7487,7 +7676,7 @@ function rveTakeRef() {   // the moves from the scene's position to the one on t
   if (nodes.length > 80) { rveSay("참고도는 80수까지입니다", true); return; }
   const s = nodeStats(cur), ev = s ? {lead: Math.round(s.blackLead * 10) / 10, wr: Math.round(s.blackWr * 10) / 10} : null;
   const moves = nodes.map(x => [x.move.c, noteMove(x)]), rf = pk.rid && sc.refs.find(r => r.id === pk.rid);
-  if (rf) Object.assign(rf, {moves, ev}); else sc.refs.push({id: rveNewId(), title: "", tag: "", text: "", moves, ev, whole: false});
+  if (rf) Object.assign(rf, {moves, ev}); else sc.refs.push(rveNewRef(moves, ev));
   rve.pick = null; rveDirty(); rveBackToReport(sc.id);
 }
 function rveAiRefs(sc) {   // the automatic report's two lines, from the saved analysis: AI의 대응 and 올바른 수
@@ -7497,7 +7686,7 @@ function rveAiRefs(sc) {   // the automatic report's two lines, from the saved a
     const ln = rvLine(p, pv); if (!ln.length) return 0;
     const moves = ln.map(st => [st.color, gtp(st.xy[0], st.xy[1])]), key = moves.map(x => x[1]).join(" ");
     if (sc.refs.some(r => r.moves.map(x => x[1]).join(" ") === key)) return 0;
-    sc.refs.push({id: rveNewId(), title: "", tag, text: "", moves, ev: {lead: Math.round(m.scoreLead * 10) / 10, wr: Math.round(m.winrate * 1000) / 10}, whole: false});
+    sc.refs.push(rveNewRef(moves, {lead: Math.round(m.scoreLead * 10) / 10, wr: Math.round(m.winrate * 1000) / 10}, tag));
     return 1;
   };
   let k = 0;
@@ -7510,7 +7699,7 @@ function rveAct(b) {
   if (a === "add-scene") { rveToBoard(null); return; }   // a move on the board → '이 수를 장면으로'
   if (a === "ai-scenes") {
     const have = new Set(rve.doc.scenes.map(s => s.move)); let k = 0;
-    for (const s of rvScenes()) if (!have.has(s.n.depth)) { rve.doc.scenes.push({id: rveNewId(), move: s.n.depth, grade: s.grade, loss: null, text: "", refs: []}); k++; }
+    for (const s of rvScenes()) if (!have.has(s.n.depth)) { rve.doc.scenes.push(rveNewScene(s.n.depth, s.grade)); k++; }
     rveSort(); rveDirty(true); rveSay(k ? `실수·악수 ${k}개를 넣었습니다` : "더 넣을 실수·악수가 없습니다"); return;
   }
   if (!sc) return;
@@ -7520,12 +7709,14 @@ function rveAct(b) {
   }
   if (a === "add-ref" || a === "edit-ref") { rvePick(sc, a === "edit-ref" ? rf : null); return; }
   if (a === "ai-refs") { rveAiRefs(sc); return; }
+  if (a === "fig") { rveFigOpen(sc, rf); return; }
   if (!rf) return;
   const i = sc.refs.indexOf(rf);
   if (a === "del-ref") { if (rf.text.trim() && !confirm("이 참고도를 지울까요?")) return; sc.refs.splice(i, 1); }
   else if (a === "up-ref" && i > 0) sc.refs.splice(i - 1, 0, ...sc.refs.splice(i, 1));
   else if (a === "down-ref" && i < sc.refs.length - 1) sc.refs.splice(i + 1, 0, ...sc.refs.splice(i, 1));
-  else if (a === "whole-ref") rf.whole = !rf.whole;
+  else if (a === "dup-ref") { if (sc.refs.length >= 12) { rveSay("참고도는 한 장면에 12개까지입니다", true); return; }
+    sc.refs.splice(i + 1, 0, {...JSON.parse(JSON.stringify(rf)), id: rveNewId(), title: rf.title ? `${rf.title} (복제)`.slice(0, 60) : ""}); }
   else return;
   rveDirty(true);
 }
@@ -7557,6 +7748,218 @@ $("rveBarDone").onclick = rveTakeRef;
 $("rveBarCancel").onclick = () => { const sid = rve && rve.pick && rve.pick.sid; if (rve) rve.pick = null; rveBackToReport(sid); };
 $("rveBarReport").onclick = () => rveBackToReport();
 addEventListener("resize", () => { if (rve) rveBarSync(); });
+
+// 그림 편집 창 (#rveFig, user 2026-12-03 "상세하게 해설 가능하게 바둑판 위에 그림을 그리거나, 다른 편집프로그램에서 제공하는
+// 기능들도"): the figure on the whole board, the part the report shows clear and the rest shaded, and the tools drawing
+// programs have — 기호 △□○✕, 글자 A·B·C and 1·2·3 (the next one free), 화살표·선 (drag from point to point), 칠하기·흐리게
+// (tap or drag over points), 펜·형광펜 (free lines), 글 (a line of text where tapped), 지우개 (tap or drag over what to
+// take away), 범위 (drag the part to show; 자동 · 판 전체) — six colours, 실행 취소·다시 실행 (Ctrl+Z · Ctrl+Y), 모두 지우기.
+// A 참고도's stones numbered from 1, from the scene's move (실제 수) or not at all; the 실전 can show the game's next moves too.
+// Each change is in the doc at once and saved as the rest is; 완료 · Esc · Back close it.
+const RF_TOOLS = [["tr", "△", "삼각형"], ["sq", "□", "사각형"], ["cr", "○", "원"], ["ma", "✕", "가위표"], ["lb", "A", "글자 A·B·C"], ["nb", "1", "숫자 1·2·3"],
+  ["ar", "화살표"], ["ln", "선"], ["area", "칠하기"], ["dim", "흐리게"], ["pen", "펜"], ["hl", "형광펜"], ["text", "글"], ["erase", "지우개"], ["crop", "범위"]];
+const RF_SHAPES = ["tr", "sq", "cr", "ma"];
+let rfs = null;   // the figure being drawn on: {sc, rf (null = 실전), hist, fut, drag}
+const rfPrefs = {tool: "tr", color: "auto"};
+$("rfTools").innerHTML = RF_TOOLS.map(([t, l, name]) => `<button type="button" data-t="${t}"${name ? ` class="sym" title="${name}" aria-label="${name}"` : ""}>${l}</button>`).join("");
+$("rfColors").innerHTML = RVE_INK_NAMES.map(([c, l]) => `<button type="button" data-c="${c}" title="${l}" aria-label="${l}" style="background:${RVE_INK[c] || "linear-gradient(135deg, #171a22 50%, #fff 50%)"}"></button>`).join("");
+const rfFig = () => (rfs.rf || rfs.sc).fig;
+const rfSame = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+const rfR2 = v => Math.round(v * 100) / 100;
+function rfSay(t) { $("rfMsg").textContent = t; }
+function rveFigOpen(sc, rf) {
+  if (!rve || !rveFigSpec(sc, rf)) return;
+  rfs = {sc, rf: rf || null, hist: [], fut: [], drag: null};
+  const no = rveSceneNo(sc.id);
+  $("rfTitle").textContent = `장면 ${no} · ${rf ? rf.title || `참고도 ${sc.refs.indexOf(rf) + 1}` : "실전"} 그림`;
+  $("rfNumWrap").hidden = !rf; $("rfFollowWrap").hidden = !!rf; rfSay("");
+  $("rveFig").hidden = false;
+  history.pushState({kgvReview: "fig"}, "");
+  rfSync(); rfDraw();
+}
+function rveFigClose(fromBack = false) {
+  if (!rfs) return;
+  rfs = null; $("rveFig").hidden = true; $("rfStage").innerHTML = "";
+  if (!fromBack && history.state && history.state.kgvReview === "fig") history.back();
+  if (rve && rvState) rveRender();   // the report shows the figure as drawn
+}
+function rfSync() {   // the bar as the figure and the tool stand
+  const f = rfFig(), range = Array.isArray(f.range) ? "crop" : f.range;
+  for (const b of $("rfTools").querySelectorAll("button")) b.classList.toggle("on", b.dataset.t === rfPrefs.tool);
+  for (const b of $("rfColors").querySelectorAll("button")) b.classList.toggle("on", b.dataset.c === rfPrefs.color);
+  for (const b of $("rfRange").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === range);
+  $("rfText").hidden = rfPrefs.tool !== "text";
+  if (rfs.rf) $("rfNum").value = f.num; else $("rfFollow").value = String(f.follow);
+  $("rfUndo").disabled = !rfs.hist.length; $("rfRedo").disabled = !rfs.fut.length; $("rfClear").disabled = !f.items.length;
+}
+function rfDraw(tmp = null) {   // the whole board with the drawings; the part the report shows clear (tmp: a line or part being dragged)
+  if (!rfs) return;
+  const sp = rveFigSpec(rfs.sc, rfs.rf); if (!sp) { rveFigClose(); return; }
+  const items = tmp && tmp.item ? [...sp.fig.items, tmp.item] : sp.fig.items;
+  const B = rvBoard(sp.grid, sp.stones, [0, N - 1, 0, N - 1], items), W = RV_P * 2 + (N - 1) * RV_S;
+  const [x0, x1, y0, y1] = tmp && tmp.crop || rveFigCrop(sp), at = v => RV_P + v * RV_S;
+  const ax = Math.max(0, at(x0) - RV_S / 2), ay = Math.max(0, at(y0) - RV_S / 2), bx = Math.min(W, at(x1) + RV_S / 2), by = Math.min(W, at(y1) + RV_S / 2);
+  const part = x0 || y0 || x1 < N - 1 || y1 < N - 1 ? `<path d="M0 0H${W}V${W}H0ZM${ax} ${ay}V${by}H${bx}V${ay}Z" style="fill:#171a22;opacity:.3;fill-rule:evenodd"/>` +
+    `<rect x="${ax}" y="${ay}" width="${bx - ax}" height="${by - ay}" style="fill:none;stroke:#2c5cf6;stroke-width:2;stroke-dasharray:6 4"/>` : "";
+  $("rfStage").innerHTML = B.svg.replace(/<\/svg>$/, part + "</svg>");
+  $("rfStage").firstElementChild.setAttribute("preserveAspectRatio", "xMidYMin meet");   // the board at the top of the space it has
+  $("rfNote").textContent = [...B.notes, ...sp.passes].join(" · ");
+}
+let rfFrame = 0;
+const rfDrawSoon = () => { if (!rfFrame) rfFrame = requestAnimationFrame(() => { rfFrame = 0; rfDraw(); }); };
+function rfChanged(before) {   // after a change: a step to undo, the doc saved, the window drawn again
+  if (!rfs) return;
+  if (JSON.stringify(rfFig()) !== before) { rfs.hist.push(before); if (rfs.hist.length > 200) rfs.hist.shift(); rfs.fut = []; rveDirty(); }
+  rfSync(); rfDraw();
+}
+function rfEdit(fn) { const before = JSON.stringify(rfFig()); fn(rfFig()); rfChanged(before); }
+function rfStep(back) {   // 실행 취소 · 다시 실행
+  if (!rfs) return;
+  const from = back ? rfs.hist : rfs.fut, to = back ? rfs.fut : rfs.hist; if (!from.length) return;
+  to.push(JSON.stringify(rfFig())); Object.assign(rfFig(), JSON.parse(from.pop()));
+  rveDirty(); rfSync(); rfDraw();
+}
+function rfPoint(ev) {   // the pointer in board lines (fractions)
+  const svg = $("rfStage").querySelector("svg"), m = svg && svg.getScreenCTM(); if (!m) return null;
+  const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+  return [(q.x - RV_P) / RV_S, (q.y - RV_P) / RV_S];
+}
+const rfSnap = q => { const x = Math.round(q[0]), y = Math.round(q[1]); return x >= 0 && x < N && y >= 0 && y < N ? [x, y] : null; };
+function rfNextLabel(f, num) {   // the first letter (or number) not on the figure yet
+  const used = new Set(f.items.filter(it => it.k === "lb").map(it => it.t));
+  if (num) { for (let k = 1; ; k++) if (!used.has(String(k))) return String(k); }
+  for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") if (!used.has(ch)) return ch;
+  for (const ch of "abcdefghijklmnopqrstuvwxyz") if (!used.has(ch)) return ch;
+  return "?";
+}
+function rfHit(items, q) {   // the last thing drawn under the pointer (지우개)
+  const near = (p, r) => Math.hypot(p[0] - q[0], p[1] - q[1]) < r;
+  const seg = (a, b, r) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+    return near([a[0] + t * dx, a[1] + t * dy], r); };
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i], r = it.k === "hl" ? .55 : .4;
+    if (it.k === "text") { if (q[0] > it.p[0] - .25 && q[0] < it.p[0] + rveTextW(it.t) + .25 && Math.abs(q[1] - it.p[1]) < .45) return i; }
+    else if (it.p) { if (near(it.p, .5)) return i; }
+    else if (it.a) { if (seg(it.a, it.b, r)) return i; }
+    else if (it.pts && it.pts.some((p, j) => j ? seg(it.pts[j - 1], p, r) : near(p, r))) return i;
+  }
+  return -1;
+}
+function rfCropOf(a, b) {   // the part between two points, at least 3 lines each way
+  const span = (u, v) => { let lo = Math.min(u, v), hi = Math.max(u, v); while (hi - lo < 2) { if (lo > 0) lo--; if (hi - lo < 2 && hi < N - 1) hi++; } return [lo, hi]; };
+  return [...span(a[0], b[0]), ...span(a[1], b[1])];
+}
+function rfPaint(d, p) {   // 칠하기 · 흐리게 on a point: on (or off) as the drag started
+  const f = rfFig(), i = f.items.findIndex(it => it.k === d.t && rfSame(it.p, p));
+  if (d.on && i < 0) f.items.push(d.t === "area" ? {k: d.t, p, c: rfPrefs.color} : {k: d.t, p, c: "auto"});
+  else if (d.on && d.t === "area" && f.items[i].c !== rfPrefs.color) f.items[i].c = rfPrefs.color;
+  else if (!d.on && i >= 0) f.items.splice(i, 1);
+  else return;
+  rfDrawSoon();
+}
+function rfErase(q) { const f = rfFig(), i = rfHit(f.items, q); if (i >= 0) { f.items.splice(i, 1); rfDrawSoon(); } }
+$("rfStage").addEventListener("pointerdown", ev => {
+  if (!rfs || ev.button > 0 || rfs.drag) return;
+  const q = rfPoint(ev); if (!q) return;
+  ev.preventDefault();
+  const f = rfFig(), t = rfPrefs.tool, c = rfPrefs.color, p = rfSnap(q), before = JSON.stringify(f);
+  if (RF_SHAPES.includes(t)) {   // one 기호 a point: the same again takes it away, another replaces it
+    if (!p) return;
+    const i = f.items.findIndex(it => RF_SHAPES.includes(it.k) && rfSame(it.p, p));
+    if (i >= 0 && f.items[i].k === t) f.items.splice(i, 1); else if (i >= 0) f.items[i] = {k: t, p, c}; else f.items.push({k: t, p, c});
+    rfChanged(before); return;
+  }
+  if (t === "lb" || t === "nb") {
+    if (!p) return;
+    const i = f.items.findIndex(it => it.k === "lb" && rfSame(it.p, p));
+    if (i >= 0) f.items.splice(i, 1); else f.items.push({k: "lb", p, t: rfNextLabel(f, t === "nb"), c});
+    rfChanged(before); return;
+  }
+  if (t === "text") {
+    const s = $("rfText").value.trim();
+    if (!s) { $("rfText").focus(); rfSay("넣을 글을 먼저 쓰세요"); return; }
+    f.items.push({k: "text", p: [rfR2(q[0]), rfR2(Math.round(q[1] * 2) / 2)], t: s.slice(0, 40), c}); rfSay("");
+    rfChanged(before); return;
+  }
+  const d = {t, before, start: p, last: null};
+  if ((t === "area" || t === "dim") && p) { d.on = !f.items.some(it => it.k === t && rfSame(it.p, p)); rfs.drag = d; rfPaint(d, p); }
+  else if (t === "pen" || t === "hl") { d.item = {k: t, pts: [[rfR2(q[0]), rfR2(q[1])]], c}; f.items.push(d.item); rfs.drag = d; rfDraw(); }
+  else if (t === "erase") { rfs.drag = d; rfErase(q); }
+  else if ((t === "ar" || t === "ln" || t === "crop") && p) rfs.drag = d;
+  if (rfs.drag) $("rfStage").setPointerCapture(ev.pointerId);
+});
+$("rfStage").addEventListener("pointermove", ev => {
+  const d = rfs && rfs.drag; if (!d) return;
+  const q = rfPoint(ev); if (!q) return;
+  const p = rfSnap(q);
+  if (d.t === "area" || d.t === "dim") { if (p) rfPaint(d, p); }
+  else if (d.t === "pen" || d.t === "hl") {
+    const pts = d.item.pts, l = pts[pts.length - 1];
+    if (pts.length < 600 && Math.hypot(q[0] - l[0], q[1] - l[1]) >= .1) { pts.push([rfR2(q[0]), rfR2(q[1])]); rfDrawSoon(); }
+  } else if (d.t === "erase") rfErase(q);
+  else if (p && !rfSame(d.last, p)) {
+    d.last = p;
+    rfDraw(d.t === "crop" ? {crop: rfCropOf(d.start, p)} : rfSame(d.start, p) ? null : {item: {k: d.t, a: d.start, b: p, c: rfPrefs.color}});
+  }
+});
+function rfUp() {
+  const d = rfs && rfs.drag; if (!d) return;
+  rfs.drag = null;
+  const f = rfFig();
+  if ((d.t === "ar" || d.t === "ln") && d.last && !rfSame(d.last, d.start)) f.items.push({k: d.t, a: d.start, b: d.last, c: rfPrefs.color});
+  else if (d.t === "crop" && d.last) { const r = rfCropOf(d.start, d.last); f.range = r[0] || r[2] || r[1] < N - 1 || r[3] < N - 1 ? r : "whole"; }
+  rfChanged(d.before);
+}
+$("rfStage").addEventListener("pointerup", rfUp);
+$("rfStage").addEventListener("pointercancel", rfUp);
+$("rfTools").onclick = ev => {
+  const b = ev.target.closest("button[data-t]"); if (!b || !rfs) return;
+  rfPrefs.tool = b.dataset.t; rfSay(rfPrefs.tool === "crop" ? "판에서 보일 곳을 끌어서 고르세요" : ""); rfSync();
+  if (rfPrefs.tool === "text") $("rfText").focus();
+};
+$("rfColors").onclick = ev => { const b = ev.target.closest("button[data-c]"); if (b && rfs) { rfPrefs.color = b.dataset.c; rfSync(); } };
+$("rfRange").onclick = ev => {
+  const b = ev.target.closest("button[data-v]"); if (!b || !rfs) return;
+  if (b.dataset.v === "crop") { rfPrefs.tool = "crop"; rfSay("판에서 보일 곳을 끌어서 고르세요"); rfSync(); return; }
+  rfEdit(f => { f.range = b.dataset.v; });
+};
+$("rfNum").onchange = () => { if (rfs && rfs.rf && ["one", "real", "none"].includes($("rfNum").value)) rfEdit(f => { f.num = $("rfNum").value; }); };
+$("rfFollow").onchange = () => {
+  if (!rfs || rfs.rf) return;
+  const v = parseInt($("rfFollow").value, 10);
+  rfEdit(f => { f.follow = Number.isFinite(v) ? Math.max(0, Math.min(30, v)) : 0; });
+};
+$("rfUndo").onclick = () => rfStep(true);
+$("rfRedo").onclick = () => rfStep(false);
+$("rfClear").onclick = () => { if (rfs) rfEdit(f => { f.items = []; }); };
+$("rfDone").onclick = () => rveFigClose();
+addEventListener("popstate", ev => { if (rfs && !(ev.state && ev.state.kgvReview === "fig")) rveFigClose(true); });
+
+// 서식 (the same day): a small bar under the note being typed in — 굵게 and 빨강·파랑·초록 around the words picked, and the
+// signs go commentary uses. The report shows **굵게** and {빨강:…} as they are meant (rveInline).
+const RVE_SIGNS = ["●", "○", "▲", "△", "■", "□", "✕", "→"];
+function rveFmtBar(t) {
+  for (const b of document.querySelectorAll(".rve-fmt")) b.remove();
+  const bar = document.createElement("div");
+  bar.className = "rve-fmt"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "서식");
+  bar.innerHTML = `<button type="button" data-w="**" data-e="**" title="굵게"><b>굵게</b></button>` +
+    Object.keys(RVE_TEXT_INK).map(c => `<button type="button" class="rve-c ${RVE_TEXT_INK[c]}" data-w="{${c}:" data-e="}">${c}</button>`).join("") +
+    `<span class="sep"></span>` + RVE_SIGNS.map(x => `<button type="button" data-i="${x}">${x}</button>`).join("");
+  t.after(bar);
+}
+function rveFmtApply(b) {
+  const t = b.parentElement.previousElementSibling; if (!t || !t.matches("textarea.rve-in")) return;
+  const a = t.selectionStart, z = t.selectionEnd, picked = t.value.slice(a, z);
+  if (b.dataset.i) t.setRangeText(b.dataset.i, a, z, "end");
+  else { const w = b.dataset.w; t.setRangeText(w + picked + b.dataset.e, a, z, "end"); t.setSelectionRange(a + w.length, a + w.length + picked.length); }
+  t.focus(); t.dispatchEvent(new Event("input", {bubbles: true}));
+}
+$("rvPages").addEventListener("focusin", ev => { if (rve && rve.edit && ev.target.matches("textarea.rve-in")) rveFmtBar(ev.target); });
+$("rvPages").addEventListener("focusout", ev => {
+  if (ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".rve-fmt")) return;
+  setTimeout(() => { const a = document.activeElement; if (!(a && a.matches && a.matches("textarea.rve-in"))) for (const b of document.querySelectorAll(".rve-fmt")) b.remove(); }, 0);
+});
+$("rvPages").addEventListener("mousedown", ev => { if (ev.target.closest(".rve-fmt")) ev.preventDefault(); });   // the note keeps the caret
 
 // ------------------------------------------------------------------ analysis helpers (Lizzie conventions: side-to-move %)
 function candidates(node, shown = false) {
