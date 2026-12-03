@@ -943,7 +943,9 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
          (a copy of their game) to write, then 전달 (a notice goes to them); 반려·환불 (운영 관리자) gives the money back. -->
     <section class="tab" data-tab="review" hidden>
     <div class="panel">
-      <div class="rqa-head"><h2>복기 요청</h2><label class="check"><input type="checkbox" id="rqaAll"> 끝난 요청도 보기</label></div>
+      <div class="rqa-head"><h2>복기 요청</h2><span class="pill hidden" id="rqaOpenState"></span>
+        <button class="quiet hidden" type="button" id="rqaOpen"></button>
+        <label class="check"><input type="checkbox" id="rqaAll"> 끝난 요청도 보기</label></div>
       <div class="table-wrap"><table>
         <thead><tr><th>요청한 때</th><th>회원</th><th>종류</th><th>기보</th><th>요청 내용</th><th class="num">장면</th><th>상태</th><th></th></tr></thead>
         <tbody id="rqaRows"><tr><td colspan="8" class="muted">불러오는 중…</td></tr></tbody>
@@ -1884,7 +1886,7 @@ async function loadReviews() {
     sb.from("review_reports").select("id,title,black,white,result,game_date,moves,scenes,status,updated_at").order("updated_at", { ascending: false }).limit(200),
     rvKifus.length ? null : sb.from("saved_kifu").select("id,title,black,white,game_date,moves,analyzed").eq("user_id", session.user.id).is("study", null)
       .order("updated_at", { ascending: false }).limit(300),
-    sb.rpc("admin_review_requests", { p_all: $("rqaAll").checked })]);
+    sb.rpc("admin_review_requests", { p_all: $("rqaAll").checked }), rqaOpenLoad()]);
   rqaShow(q);
   if (r.error) { $("rvRows").innerHTML = `<tr><td colspan="7" class="error">${esc(r.error.message)}</td></tr>`; return; }
   rvList = r.data || [];
@@ -1983,6 +1985,29 @@ function rqaShow(q) {
       `<td><div class="rv-acts">${acts}</div></td></tr>`;
   }).join("") || `<tr><td colspan="8" class="muted">${$("rqaAll").checked ? "복기 요청이 없습니다." : "진행 중인 복기 요청이 없습니다."}</td></tr>`;
 }
+// taking requests or not (app_settings.review_open, user 2026-12-03 "관리자가 복기요청 기능을 키고 끄고 할 수 있게 하자"):
+// members see the same on #reviews; only an operator admin switches it (a paid service), the others see it
+let rqaOpen = null;
+async function rqaOpenLoad() {
+  const { data, error } = await sb.rpc("review_prices");
+  rqaOpen = !error && data && typeof data.open === "boolean" ? data.open : null;
+  $("rqaOpenState").className = `pill ${rqaOpen ? "good" : ""}${rqaOpen === null ? " hidden" : ""}`;
+  $("rqaOpenState").textContent = rqaOpen ? "요청 받는 중" : "요청 안 받음";
+  $("rqaOpen").className = `${rqaOpen ? "quiet" : "primary"}${rqaOpen === null || !money ? " hidden" : ""}`;
+  $("rqaOpen").textContent = rqaOpen ? "요청 받기 끄기" : "요청 받기 켜기";
+}
+$("rqaOpen").onclick = async () => {
+  if (rqaOpen === null) return;
+  const on = !rqaOpen;
+  if (!confirm(on ? "복기 요청을 받기 시작할까요?\n회원이 기보 › 복기 요청에서 결제하고 요청할 수 있게 됩니다."
+                  : "복기 요청을 그만 받을까요?\n새 요청만 막고, 이미 받은 요청은 그대로 작성·전달할 수 있습니다.")) return;
+  $("rqaOpen").disabled = true;
+  const { error } = await sb.rpc("admin_review_set_open", { p_open: on });
+  $("rqaOpen").disabled = false;
+  if (error) { toast("바꾸지 못했습니다: " + error.message, true); return; }
+  toast(on ? "복기 요청을 받기 시작했습니다." : "복기 요청을 그만 받습니다.");
+  rqaOpenLoad();
+};
 $("rqaAll").onchange = loadReviews;
 $("rqaRows").onclick = async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;

@@ -161,7 +161,9 @@
     } };
     for (const sh of document.styleSheets) { try { each(sh.cssRules); } catch {} }
   }
-  const titleOnce = () => { if (KO.test(document.title)) document.title = tr(document.title); };
+  // only when it changes: a title whose Korean stays (names in a game's title) set again each time fired this observer
+  // forever (2026-12-03, the analysis screen's 복기 리포트 title hung the page in other languages)
+  const titleOnce = () => { if (!KO.test(document.title)) return; const t = tr(document.title); if (t !== document.title) document.title = t; };
   let hide = null;
   if (G) {   // no flash of Korean on the guide: the body shows once its paragraphs are swapped (or after 4 s whatever happens)
     hide = document.createElement("style"); hide.textContent = "body{visibility:hidden}";
