@@ -157,6 +157,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <section class="cardx">
         <div class="hd"><b id="dashBalLabel">내 잔액</b><a href="#charge" id="dashCharge">충전 요청</a></div>
         <div class="bigmoney" id="dashBalance">-</div>
+        <p class="bal-hours hidden" id="dashHours"><span id="dashHoursMain"></span><span class="r" id="dashHoursRate"></span></p>
         <a class="pend hidden" id="dashPend" href="#charge"></a>
       </section>
       <!-- 홈 화면에 앱으로 설치: always shown outside the app (as on the login page) -->
@@ -1247,6 +1248,7 @@ async function refreshNow(light) {
   document.querySelectorAll("[data-bal]").forEach((el) => { el.textContent = shown; });
   document.querySelectorAll("[data-bal-link]").forEach((a) => { a.href = op ? "#gpu" : "#charge"; });
   $("dashBalLabel").textContent = op ? "Vast 잔액" : "내 잔액";
+  dashHours();
   $("dashCharge").classList.toggle("hidden", !!op);
   $("balanceLabel").textContent = !(op && vastBalance?.totalKrw != null) ? "내 잔액"
     : `Vast 잔액 · $${vastBalance.usd.toFixed(2)}`;
@@ -2886,6 +2888,38 @@ $("lvlForm").addEventListener("submit", (ev) => {
 $("lvlCancel").onclick = () => $("lvlDlg").close();
 const modelWord = (name) => name.replace(/^KataGo\s*\((.+)\)$/, "$1");
 $("model").addEventListener("change", () => { modelTouched = true; });
+// 홈 잔액 아래: 가장 많이 쓴 GPU로 몇 시간 쓸 수 있는지 (사용자 2026-12-03 "잔액 아래에 본인이 가장 많이 쓰는 그래픽 기준
+// 몇시간 사용 가능한지"). 가장 많이 쓴 GPU = 최근 대여 100건(readAll) 중 준비까지 된 대여의 쓴 시간 합이 가장 긴 것(관리자 시험
+// 대여 빼고, 같으면 최근에 쓴 쪽). 시간당 값 = 지금 목록에서 그 GPU의 가장 싼 빈 기계(무료 빼고), 목록에 없으면 마지막으로 빌린 값.
+// 운영 관리자는 Vast 잔액이 원가로 나가므로(sweep: Vast 잔액이 0이 될 때까지) 원가로 셈.
+function dashHours() {
+  const el = $("dashHours"), p = profile, op = p && opAdmin(p);
+  const bal = !p ? null : op ? vastBalance?.totalKrw : Number(p.balance_krw);
+  const use = new Map(), now = Date.now();
+  for (const x of readCache?.s || []) {   // newest first: the first row of a GPU is its latest rental
+    if (x.auto_test || !x.ready_at || !x.gpu_name) continue;
+    const a = new Date(x.ready_at).getTime(), b = ACTIVE.includes(x.status) ? now : new Date(x.stopped_at || x.ready_at).getTime();
+    const u = use.get(x.gpu_name) || { gpu: x.gpu_name, min: 0, last: x };
+    u.min += Math.max(0, b - a) / 60000; use.set(x.gpu_name, u);
+  }
+  let top = null;
+  for (const u of use.values()) if (!top || u.min > top.min) top = u;
+  let rate = 0;
+  if (top) {
+    const rateOf = (o) => Number(op ? o.costKrw : o.priceKrw) || 0;
+    const live = offers.filter((o) => o.gpu === top.gpu && !o.inUse).map(rateOf).filter((v) => v > 0);
+    rate = live.length ? Math.min(...live)
+      : op ? (vastBalance?.usd > 0 ? Math.round((Number(top.last.vast_price_usd) || 0) * vastBalance.totalKrw / vastBalance.usd) : 0)
+      : Number(top.last.price_krw_per_hour) || 0;
+  }
+  const show = !!top && rate > 0 && bal != null && bal > 0;
+  el.classList.toggle("hidden", !show);
+  if (!show) return;
+  const min = Math.floor((bal / rate) * 60), h = Math.floor(min / 60), m = min % 60;
+  const t = h >= 10 ? `${h.toLocaleString("ko-KR")}시간` : h ? `${h}시간${m >= 10 ? ` ${m - (m % 10)}분` : ""}` : `${m}분`;
+  $("dashHoursMain").textContent = `${top.gpu} 기준 약 ${t} 사용 가능`;
+  $("dashHoursRate").textContent = `${op ? "원가 " : ""}시간당 ${won(rate)}`;
+}
 async function loadOffers() {
   picked = null; updatePick();   // takes the start bar out of the table before the rows are replaced
   $("offerRows").innerHTML = `<tr><td colspan="5" class="muted">불러오는 중…</td></tr>`;
@@ -2894,6 +2928,7 @@ async function loadOffers() {
     // dearest first, no countries shown (user 2026-10-14); free GPUs sort by cost/perf below paid ones; in-use rows sit beside their tier
     const sortKey = (o) => o.priceKrw > 0 ? o.priceKrw : (o.costKrw || 0) * 0.001;
     offers = r.offers.slice().sort((a, b) => sortKey(b) - sortKey(a) || (a.inUse ? 1 : 0) - (b.inUse ? 1 : 0) || (a.regionTier ?? 9) - (b.regionTier ?? 9) || (b.perfPerDollar ?? 0) - (a.perfPerDollar ?? 0));
+    dashHours();
     const sel = $("model"), keep = sel.value;
     sel.innerHTML = r.models.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
     defaultModel = r.defaultModel;
