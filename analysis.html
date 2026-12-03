@@ -7395,7 +7395,7 @@ function rveFigCrop(sp) {
 }
 const rveSort = () => rve.doc.scenes.sort((a, b) => a.move - b.move);
 function rveAutoLoss(n) { const g = n && n.move && n.parent && moveGrade(n); return g ? Math.round(g.points * 10) / 10 : null; }
-const rveLoss = (s, n) => s.loss !== null && s.loss !== undefined ? s.loss : rveAutoLoss(n);
+const rveLoss = s => s.loss !== null && s.loss !== undefined ? s.loss : null;   // only what the admin typed (사용자 2026-12-03: AI 없이 만듦)
 // The notes' own marks (the 서식 bar under a box being typed in): **굵게**, {빨강:…} {파랑:…} {초록:…}
 const RVE_TEXT_INK = {빨강: "red", 파랑: "blue", 초록: "green"};
 const rveInline = t => escHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\{(빨강|파랑|초록):(.+?)\}/g, (a, c, x) => `<span class="rve-c ${RVE_TEXT_INK[c]}">${x}</span>`).replace(/\n/g, "<br>");
@@ -7405,7 +7405,7 @@ const rveRefOf = (el, sc) => { const r = el.closest("[data-rid]"); return r && s
 function rveScenes() {   // [{s, n, loss}] of the scenes whose move is on the main line now, in order
   const line = lineThrough(root);
   return rve.doc.scenes.map(s => ({s, n: line[s.move] && line[s.move].move && !line[s.move].move.pass ? line[s.move] : null}))
-    .filter(x => x.n).map(x => ({...x, loss: rveLoss(x.s, x.n)}));
+    .filter(x => x.n).map(x => ({...x, loss: rveLoss(x.s)}));
 }
 const rveSceneNo = sid => rveScenes().findIndex(x => x.s.id === sid) + 1;
 
@@ -7469,7 +7469,7 @@ addEventListener("beforeunload", ev => {
 document.addEventListener("visibilitychange", () => { if (document.hidden && rve && rve.timer) rveSave(); });
 
 // The report: the cover (총평, 흐름, 요약, 단계별, 장면 cards), the scenes, the game record — editable or as members would get it
-function rveTimeline(line, marks) {   // no saved analysis to draw: where the scenes are in the game
+function rveTimeline(line, marks) {   // where the scenes are in the game
   const W = 760, H = 64, l = 20, r = 20, y = 28, moves = line.length - 1 || 1, X = k => l + k / moves * (W - l - r);
   let g = `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img"><line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}" class="mid"/>`;
   for (const [, , upTo] of PHASES.slice(0, -1)) { const k = phaseCut(upTo, N); if (k < moves) g += `<line x1="${X(k)}" x2="${X(k)}" y1="${y - 14}" y2="${y + 14}" class="ph"/>`; }
@@ -7478,47 +7478,37 @@ function rveTimeline(line, marks) {   // no saved analysis to draw: where the sc
   return g + "</svg>";
 }
 function rveCover(line, ok, edit) {
-  const i = root.info, moves = line.length - 1, an = line.filter(n => n.analysis && n.analysis.rootInfo);
-  const hc = root.setup.B.length && !root.setup.W.length ? root.setup.B.length : 0, models = analysisModels();
+  const i = root.info, moves = line.length - 1;
+  const hc = root.setup.B.length && !root.setup.W.length ? root.setup.B.length : 0;
   const meta = [i.DT, i.RE && resultText(i.RE), hc > 1 ? `${hc}점 접바둑` : "", `덤 ${komi()}`, `${moves}수`].filter(Boolean);
   const graded = reportMoves(), anyGood = ok.some(x => x.s.grade === "good");
   const inPhase = (d, j) => d <= phaseCut(PHASES[j][2], N) && (!j || d > phaseCut(PHASES[j - 1][2], N));
   const sideRow = c => {
-    const xs = ok.filter(x => x.n.move.c === c), bad = xs.filter(x => rveBad(x.s.grade)), known = bad.filter(x => x.loss !== null);
+    const xs = ok.filter(x => x.n.move.c === c), bad = xs.filter(x => rveBad(x.s.grade));
     const count = (g, ys = xs) => ys.filter(x => x.s.grade === g).length;
-    const phases = PHASES.map(([, label], j) => { const ps = xs.filter(x => inPhase(x.s.move, j)), pb = ps.filter(x => rveBad(x.s.grade));
-      return {label, blunder: count("blunder", ps), mistake: count("mistake", ps), good: count("good", ps), bad: pb.length,
-              known: pb.filter(x => x.loss !== null).length, loss: pb.reduce((a, x) => a + (x.loss || 0), 0)}; });
-    const ms = graded.filter(m => m.side === c);
+    const phases = PHASES.map(([, label], j) => { const ps = xs.filter(x => inPhase(x.s.move, j));
+      return {label, blunder: count("blunder", ps), mistake: count("mistake", ps), good: count("good", ps), bad: ps.filter(x => rveBad(x.s.grade)).length}; });
     return {c, blunder: count("blunder"), mistake: count("mistake"), good: count("good"), bad: bad.length, phases,
-            sum: known.reduce((a, x) => a + x.loss, 0), known: known.length, worst: known.reduce((a, x) => !a || x.loss > a.loss ? x : a, null),
-            most: phases.reduce((a, p) => p.bad > a.bad ? p : a, phases[0]),
-            ai: ms.length ? Math.round(ms.filter(m => m.grade === "ai").length / ms.length * 100) : null,
-            avg: ms.length ? (ms.reduce((a, m) => a + Math.max(0, moveGrade(m.n).points), 0) / ms.length).toFixed(1) : null};
+            most: phases.reduce((a, p) => p.bad > a.bad ? p : a, phases[0])};
   };
-  const rows = ["B", "W"].map(sideRow), name = c => c === "B" ? i.PB : i.PW, pts = v => escHtml(`${v.toFixed(1)}집`);
+  const rows = ["B", "W"].map(sideRow), name = c => c === "B" ? i.PB : i.PW;
   const head = `<thead><tr><th></th>${rows.map(r => `<th><i class="rv-st ${r.c === "B" ? "b" : "w"}"></i>${escHtml(name(r.c) || colorName(r.c))}</th>`).join("")}</tr></thead>`;
   const tr = (label, f, cls = () => "") => `<tr><td>${label}</td>${rows.map(r => `<td${cls(r) ? ` class="${cls(r)}"` : ""}>${f(r)}</td>`).join("")}</tr>`;
   const table = `<table class="rv-sum">${head}<tbody>` +
     tr("악수", r => r.blunder, r => r.blunder ? "blunder" : "") + tr("실수", r => r.mistake, r => r.mistake ? "mistake" : "") +
-    (anyGood ? tr("좋은 수", r => r.good, r => r.good ? "good" : "") : "") +
-    tr("손해 합계", r => r.known ? pts(r.sum) : "—") +
-    tr("가장 큰 손해", r => r.worst ? escHtml(`${r.worst.s.move}수째 · ${r.worst.loss.toFixed(1)}집`) : "—") +
-    (graded.length ? tr("AI 일치율", r => r.ai === null ? "—" : `${r.ai}%`) + tr("평균 손해", r => r.avg === null ? "—" : escHtml(`${r.avg}집`)) : "") + `</tbody></table>`;
+    (anyGood ? tr("좋은 수", r => r.good, r => r.good ? "good" : "") : "") + `</tbody></table>`;
   const has = j => !j || moves > phaseCut(PHASES[j - 1][2], N);
-  const stageTable = `<table class="rv-sum rv-stages"><thead><tr><th>단계</th><th>악수</th><th>실수</th>${anyGood ? "<th>좋은 수</th>" : ""}<th>손해 합계</th></tr></thead><tbody>` +
+  const stageTable = `<table class="rv-sum rv-stages"><thead><tr><th>단계</th><th>악수</th><th>실수</th>${anyGood ? "<th>좋은 수</th>" : ""}</tr></thead><tbody>` +
     PHASES.map(([, label], j) => !has(j) ? "" : rows.map((r, k) => { const p = r.phases[j];
       return `<tr${k ? ` class="rv-st2"` : ""}><td><i class="rv-st ${r.c === "B" ? "b" : "w"}"></i>${k ? "" : label}</td>` +
         `<td${p.blunder ? ' class="blunder"' : ""}>${p.blunder}</td><td${p.mistake ? ' class="mistake"' : ""}>${p.mistake}</td>` +
-        (anyGood ? `<td${p.good ? ' class="good"' : ""}>${p.good}</td>` : "") + `<td>${p.known ? pts(p.loss) : "—"}</td></tr>`; }).join("")).join("") + `</tbody></table>`;
+        (anyGood ? `<td${p.good ? ' class="good"' : ""}>${p.good}</td>` : "") + `</tr>`; }).join("")).join("") + `</tbody></table>`;
   const notes = rows.map(r => {
-    const said = r.bad ? [`${r.most.label}에 실수·악수가 가장 많았습니다 (${r.most.bad}개).`,
-      ...(r.worst ? [`가장 큰 손해는 ${r.worst.s.move}수째 (${r.worst.loss.toFixed(1)}집)입니다.`] : [])] : ["실수·악수가 없습니다."];
+    const said = r.bad ? [`${r.most.label}에 실수·악수가 가장 많았습니다 (${r.most.bad}개).`] : ["실수·악수가 없습니다."];
     return `<p><b>${escHtml(colorName(r.c))}</b> ${said.map(t => `<span>${escHtml(t)}</span>`).join(" ")}</p>`;
   }).join("");
   const marks = ok.map(x => ({n: x.n, grade: x.s.grade})), dots = `<span class="m">실수</span><span class="k">악수</span>${anyGood ? `<span class="g">좋은 수</span>` : ""}`;
-  const graph = an.length >= 2 ? `${rvGraph(line, marks)}<div class="rv-legend"><span class="a">흑 승률</span><span class="l">흑 집 차이</span>${dots}</div>`
-    : `${rveTimeline(line, marks)}<div class="rv-legend">${dots}</div>`;
+  const graph = `${rveTimeline(line, marks)}<div class="rv-legend">${dots}</div>`;   // where the scenes are, not the AI's 승률
   const played = x => parseGtp(noteMove(x.n));
   const alt = x => { if (x.s.grade === "good") return null;   // the green point: the first 참고도 that plays elsewhere than the game
     const r = x.s.refs.find(r => r.moves[0] && r.moves[0][1] !== "pass" && r.moves[0][1] !== noteMove(x.n)); return r ? parseGtp(r.moves[0][1]) : null; };
@@ -7534,7 +7524,7 @@ function rveCover(line, ok, edit) {
     : rve.doc.summary.trim() ? `<h2>총평</h2>${rveParas(rve.doc.summary)}` : "";
   return `<div class="rv-page rv-cover"><div class="rv-kicker">KataGo Cloud</div><h1>복기 리포트</h1>` +
     `<div class="rv-players"><span><i class="rv-st b"></i>${escHtml(i.PB || "흑")}</span><em>vs</em><span><i class="rv-st w"></i>${escHtml(i.PW || "백")}</span></div>` +
-    `<div class="rv-meta">${escHtml(meta.join(" · "))}</div>` + (models.length ? `<div class="rv-meta">분석 모델 ${models.map(m => `<b>${escHtml(m)}</b>`).join(", ")}</div>` : "") +
+    `<div class="rv-meta">${escHtml(meta.join(" · "))}</div>` +
     summary + `<h2>흐름</h2>${graph}<h2>요약</h2>${table}<h2>단계별</h2>${stageTable}<div class="rv-notes-sum">${notes}</div>` +
     `<h2>장면</h2>${tools}${cards}</div>`;
 }
@@ -7567,7 +7557,7 @@ function rveScene(x, k, edit) {
     `<b>${escHtml([`${n.depth}수째`, side, rveGradeLabel(s.grade)].join(" · "))}</b>${chip}<button type="button" class="rv-go" data-go="${n.depth}">판에서 보기</button></header>`;
   if (edit) h += `<div class="rve-row"><label>등급 <select class="rve-in rve-sel" data-f="grade">` +
     RVE_GRADES.map(([g, l]) => `<option value="${g}"${g === s.grade ? " selected" : ""}>${l}</option>`).join("") + `</select></label>` +
-    (s.grade === "good" ? "" : `<label>손해 <input class="rve-in rve-num" type="number" inputmode="decimal" step="0.1" min="0" max="999" data-f="loss" value="${s.loss ?? ""}" placeholder="${auto ?? ""}"> 집</label>` +
+    (s.grade === "good" ? "" : `<label>손해 <input class="rve-in rve-num" type="number" inputmode="decimal" step="0.1" min="0" max="999" data-f="loss" value="${s.loss ?? ""}"> 집</label>` +
       (auto !== null ? `<span class="rve-hint">${escHtml(`AI ${auto.toFixed(1)}집`)}</span>` : "")) +
     `<button type="button" class="rve-btn" data-act="fig">그림 편집</button><span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></div>`;
   const text = edit ? `<textarea class="rve-in" data-f="text" rows="3" placeholder="실전 설명">${escHtml(s.text)}</textarea>` : rveParas(s.text);
