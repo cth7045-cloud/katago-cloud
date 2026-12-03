@@ -892,6 +892,8 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-page .rve-btn.pri { background: #2c5cf6; color: #fff; } .rv-page .rve-btn.pri:hover { background: #1f47d6; } .rv-page .rve-btn.del { color: #d0393e; }
 .rve-scene .rv-note { gap: 6px; } .rve-ev { color: #2c5cf6; } .rv-scene { scroll-margin-top: 64px; }
 .rv-msg.bad { color: #d0393e; }
+.rv-page.rve-req { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 18px; background: #fff8e6; border: 1px solid #f1d58a; font-size: 14px; color: #3a4050; }
+.rve-req b { color: #8a5a00; } .rve-req p { flex-basis: 100%; margin: 4px 0 0; white-space: pre-wrap; line-height: 1.6; color: #171a22; }
 #rveBar { position: fixed; z-index: 950; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center;
   flex-wrap: wrap; justify-content: center; gap: 6px 8px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 10px; border-radius: 16px;
   background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(23, 26, 34, .22), 0 0 0 1px var(--line); font-size: 14px; }
@@ -1708,7 +1710,8 @@ function lineThrough(node) { const p = pathTo(node); let n = node; while (n.chil
 function movesOf(node) { return pathTo(node).slice(1).map(n => [n.move.c, n.move.pass ? "pass" : gtp(n.move.x, n.move.y)]); }
 
 let root = makeRoot(), cur = root;
-let rve = null;   // 관리자 복기 리포트 편집 (#rvedit=, see rveOpen): {id, title, doc, edit, pick: null | {sid, rid}, savedDoc, savedSgf, timer, saving, scrollTo}
+let rve = null;   // 관리자 복기 리포트 편집 (#rvedit=, see rveOpen): {id, title, doc, edit, pick: null | {sid, rid}, savedDoc, savedSgf, timer, saving, scrollTo,
+                 //   req: the member's request it answers (admin_review_open), view: a member reading the report they asked for (#rvview=, rveView)}
 let scoring = null;   // 계가 on screen: {node, own, dead: Set of points, id, waiting} (see the 계가 section)
 
 // ------------------------------------------------------------------ engine connection
@@ -1758,6 +1761,7 @@ let pendingKifu = /^[0-9a-f-]{36}$/.test(hashParams.get("kifu") || "") ? hashPar
 if (!pendingKifu && /^\d{1,12}$/.test(hashParams.get("pub") || "")) pendingKifu = "pub:" + hashParams.get("pub")   // …or a 기보실 game (2026-10-22)
   + (/^([a-s]{2}|tt)*$/.test(hashParams.get("p") ?? "x") ? ":" + hashParams.get("p") : "");   // from 수순 탐색: at its moves, turned its way
 if (!pendingKifu && /^[0-9a-f-]{36}$/.test(hashParams.get("rvedit") || "")) pendingKifu = "rv:" + hashParams.get("rvedit");   // 관리자 복기 리포트 편집 (rveOpen)
+if (!pendingKifu && /^[0-9a-f-]{36}$/.test(hashParams.get("rvview") || "")) pendingKifu = "rq:" + hashParams.get("rvview");   // 회원이 요청해 받은 복기 리포트 (rveView)
 const shareToken = /^[A-Za-z0-9_-]{24}$/.test(hashParams.get("share") || "") ? hashParams.get("share") : null;   // 기보 공유 link
 let token = hashParams.get("t") || "";   // set once later when this screen joins a GPU that was booting (joinBootedGpu)
 // When the page is served by the website (not by the GPU itself), #u= names the member's own GPU.
@@ -5072,6 +5076,7 @@ async function openMineKifu(id) {
   if (mineDirtyAt) await mineAutoSave(false);   // 자동 저장: the game on screen before this one replaces it
   if (String(id).startsWith("pub:")) { const [, pid, at] = String(id).split(":"); return openPublicKifu(pid, at === undefined ? null : at); }
   if (String(id).startsWith("rv:")) return rveOpen(String(id).slice(3));   // 관리자 복기 리포트 편집 (2026-12-03)
+  if (String(id).startsWith("rq:")) return rveView(String(id).slice(3));   // 회원: 요청해 받은 복기 리포트 (2026-12-03, 아직 회원에게 안 열림)
   const c = await mineClient();
   if (!c) { $("err").textContent = "로그인한 사이트에서만 내 기보를 열 수 있습니다"; return false; }
   let {data: k, error} = await c.from("saved_kifu").select("id,title,encoding,data,folder_id,study,study_folder_id,user_id,public_study").eq("id", id).maybeSingle();
@@ -7419,9 +7424,35 @@ async function rveOpen(id) {
   catch (err) { $("err").textContent = "기보를 열지 못했습니다: " + err.message; return false; }
   mineId = null; mineRoot = null; mineStudy = null; mineBranch = null; minePub = false; mineDirtyAt = 0;
   document.body.classList.remove("study-open"); document.body.classList.add("rve-on");
-  rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null};
+  rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null, req: null};
   rve.savedDoc = JSON.stringify(rve.doc);
   document.title = `${r.title} · 복기 리포트 편집 · KataGo Cloud`;
+  $("err").textContent = `복기 리포트 '${r.title}'을(를) 열었습니다`;
+  openReview();
+  // 회원이 요청한 리포트 (복기 요청, DB 20261203b): what they asked for, above the report; opening it starts the work (the
+  // member can no longer cancel). Before that DB (or a report nobody asked for) there is nothing to show.
+  c.rpc("admin_review_open", {p_report: r.id}).then(({data}) => {
+    if (!data || !rve || rve.id !== r.id) return;
+    rve.req = data; if (rvState) rveRender();
+  }, () => {});
+  return true;
+}
+// 회원 (#rvview=<요청 id>, 복기 요청 2026-12-03 — 아직 회원에게 안 열림): the report an admin wrote for them, as 미리 보기 shows
+// it, read only (my_review_report: their own request, once it has come). The board and its moves can be looked at as any
+// game; nothing is saved.
+async function rveView(reqId) {
+  const c = await mineClient();
+  if (!c) { $("err").textContent = "로그인한 사이트에서만 복기 리포트를 열 수 있습니다"; return false; }
+  const {data: r, error} = await c.rpc("my_review_report", {p_req: reqId});
+  if (error || !r) { $("err").textContent = error ? "복기 리포트를 불러오지 못했습니다: " + error.message : "복기 리포트가 없거나 아직 도착하지 않았습니다"; return false; }
+  let text;
+  try { text = r.encoding === "gzip-b64" ? await gunzip64(r.data) : r.data; loadSgf(text); }
+  catch (err) { $("err").textContent = "기보를 열지 못했습니다: " + err.message; return false; }
+  mineId = null; mineRoot = null; mineStudy = null; mineBranch = null; minePub = false; mineDirtyAt = 0;
+  document.body.classList.remove("study-open"); document.body.classList.add("rve-on");
+  rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: false, view: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null, req: null};
+  rve.savedDoc = JSON.stringify(rve.doc);
+  document.title = `${r.title} · 복기 리포트 · KataGo Cloud`;
   $("err").textContent = `복기 리포트 '${r.title}'을(를) 열었습니다`;
   openReview();
   return true;
@@ -7431,7 +7462,7 @@ async function rveOpen(id) {
 // from the one saved — looked at every 20 s, and with each doc save. One save at a time.
 function rveSay(t, bad = false) { for (const id of ["rveMsg", "rveBarMsg"]) { $(id).textContent = t; $(id).classList.toggle("bad", bad); } }
 function rveDirty(redraw = false) {
-  if (!rve) return;
+  if (!rve || rve.view) return;
   if (redraw && rvState) rveRender();
   clearTimeout(rve.timer); rve.timer = setTimeout(rveSave, 1200); rveSay("저장 중…");
 }
@@ -7440,7 +7471,7 @@ function rveMeta() {
   return {black: cut(i.PB, 100), white: cut(i.PW, 100), result: cut(i.RE, 60), game_date: cut(i.DT, 40), moves: Math.min(2000, lineThrough(root).length - 1)};
 }
 async function rveSave() {
-  if (!rve) return;
+  if (!rve || rve.view) return;
   clearTimeout(rve.timer); rve.timer = 0;
   while (rve.saving) await rve.saving;
   const docText = JSON.stringify(rve.doc), sgf = toSgf(true), row = {};
@@ -7461,12 +7492,12 @@ async function rveSave() {
   })();
   await rve.saving;
 }
-setInterval(() => { if (rve && !rve.timer && !rve.saving && !rvPdfBusy && toSgf(true) !== rve.savedSgf) rveSave(); }, 20000);
+setInterval(() => { if (rve && !rve.view && !rve.timer && !rve.saving && !rvPdfBusy && toSgf(true) !== rve.savedSgf) rveSave(); }, 20000);
 addEventListener("beforeunload", ev => {
-  if (!rve || !(rve.timer || rve.saving || JSON.stringify(rve.doc) !== rve.savedDoc || toSgf(true) !== rve.savedSgf)) return;
+  if (!rve || rve.view || !(rve.timer || rve.saving || JSON.stringify(rve.doc) !== rve.savedDoc || toSgf(true) !== rve.savedSgf)) return;
   rveSave(); ev.preventDefault(); ev.returnValue = "";
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden && rve && rve.timer) rveSave(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && rve && !rve.view && rve.timer) rveSave(); });
 
 // The report: the cover (총평, 흐름, 요약, 단계별, 장면 cards), the scenes, the game record — editable or as members would get it
 function rveTimeline(line, marks) {   // where the scenes are in the game
@@ -7576,10 +7607,16 @@ function rveHtml(edit) {
   const lost = edit ? rve.doc.scenes.filter(s => !ok.some(x => x.s === s)).map(s => `<section class="rv-scene rve-scene" data-sid="${s.id}"><header>` +
     `<b>${escHtml(`${s.move}수째가 지금 기보에 없습니다`)}</b><span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></header></section>`).join("") : "";
   const marks = ok.map(x => ({n: x.n, grade: x.s.grade}));
-  return rveCover(line, ok, edit) +
+  return (edit ? rveReqBox() : "") + rveCover(line, ok, edit) +
     `<div class="rv-page"><h2 class="rv-sec">장면</h2>${shown.length || lost ? shown.map(x => rveScene(x, ok.indexOf(x) + 1, edit)).join("") + lost : `<p class="rv-none">장면이 없습니다.</p>`}</div>` +
     `<div class="rv-page"><h2 class="rv-sec">기보도</h2><div class="rv-legend"><span class="m">실수</span><span class="k">악수</span>${ok.some(x => x.s.grade === "good") ? `<span class="g">좋은 수</span>` : ""}</div>` +
     `<div class="rv-figs whole">${rvFigures(line, marks)}</div></div>`;
+}
+function rveReqBox() {   // 편집: the member's request this report answers (복기 요청)
+  const q = rve.req; if (!q) return "";
+  const kind = {simple: "간단 복기", detail: "상세 복기"}[q.kind] || "복기", side = {B: "흑", W: "백"}[q.side];
+  const meta = [kind, q.member ? q.member + "님" : "", side ? `내 돌 ${side}` : "", q.status === "done" ? "전달함" : ""].filter(Boolean).join(" · ");
+  return `<div class="rv-page rve-req"><b>회원 요청</b><span>${escHtml(meta)}</span>${q.note ? `<p>${escHtml(q.note)}</p>` : ""}</div>`;
 }
 function rveGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
 function rveRender() {
@@ -7592,9 +7629,10 @@ function rveRender() {
     if (el) el.focus({preventScroll: true});
   }
 }
-function rveTop() {   // the report's bar: 편집 | 미리 보기, the side picked only in 미리 보기, 판으로 instead of 닫기
-  $("rvHead").textContent = rve ? "복기 리포트 편집" : "복기 리포트";
-  $("rveMode").hidden = !rve; $("rvSide").hidden = !!rve && rve.edit; $("rveMsg").hidden = !rve;
+function rveTop() {   // the report's bar: 편집 | 미리 보기, the side picked only in 미리 보기, 판으로 instead of 닫기 (회원 보기: no 편집)
+  const ed = !!rve && !rve.view;
+  $("rvHead").textContent = ed ? "복기 리포트 편집" : "복기 리포트";
+  $("rveMode").hidden = !ed; $("rvSide").hidden = !!rve && rve.edit; $("rveMsg").hidden = !ed;
   for (const b of $("rveMode").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === (rve && rve.edit ? "edit" : "view"));
   $("rvClose").textContent = rve ? "판으로" : "닫기";
 }
@@ -7619,7 +7657,7 @@ function rvePickStart() {   // the position a 참고도 being made starts from: 
 }
 function rveBarSync() {
   const bar = $("rveBar");
-  bar.hidden = !rve || !!rvState;
+  bar.hidden = !rve || rve.view || !!rvState;
   if (bar.hidden) return;
   // above the bottom bar (◀ ▶ and the rest), which it would cover on phones and in narrow windows
   const tb = document.querySelector("footer.toolbar"), r = tb && tb.getBoundingClientRect();
@@ -9299,12 +9337,12 @@ async function watchGpu() {
   // Opened plainly (the top bar's 분석 화면, 앱 아이콘) while the member's GPU is ready: go straight to it, so the board
   // left there (kept by the GPU's bridge) comes back as it was (user request 2026-09-29; the "이 GPU로 연결" button is gone).
   // Only when the page opens: never pulls away a board the member started here, nor 기보 기록 / a 내 기보 / a shared game.
-  let first = !recordMode && !shareToken && !hashParams.has("kifu") && !hashParams.has("pub") && !hashParams.has("notes") && !hashParams.has("bank") && !hashParams.has("tree") && !hashParams.has("rvedit") && !batchMode;
+  let first = !recordMode && !shareToken && !hashParams.has("kifu") && !hashParams.has("pub") && !hashParams.has("notes") && !hashParams.has("bank") && !hashParams.has("tree") && !hashParams.has("rvedit") && !hashParams.has("rvview") && !batchMode;
   // Opened while the GPU was still booting (user 2026-11-06 "부팅 준비 끝났을 때 자동으로 연결"): joins it the moment it is
   // ready, on this page, with the board as it is now (moves played or a game opened while waiting stay — joinBootedGpu).
   // Not 문제 은행, 여러 기보 분석, 내 기기, nor an admin's 화면 보기 (user 2026-11-06: 기보 기록·연구, a shared game and
   // 수순 탐색 join too — their boards stay as they are and the AI comes only with 분석 시작).
-  const canJoin = !hashParams.has("bank") && !hashParams.has("rvedit") && !batchMode && !localMode && !watchLocal && !viewOnly;
+  const canJoin = !hashParams.has("bank") && !hashParams.has("rvedit") && !hashParams.has("rvview") && !batchMode && !localMode && !watchLocal && !viewOnly;
   let booting = false, fastTimer = 0;
   async function tick() {
     const mine = !token;

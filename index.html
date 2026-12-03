@@ -346,6 +346,11 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
           <span class="hub-icon folder" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span>
           <span class="grow"><b>내 기보</b></span><span class="chev" aria-hidden="true">›</span>
         </a>
+        <!-- 복기 요청 (#reviews, 2026-12-03): a 내 기보 game, a report an admin writes for it (paid) -->
+        <a class="batch-entry" href="#reviews" id="reviewEntry">
+          <span class="hub-icon review" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg></span>
+          <span class="grow"><b>복기 요청</b></span><span class="chev" aria-hidden="true">›</span>
+        </a>
       </nav>
       <!-- 내 기보: the folders, as cards (#mine/folders) -->
       <div id="folderHome">
@@ -657,6 +662,27 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       </details>
     </div>
 
+    <!-- 복기 요청 (#reviews, 2026-12-03 — 사용자 "회원이 복기 요청할 수 있는란을 만들어줘. 유료신청으로 할건데 간단복기는 2000원
+         상세복기는 5000원 … 요청하면 관리자가 복기리포트 만들어주면 받을 수 있게끔 … 서비스 오픈은 조금 나중에"): 내 기보 한 판을
+         골라 요청(잔액에서 결제, DB 20261203b request_review) → 관리자가 복기 리포트를 써서 전달 → 여기서 리포트 보기(분석 화면
+         #rvview=). 관리자가 열기 전엔 취소할 수 있고(전액 환불), 진행하지 못한 요청도 전액 환불 -->
+    <div class="wrap app narrow hidden" id="reviewView">
+      <a class="back" href="#mine">‹ 기보</a>
+      <h1 class="page-title">복기 요청</h1>
+      <section class="cardx rq-top">
+        <div class="rq-prices">
+          <div><b>간단 복기</b><span data-rq-price="simple">2,000원</span></div>
+          <div><b>상세 복기</b><span data-rq-price="detail">5,000원</span></div>
+        </div>
+        <button type="button" class="primary" id="rqNew">복기 요청하기</button>
+      </section>
+      <section class="cardx">
+        <div class="hd"><b>내 요청</b></div>
+        <p class="muted rq-empty hidden" id="rqErr">요청 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
+        <div class="rq-list" id="rqList"></div>
+      </section>
+    </div>
+
     <!-- 내 정보 › 사용량 (#me/usage, 2026-12-03 — 사용자 "사용량 칸에다가 몰아넣자", 예시안 katagovast research/personal-usage-2026-11-23
          personal_usage_v3.html): 기간 요약·GPU별 · 공부 기록(16주) · 월별 · 오답노트 · 최근 분석. 회원 본인 기록(RLS)을 열 때 읽음 -->
     <div class="wrap app narrow us hidden" id="usageView">
@@ -747,6 +773,26 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       </div>
       <div class="row"><span class="muted small grow" id="pickCount"></span><button class="primary" id="pickAdd" disabled>선택한 기보 추가</button></div>
     </div>
+  </dialog>
+
+  <!-- 복기 요청하기 (#reviews): 내 기보 한 판 · 간단/상세 · 내 돌 · 요청 내용 → 잔액에서 결제 -->
+  <dialog id="rqDlg" class="sheet fox-dlg rq-dlg" aria-label="복기 요청">
+    <form class="stack" id="rqForm" novalidate>
+      <div class="row"><h2 class="grow" style="margin:0">복기 요청</h2><button type="button" class="quiet" id="rqClose">닫기</button></div>
+      <input type="search" id="rqFind" placeholder="찾기: 제목·대국자·날짜·결과" autocomplete="off" enterkeyhint="search" aria-label="기보 찾기">
+      <div class="scroll-box fox-list rq-pick">
+        <table><thead><tr><th></th><th>기보</th><th class="num">수</th></tr></thead><tbody id="rqRows"></tbody></table>
+      </div>
+      <div class="rq-field"><span class="lab">종류</span>
+        <div class="seg" id="rqKind" role="group" aria-label="종류"><button type="button" data-v="simple" aria-pressed="true">간단 복기 · <span data-rq-price="simple">2,000원</span></button><button type="button" data-v="detail" aria-pressed="false">상세 복기 · <span data-rq-price="detail">5,000원</span></button></div>
+      </div>
+      <div class="rq-field"><span class="lab">내 돌</span>
+        <div class="seg" id="rqSide" role="group" aria-label="내 돌"><button type="button" data-v="" aria-pressed="true">선택 안 함</button><button type="button" data-v="B" aria-pressed="false">흑</button><button type="button" data-v="W" aria-pressed="false">백</button></div>
+      </div>
+      <label class="rq-field"><span class="lab">요청 내용 (선택)</span><textarea id="rqNote" rows="3" maxlength="1000" placeholder="봐 주었으면 하는 장면이나 궁금한 점"></textarea></label>
+      <p class="small rq-msg" id="rqMsg" style="margin:0"></p>
+      <div class="row" style="justify-content:flex-end"><button type="button" id="rqCancel">취소</button><button type="submit" class="primary" id="rqPay" disabled>결제하고 요청</button></div>
+    </form>
   </dialog>
 
   <!-- 앱 설치 방법 (2026-11-17, 회원 "홈 화면에 추가 어떻게 하나요? … 안 떠요 아이폰15"): 아이폰은 사이트가 설치 창을 띄울 수 없어
@@ -1151,6 +1197,7 @@ function leave() {
   }
   libLoaded = false; libRows = []; libYears = {}; libTours = {}; libFamous = null; libYear = null; libTour = null; $("libFind").value = "";   // 기보실 loads again for the next member
   usData = null; usAt = 0; usSel = null; usPeriod = "month"; usShown = 6; $("usageVal").textContent = "";   // 사용량: the next member's own
+  rqRows = []; $("rqList").innerHTML = "";   // 복기 요청: the next member's own
   startHero(); $("bootFail")?.remove();
   swap(() => { document.body.classList.remove("authed"); $("appView").classList.add("hidden"); $("authView").classList.remove("hidden"); });
 }
@@ -1161,6 +1208,7 @@ async function enter() {
   loadOffers(); loadMine(); loadNotesCard(); resumeBatch(); afterLogin().catch(() => {});
   if (curPage === "libraryView" && !libLoaded) libShow();   // opened at #library: showPage ran before the profile
   if (curPage === "usageView") showUsage(); else if (curPage === "meView") usRowVal();   // the same for #me/usage and #me
+  if (curPage === "reviewView") rqLoad();   // opened at #reviews: showPage ran before the profile
   if (location.hash.startsWith("#study/bank")) loadBank();
   else if (location.hash === "#study") bankData().catch(() => {});
   // every 4 s while the page is in front; in the background only while a GPU is on or a 기보 분석 waits for one (its
@@ -1291,6 +1339,103 @@ async function refreshNow(light) {
     || `<tr><td colspan="3" class="muted">아직 내역이 없습니다.</td></tr>`;
   loadNotices().catch(() => {});
 }
+// ------------------------------------------------------------------ 복기 요청 (#reviews, 2026-12-03 — 아직 회원에게 안 열림)
+// user 2026-12-03 "회원이 복기 요청할 수 있는란을 만들어줘. 유료신청으로 할건데 간단복기는 2000원 상세복기는 5000원 … 요청하면
+// 관리자가 복기리포트 만들어주면 받을 수 있게끔 … 서비스 오픈은 조금 나중에": a 내 기보 game asked for (DB 20261203b
+// request_review: paid from the balance as it is asked, 운영 관리자 pay nothing), the admin writes the report (admin.html ›
+// 복기 리포트) and sends it (a notice comes); it then opens from here (analysis.html#rvview=). Cancelled before an admin opens
+// it, or turned down: the money comes back to the balance.
+const RQ_KIND = { simple: "간단 복기", detail: "상세 복기" };
+const RQ_STATUS = { requested: ["접수", ""], working: ["작성 중", "warn"], done: ["도착", "good"], canceled: ["취소함", ""], rejected: ["진행 못 함", "bad"] };
+let rqPrice = { simple: 2000, detail: 5000 }, rqRows = [], rqKind = "simple", rqSide = "", rqKifu = null, rqBusy = false;
+async function rqLoad() {
+  const [{ data, error }, pr] = await Promise.all([
+    sb.from("review_requests").select("id,kind,price_krw,paid_krw,refunded_krw,side,note,title,kifu_id,status,reply,created_at,done_at")
+      .order("created_at", { ascending: false }).limit(100),
+    sb.rpc("review_prices")]);
+  if (pr.data && pr.data.simple) rqPrice = pr.data;
+  document.querySelectorAll("[data-rq-price]").forEach((el) => { el.textContent = won(rqPrice[el.dataset.rqPrice]); });
+  $("rqErr").classList.toggle("hidden", !error);
+  if (error) { $("rqList").innerHTML = ""; return; }
+  rqRows = data || []; rqShow();
+  if ($("rqDlg").open) rqPickShow();
+}
+function rqShow() {
+  $("rqList").innerHTML = rqRows.map((q) => {
+    const [label, cls] = RQ_STATUS[q.status] || [q.status, ""];
+    const money = q.refunded_krw ? `${won(q.refunded_krw)} 환불` : q.paid_krw ? won(q.paid_krw) : "결제 없음";
+    const meta = [RQ_KIND[q.kind] || "복기", money, `${when(q.created_at)} 요청`].join(" · ");
+    const act = q.status === "done" ? `<button type="button" class="primary" data-rq-open="${q.id}">리포트 보기</button>`
+      : q.status === "requested" ? `<button type="button" class="quiet" data-rq-cancel="${q.id}">취소</button>` : "";
+    return `<div class="rq-item"><div class="rq-main"><b>${esc(q.title)}</b><span class="rq-meta">${esc(meta)}</span>` +
+      (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") +
+      `</div><div class="rq-side"><span class="pill ${cls}">${label}</span>${act}</div></div>`;
+  }).join("") || `<p class="muted rq-empty">아직 요청한 복기가 없습니다.</p>`;
+}
+function rqPickShow() {   // 내 기보 (any with moves), one picked; a game asked for and not yet answered can't be again
+  const words = $("rqFind").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const busy = new Set(rqRows.filter((q) => q.status === "requested" || q.status === "working").map((q) => q.kifu_id));
+  if (busy.has(rqKifu)) rqKifu = null;
+  const games = mine.filter((k) => k.moves > 0 && words.every((w) => [k.title, k.black, k.white, k.game_date, resultWords(k.result)].join(" ").toLowerCase().includes(w)));
+  $("rqRows").innerHTML = games.map((k) => {
+    const on = busy.has(k.id);
+    return `<tr class="${on ? "muted" : "pick"}"><td><input type="radio" name="rqKifu" value="${k.id}"${on ? " disabled" : ""}${k.id === rqKifu ? " checked" : ""} aria-label="${esc(k.title)} 고르기"></td>` +
+      `<td>${sizeTag(k)}<b>${esc(k.title)}</b>${k.game_date ? `<span class="mine-meta">${esc(k.game_date)}</span>` : ""}</td><td class="num">${on ? "요청 중" : k.moves + "수"}</td></tr>`;
+  }).join("") || `<tr><td colspan="3" class="muted">${mine.some((k) => k.moves > 0) ? "찾는 기보가 없습니다." : "아직 저장한 기보가 없습니다."}</td></tr>`;
+  rqSum();
+}
+function rqSum() {   // the balance before and after, and the button
+  const price = rqPrice[rqKind] || 0, op = opAdmin(profile), bal = profile ? profile.balance_krw : 0, low = !op && bal < price;
+  $("rqMsg").innerHTML = op ? "운영 관리자는 결제하지 않습니다." : low ? `잔액 ${won(bal)} · 잔액이 부족합니다. <a href="#charge">충전하기</a>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
+  $("rqMsg").classList.toggle("bad", low);
+  $("rqPay").textContent = rqBusy ? "요청하는 중…" : op ? "요청하기" : `${won(price)} 결제하고 요청`;
+  $("rqPay").disabled = rqBusy || !rqKifu || low;
+}
+$("rqNew").onclick = async () => {
+  if (!mine.length) await loadMine();
+  rqKifu = null; rqKind = "simple"; rqSide = ""; $("rqFind").value = ""; $("rqNote").value = "";   // a payment: no choice left from before
+  for (const id of ["rqKind", "rqSide"]) for (const x of $(id).children) x.setAttribute("aria-pressed", x.dataset.v === (id === "rqKind" ? rqKind : rqSide));
+  rqPickShow(); $("rqDlg").showModal();
+};
+for (const id of ["rqKind", "rqSide"]) $(id).onclick = (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  if (id === "rqKind") rqKind = b.dataset.v; else rqSide = b.dataset.v;
+  for (const x of $(id).children) x.setAttribute("aria-pressed", x === b);
+  rqSum();
+};
+$("rqFind").oninput = rqPickShow;
+$("rqRows").addEventListener("click", (e) => {   // the whole row picks it
+  const tr = e.target.closest("tr"), r = tr && tr.querySelector("input"); if (!r || r.disabled) return;
+  r.checked = true; rqKifu = r.value; rqSum();
+});
+$("rqClose").onclick = $("rqCancel").onclick = () => $("rqDlg").close();
+$("rqDlg").addEventListener("click", (e) => { if (e.target === $("rqDlg")) $("rqDlg").close(); });   // backdrop
+$("rqMsg").addEventListener("click", (e) => { if (e.target.closest("a")) $("rqDlg").close(); });   // 충전하기
+$("rqForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (rqBusy || !rqKifu) return;
+  const k = mine.find((x) => x.id === rqKifu), kind = rqKind;
+  rqBusy = true; rqSum();
+  const { error } = await sb.rpc("request_review", { p_kifu: rqKifu, p_kind: kind, p_side: rqSide || null, p_note: $("rqNote").value.trim() });
+  rqBusy = false; rqSum();
+  if (error) { $("rqMsg").textContent = error.message || "요청하지 못했습니다."; $("rqMsg").classList.add("bad"); return; }
+  $("rqDlg").close();
+  toast(`'${k ? k.title : "기보"}' ${RQ_KIND[kind]}를 요청했습니다`);
+  refresh(); rqLoad();
+};
+$("rqList").onclick = async (e) => {
+  const open = e.target.closest("[data-rq-open]"), cancel = e.target.closest("[data-rq-cancel]");
+  if (open) { openPage(`analysis.html?v=${Date.now()}#${engineHash()}rvview=${open.dataset.rqOpen}`); return; }
+  const q = cancel && rqRows.find((x) => x.id === cancel.dataset.rqCancel); if (!q) return;
+  if (!confirm(`'${q.title}' 복기 요청을 취소할까요?` + (q.paid_krw ? `\n결제한 ${won(q.paid_krw)}은 잔액으로 돌려드립니다.` : ""))) return;
+  cancel.disabled = true;
+  const { error } = await sb.rpc("cancel_review_request", { p_req: q.id });
+  if (error) toast("취소하지 못했습니다: " + error.message, true);
+  else { toast("요청을 취소했습니다" + (q.paid_krw ? ` · ${won(q.paid_krw)} 환불` : "")); refresh(); }
+  rqLoad();
+};
+addEventListener("focus", () => { if (curPage === "reviewView" && profile) rqLoad(); });   // the report may have come meanwhile
+
 // ------------------------------------------------------------------ 공지 (2026-10-15)
 // The admin's notices to everyone (user_id null) or to this member (RLS), read again at most once a minute. Unread:
 // no notice_reads row; a notice to everyone from before the member joined is not shown as new.
@@ -1363,7 +1508,7 @@ function dashShow() {
     $("dashStop").classList.toggle("hidden", s.status === "stopping");
   }
   // the pill: on the pages without a GPU card of their own
-  const pill = live && ["mineView", "libraryView", "studyView", "meView", "usageView", "chargeView"].includes(curPage);
+  const pill = live && ["mineView", "libraryView", "studyView", "meView", "usageView", "chargeView", "reviewView"].includes(curPage);
   $("livePill").classList.toggle("hidden", !pill);
   if (pill) {
     $("livePillText").innerHTML = `${esc(s.gpu_name || "GPU")} · ${ready ? `${min}분 <span>· ${free ? "무료" : won(s.charged_krw)}</span>` : esc(gpuState)}`;
@@ -3020,7 +3165,7 @@ new IntersectionObserver((entries, io) => {
 }, { threshold: .2 }).observe($("how"));
 
 // ------------------------------------------------------------------ pages: start page (three tiles) / GPU 대여 / 내 기보 / 학습방 / 내 정보
-const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView" };
+const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView", "#reviews": "reviewView" };
 function showStudyPart() {   // 학습방 (#study): 오답노트 · 내 연구 · 문제 은행, or one of them (#study/notes, …; #study/bank/<책장>)
   $("bankEntry").classList.toggle("hidden", memberHides("bank"));
   $("researchEntry").classList.toggle("hidden", memberHides("research"));
@@ -3049,7 +3194,7 @@ function showPage() {
   for (const v of ["hubView", ...Object.values(PAGES)]) $(v).classList.toggle("hidden", v !== page);
   curPage = page; document.body.dataset.page = page;
   $("startCard").classList.toggle("hidden", !!session && curPage === "analyzeView");
-  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge" }[page];
+  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge", reviewView: "kifu" }[page];
   document.querySelectorAll("#tabnav [data-tab]").forEach((a) => { a.classList.toggle("on", a.dataset.tab === tab); a.toggleAttribute("aria-current", a.dataset.tab === tab); });
   if (profile) dashShow();
   if (page === "mineView") showMineFolder();
@@ -3059,7 +3204,8 @@ function showPage() {
     if (profile && (!libLoaded || was !== [libKind, libYear, libTour].join("|"))) libShow();
   }
   if (profile && page === "chargeView") { if (!$("chargeDepositor").value) $("chargeDepositor").value = profile.name || ""; loadCharge(); }
-  if (profile && (page === "hubView" || page === "mineView" || page === "analyzeView" || page === "studyView")) loadMine();
+  if (profile && (page === "hubView" || page === "mineView" || page === "analyzeView" || page === "studyView" || page === "reviewView")) loadMine();
+  if (profile && page === "reviewView") rqLoad();
   if (profile && page === "studyView") loadNotesCard();
   if (profile && page === "meView") usRowVal();
   if (profile && page === "usageView") showUsage();

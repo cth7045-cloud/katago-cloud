@@ -89,6 +89,15 @@ tr.jobrow > td { background: var(--soft); padding: 6px 8px 10px; }
 #rvRows .rv-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 #rvRows .rv-acts button { min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
 #rvRows .pill { white-space: nowrap; }
+/* 복기 요청 (2026-12-03) */
+#rqaRows td { vertical-align: middle; }
+#rqaRows .rv-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#rqaRows .rv-acts button { min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
+#rqaRows .pill { white-space: nowrap; }
+#rqaRows .rqa-note { max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.rqa-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rqa-head h2 { flex: 1; margin: 0; }
+.rqa-head label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
 @media (max-width: 720px) { #rvNewForm { grid-template-columns: 1fr; } }
 .bk-top { gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
 .bk-pick { flex: 1 1 260px; min-width: 0; }
@@ -929,8 +938,17 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 
     <!-- 복기 리포트 (user 2026-12-03 "복기리포트 틀만 가지고 처음부터 작업 … 관리자 탭에 편집하는 기능만"): a report written
          by hand on the 복기 리포트's layout, kept in review_reports (admins only). The list and 새로 만들기 are here; the
-         editing is on the analysis screen (#rvedit=<id>), where the board and the report are. Members see nothing yet. -->
+         editing is on the analysis screen (#rvedit=<id>), where the board and the report are. Members see nothing yet.
+         복기 요청 (2026-12-03, DB 20261203b — 아직 회원에게 안 열림): what members asked for and paid; each has its report
+         (a copy of their game) to write, then 전달 (a notice goes to them); 반려·환불 (운영 관리자) gives the money back. -->
     <section class="tab" data-tab="review" hidden>
+    <div class="panel">
+      <div class="rqa-head"><h2>복기 요청</h2><label class="check"><input type="checkbox" id="rqaAll"> 끝난 요청도 보기</label></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>요청한 때</th><th>회원</th><th>종류</th><th>기보</th><th>요청 내용</th><th class="num">장면</th><th>상태</th><th></th></tr></thead>
+        <tbody id="rqaRows"><tr><td colspan="8" class="muted">불러오는 중…</td></tr></tbody>
+      </table></div>
+    </div>
     <div class="panel">
       <h2>새 복기 리포트</h2>
       <form id="rvNewForm" class="admin-form rv-new">
@@ -939,7 +957,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
         <label class="field">제목<input id="rvTitle" maxlength="100" placeholder="비우면 기보 제목"></label>
         <button class="primary" type="submit" id="rvNewBtn">만들고 편집</button>
       </form>
-      <p class="muted small">분석이 저장된 기보면 장면의 손해·흐름 그래프가 자동으로 채워집니다. 편집은 분석 화면에서 하고, 내 GPU가 켜져 있으면 그 GPU로 열려 참고도의 형세도 AI가 셉니다.</p>
+      <p class="muted small">편집은 분석 화면에서 하고, 내 GPU가 켜져 있으면 그 GPU로 열려 참고도의 형세도 AI가 셉니다.</p>
     </div>
     <div class="panel">
       <h2>리포트</h2>
@@ -1862,12 +1880,15 @@ async function rvGpuHash() {   // my own ready GPU: the editor opens on it (the 
 async function openReviewEdit(id) { openAnalysis(`${await rvGpuHash().catch(() => "")}rvedit=${id}`); }
 async function loadReviews() {
   const { data: { session } } = await sb.auth.getSession();
-  const [r, k] = await Promise.all([
+  const [r, k, q] = await Promise.all([
     sb.from("review_reports").select("id,title,black,white,result,game_date,moves,scenes,status,updated_at").order("updated_at", { ascending: false }).limit(200),
     rvKifus.length ? null : sb.from("saved_kifu").select("id,title,black,white,game_date,moves,analyzed").eq("user_id", session.user.id).is("study", null)
-      .order("updated_at", { ascending: false }).limit(300)]);
+      .order("updated_at", { ascending: false }).limit(300),
+    sb.rpc("admin_review_requests", { p_all: $("rqaAll").checked })]);
+  rqaShow(q);
   if (r.error) { $("rvRows").innerHTML = `<tr><td colspan="7" class="error">${esc(r.error.message)}</td></tr>`; return; }
   rvList = r.data || [];
+  const asked = new Set(rqaList.map((x) => x.report_id).filter(Boolean));   // a member's report: no 삭제, its 완료 is 전달
   if (k && !k.error) {
     rvKifus = k.data || [];
     $("rvKifu").innerHTML = `<option value="">${rvKifus.length ? "기보 고르기" : "내 기보가 없습니다"}</option>` + rvKifus.map((x) =>
@@ -1876,10 +1897,10 @@ async function loadReviews() {
   }
   $("rvRows").innerHTML = rvList.map((x) => `<tr><td>${when(x.updated_at)}</td><td><b>${esc(x.title)}</b>${x.game_date ? `<div class="muted small">${esc(x.game_date)}${x.result ? " · " + esc(x.result) : ""}</div>` : ""}</td>` +
     `<td>${esc(x.black || x.white ? `${x.black || "?"} vs ${x.white || "?"}` : "—")}</td><td class="num">${x.moves}</td><td class="num">${x.scenes}</td>` +
-    `<td><span class="pill ${x.status === "done" ? "good" : "warn"}">${x.status === "done" ? "완료" : "작성 중"}</span></td>` +
+    `<td><span class="pill ${x.status === "done" ? "good" : "warn"}">${x.status === "done" ? "완료" : "작성 중"}</span>${asked.has(x.id) ? ` <span class="pill">회원 요청</span>` : ""}</td>` +
     `<td><div class="rv-acts"><button class="primary" data-rv-edit="${x.id}">편집</button>` +
-    `<button class="quiet" data-rv-status="${x.id}">${x.status === "done" ? "작성 중으로" : "완료로"}</button>` +
-    `<button class="quiet" data-rv-del="${x.id}">삭제</button></div></td></tr>`).join("")
+    (asked.has(x.id) ? "" : `<button class="quiet" data-rv-status="${x.id}">${x.status === "done" ? "작성 중으로" : "완료로"}</button>` +
+    `<button class="quiet" data-rv-del="${x.id}">삭제</button>`) + `</div></td></tr>`).join("")
     || `<tr><td colspan="7" class="muted">만든 리포트가 없습니다.</td></tr>`;
 }
 async function rvGzip(text) {   // = webui.html gzip64
@@ -1933,6 +1954,53 @@ $("rvRows").onclick = async (ev) => {
     const { error } = await sb.from("review_reports").delete().eq("id", x.id);
     if (error) toast("지우지 못했습니다: " + error.message, true); else { toast("지웠습니다."); loadReviews(); }
   }
+};
+// 복기 요청 (DB 20261203b, 2026-12-03 — 아직 회원에게 안 열림): the open ones (or all). 편집 opens the member's report
+// (the editor marks it 작성 중: they can no longer cancel); 전달 sends it (a notice to them); 반려·환불 (운영 관리자) gives the
+// money back with a word why. Before the DB is in, the panel says so and the rest of the tab works as before.
+const RQA_KIND = { simple: "간단 복기", detail: "상세 복기" };
+const RQA_STATUS = { requested: ["접수", "warn"], working: ["작성 중", "warn"], done: ["전달함", "good"], canceled: ["회원 취소", ""], rejected: ["반려·환불", "bad"] };
+let rqaList = [];
+function rqaShow(q) {
+  if (!q || q.error) {
+    rqaList = [];
+    $("rqaRows").innerHTML = `<tr><td colspan="8" class="muted">${q && /admin_review_requests|function/.test(q.error.message || "") ? "복기 요청 DB가 아직 없습니다." : esc(q?.error?.message || "불러오지 못했습니다.")}</td></tr>`;
+    return;
+  }
+  rqaList = q.data || [];
+  $("rqaRows").innerHTML = rqaList.map((x) => {
+    const [label, cls] = RQA_STATUS[x.status] || [x.status, ""], live = x.status === "requested" || x.status === "working";
+    const who = `${esc(x.member || "회원")}${x.email ? `<div class="muted small">${esc(x.email)}</div>` : ""}`;
+    const side = { B: "흑", W: "백" }[x.side];
+    const pay = x.refunded_krw ? `${won(x.refunded_krw)} 환불` : x.paid_krw ? won(x.paid_krw) : "결제 없음";
+    const acts = (x.report_id && x.status !== "canceled" ? `<button class="${live ? "primary" : "quiet"}" data-rqa-edit="${x.report_id}">편집</button>` : "") +
+      (live ? `<button class="quiet" data-rqa-send="${x.id}">전달</button>` : "") +
+      (live && money ? `<button class="quiet" data-rqa-reject="${x.id}">반려·환불</button>` : "");
+    return `<tr><td>${when(x.created_at)}</td><td>${who}</td><td>${RQA_KIND[x.kind] || "복기"}<div class="muted small">${pay}${side ? ` · 내 돌 ${side}` : ""}</div></td>` +
+      `<td><b>${esc(x.title)}</b><div class="muted small">${esc([x.game_date, `${x.moves}수`].filter(Boolean).join(" · "))}</div></td>` +
+      `<td><div class="rqa-note">${esc(x.note || "")}${x.status === "rejected" && x.reply ? `<div class="muted">사유: ${esc(x.reply)}</div>` : ""}</div></td>` +
+      `<td class="num">${x.scenes ?? "—"}</td><td><span class="pill ${cls}">${label}</span>${x.done_at ? `<div class="muted small">${when(x.done_at)}</div>` : ""}</td>` +
+      `<td><div class="rv-acts">${acts}</div></td></tr>`;
+  }).join("") || `<tr><td colspan="8" class="muted">${$("rqaAll").checked ? "복기 요청이 없습니다." : "진행 중인 복기 요청이 없습니다."}</td></tr>`;
+}
+$("rqaAll").onchange = loadReviews;
+$("rqaRows").onclick = async (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.rqaEdit) { openReviewEdit(b.dataset.rqaEdit); return; }
+  const x = rqaList.find((r) => r.id === (b.dataset.rqaSend || b.dataset.rqaReject)); if (!x) return;
+  let reply = "";
+  if (b.dataset.rqaSend) {
+    if (!confirm(`'${x.title}' 복기 리포트를 ${x.member || "회원"}님에게 전달할까요?` + (x.scenes ? `\n장면 ${x.scenes}개` : "\n아직 장면이 없습니다.") + "\n전달하면 회원이 바로 볼 수 있고, 그 뒤에 고친 것도 회원에게 보입니다.")) return;
+  } else {
+    reply = prompt(`'${x.title}' 요청을 진행하지 못한 이유 (회원에게 보냄, 비워도 됨)`, "");
+    if (reply === null) return;
+    if (!confirm(`반려하고 ${x.paid_krw ? won(x.paid_krw) + "을 잔액으로 돌려줄까요?" : "끝낼까요? (결제 없음)"}`)) return;
+  }
+  b.disabled = true;
+  const { error } = await sb.rpc("admin_review_request_set", { p_req: x.id, p_action: b.dataset.rqaSend ? "deliver" : "reject", p_reply: reply.trim().slice(0, 500) });
+  if (error) toast((b.dataset.rqaSend ? "전달하지 못했습니다: " : "반려하지 못했습니다: ") + error.message, true);
+  else toast(b.dataset.rqaSend ? "전달했습니다. 회원에게 공지가 갔습니다." : "반려하고 돌려주었습니다.");
+  loadReviews();
 };
 window.addEventListener("focus", () => {   // back from the editor: its saves show
   if (adminReady && !document.querySelector('section.tab[data-tab="review"]').hidden) loadReviews();

@@ -1102,3 +1102,41 @@ dialog.tut:focus { outline: none; }
   .us-tag { background: #1b2748; color: #8eabff; }
   .us-tag.local { background: #143324; color: #4fd08a; }
 }
+
+/* 복기 요청 (#reviews, 2026-12-03 — 아직 회원에게 안 열림): 값 두 칸 + 요청 버튼, 내 요청 목록, 요청 창 */
+.hub-icon.review { background: #fde8ef; color: #c2386b; }
+.rq-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rq-prices { display: flex; gap: 10px; flex: 1 1 280px; min-width: 0; }
+.rq-prices > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: var(--soft); }
+.rq-prices b { font-size: 14px; font-weight: 700; color: var(--muted); }
+.rq-prices span { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.rq-top #rqNew { flex: none; }
+.rq-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.rq-item:first-child { border-top: 0; padding-top: 2px; }
+.rq-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rq-main b { overflow-wrap: anywhere; }
+.rq-meta { font-size: 13px; color: var(--muted); }
+.rq-note, .rq-reply { margin: 4px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rq-note { color: var(--muted); }
+.rq-reply { padding: 8px 12px; border-radius: 12px; background: var(--soft); }
+.rq-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.rq-side .pill { white-space: nowrap; }
+.rq-empty { margin: 0; }
+.rq-dlg .rq-pick { max-height: min(34vh, 300px); }
+.rq-dlg .rq-pick td:first-child, .rq-dlg .rq-pick th:first-child { width: 28px; }
+.rq-dlg .mine-meta { display: block; font-size: 12.5px; color: var(--muted); }
+.rq-field { display: grid; gap: 6px; min-width: 0; }
+.rq-field .lab { font-size: 14px; font-weight: 700; }
+.rq-field .seg { justify-self: start; }
+.rq-field textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; padding: 10px 12px; }
+.rq-msg { color: var(--muted); } .rq-msg.bad { color: var(--bad); }
+@media (max-width: 640px) {
+  .rq-top #rqNew { width: 100%; }
+  .rq-field .seg { justify-self: stretch; }
+  #rqKind { grid-template-columns: 1fr 1fr; }
+  .rq-item { flex-wrap: wrap; }
+  .rq-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
+}
+@media (prefers-color-scheme: dark) {
+  .hub-icon.review { background: #3d1a29; color: #ff8fb6; }
+}
