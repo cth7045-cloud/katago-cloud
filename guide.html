@@ -167,7 +167,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
       <li><a href="#analysis">분석 기능</a></li>
       <li><a href="#report">대국 리포트</a></li>
       <li><a href="#review">복기 리포트</a></li>
-      <li><a href="#reviewreq">복기 요청</a></li>
+      <li data-ko-only><a href="#reviewreq">복기 요청</a></li>
       <li><a href="#game">AI대국</a></li>
       <li><a href="#kifu">내 기보</a></li>
       <li><a href="#batch">기보 분석</a></li>
@@ -210,7 +210,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
         <tbody>
           <tr><td>홈</td><td>새 공지, GPU 상태(켜져 있으면 쓴 시간·요금과 <span class="chip blue">분석 화면 열기</span>·종료), 잔액(가장 많이 쓴 GPU로 몇 시간 쓸 수 있는지)</td></tr>
           <tr><td>GPU</td><td>GPU를 빌려 분석합니다. → <a href="#gpu">GPU 빌리기</a></td></tr>
-          <tr><td>기보</td><td>저장한 기보를 GPU 없이 다시 보고(→ <a href="#kifu">내 기보</a>), 여러 판을 한꺼번에 분석합니다(→ <a href="#batch">기보 분석</a>). 사람이 직접 쓰는 복기 리포트를 요청할 수도 있습니다(→ <a href="#reviewreq">복기 요청</a>).</td></tr>
+          <tr><td>기보</td><td>저장한 기보를 GPU 없이 다시 보고(→ <a href="#kifu">내 기보</a>), 여러 판을 한꺼번에 분석합니다(→ <a href="#batch">기보 분석</a>).<span data-ko-only> 사람이 직접 쓰는 복기 리포트를 요청할 수도 있습니다(→ <a href="#reviewreq">복기 요청</a>).</span></td></tr>
           <tr><td>학습</td><td>내 실수로 만든 오답노트를 풀고, 정석·포석 연구를 모아 두고, 역대 기보 수순 탐색으로 KataGo 기보실 기보의 수순을 찾아봅니다. → <a href="#notes">학습방</a></td></tr>
           <tr><td>내 정보</td><td>사용량(분석 시간·요금·공부 기록·오답노트 약점), 충전·사용 내역, 공지, 알림, GPU 자동 종료 등. → <a href="#account">내 정보</a></td></tr>
         </tbody>
@@ -555,7 +555,8 @@ details.more .table-wrap { margin: 4px 0 8px; }
     </section>
 
     <!-- ================================================================ -->
-    <section id="reviewreq">
+    <!-- 복기 요청은 한국어 화면에서만 (2026-12-03, 리포트를 한국어로만 씀) — data-ko-only, style.css -->
+    <section id="reviewreq" data-ko-only>
       <h2>복기 요청</h2>
       <p class="sum">내 기보 한 판을 맡기면 KataGo의 자동 분석이 아니라 사람이 직접 복기 리포트를 써 드리는 유료 서비스입니다. 작성자는 타이젬 9단 · 한큐 9단 · 아마 5단 · 바둑지도사 3급입니다.</p>
       <ul>
