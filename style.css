@@ -1105,6 +1105,12 @@ dialog.tut:focus { outline: none; }
 
 /* 복기 요청 (#reviews, 2026-12-03 — 아직 회원에게 안 열림): 값 두 칸 + 요청 버튼, 내 요청 목록, 요청 창 */
 .hub-icon.review { background: #fde8ef; color: #c2386b; }
+.rq-intro h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.rq-intro p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.rq-creds { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rq-creds li { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.rq-creds span { font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.rq-creds b { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
 .rq-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .rq-prices { display: flex; gap: 10px; flex: 1 1 280px; min-width: 0; }
 .rq-prices > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: var(--soft); }
@@ -1132,6 +1138,7 @@ dialog.tut:focus { outline: none; }
 .rq-msg { color: var(--muted); } .rq-msg.bad { color: var(--bad); }
 @media (max-width: 640px) {
   .rq-top #rqNew { width: 100%; }
+  .rq-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rq-field .seg { justify-self: stretch; }
   #rqKind { grid-template-columns: 1fr 1fr; }
   .rq-item { flex-wrap: wrap; }

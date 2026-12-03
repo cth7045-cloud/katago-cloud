@@ -669,6 +669,18 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
     <div class="wrap app narrow hidden" id="reviewView">
       <a class="back" href="#mine">‹ 기보</a>
       <h1 class="page-title">복기 요청</h1>
+      <!-- 소개(2026-12-03 — 사용자 "복기요청은 특별히 설명문을 넣자. 타이젬9단,한큐9단,아마5단,바둑지도사3급 경력을 가지고 있고,
+           카타고가 아닌 저 경력을 가진 사람이 직접 복기리포트를 작성해준다는 설명을 추가해줘" — 화면 안내문을 넣지 않는 규칙의 예외) -->
+      <section class="cardx rq-intro">
+        <h2>사람이 직접 쓰는 복기 리포트</h2>
+        <p>KataGo의 자동 분석이 아닙니다. 아래 경력을 가진 작성자가 기보를 직접 보고 복기 리포트를 써 드립니다.</p>
+        <ul class="rq-creds">
+          <li><span>타이젬</span><b>9단</b></li>
+          <li><span>한큐</span><b>9단</b></li>
+          <li><span>아마</span><b>5단</b></li>
+          <li><span>바둑지도사</span><b>3급</b></li>
+        </ul>
+      </section>
       <section class="cardx rq-top">
         <div class="rq-prices">
           <div><b>간단 복기</b><span data-rq-price="simple">2,000원</span></div>
