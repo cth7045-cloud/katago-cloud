@@ -121,7 +121,8 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
     <!-- 켜진 GPU: 다른 화면에 가 있어도 아래에 작게 (홈·GPU 대여·기보 분석은 화면에 카드가 있어 숨김) -->
     <div class="livepill hidden" id="livePill" role="status"><span class="live-dot" aria-hidden="true"></span><span class="t" id="livePillText"></span><a id="livePillGo" href="#gpu">보기</a></div>
 
-    <!-- 홈 = 현황판 (2026-10-05): GPU 상태 · 잔액 · 오늘의 복습 · 최근 사용 내역. 고르는 일은 각 탭에서 -->
+    <!-- 홈 = 현황판 (2026-10-05): GPU 상태 · 잔액. 고르는 일은 각 탭에서. 오늘의 복습·최근 사용 내역·이번 달 GPU 사용은
+         2026-12-03에 내 정보 › 사용량으로 옮김 (사용자 "겹치는건 홈에서 다 빼고, 사용량에만 표시하자") -->
     <div class="wrap app dash hidden" id="hubView">
       <div class="hello"><div class="grow"><h1 id="helloName">반가워요</h1><p id="helloSub">오늘도 한 판 복기해 볼까요?</p></div><button type="button" class="quiet hello-tut" data-tut-open>사용법 보기</button></div>
       <!-- 공지 (2026-10-15): the newest unread notice; 확인 marks it read, the rest are in 내 정보 › 공지 -->
@@ -153,30 +154,10 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
         </div>
       </section>
       <div class="dash-batch hidden" id="hubBatchRow"><span class="live-dot" aria-hidden="true"></span><span class="grow" id="hubBatch"></span><a href="#analyze">보기 ›</a><i class="batch-fill" id="hubBatchFill" aria-hidden="true"></i></div>
-      <div class="grid2">
-        <section class="cardx">
-          <div class="hd"><b id="dashBalLabel">내 잔액</b><a href="#charge" id="dashCharge">충전 요청</a></div>
-          <div class="bigmoney" id="dashBalance">-</div>
-          <a class="pend hidden" id="dashPend" href="#charge"></a>
-          <div class="subline"><span class="grow">이번 달 GPU 사용</span><b id="dashMonth">-</b></div>
-        </section>
-        <section class="cardx">
-          <div class="hd"><b>오늘의 복습</b><a href="#study">학습방 ›</a></div>
-          <div class="review">
-            <span class="big2"><span id="dashDue">-</span><small> 문제</small></span>
-            <button class="primary" type="button" id="dashReview">복습 시작</button>
-            <span class="m" id="dashReviewNote">오답노트에서 다시 볼 날이 된 문제</span>
-          </div>
-          <div class="minis">
-            <div class="mini"><b id="dashNotes">-</b><span>전체 문제</span></div>
-            <div class="mini"><b id="dashRate">-</b><span>정답률</span><div class="ring"><i id="dashRateBar"></i></div></div>
-            <div class="mini"><b id="dashTried">-</b><span>풀어 본 문제</span></div>
-          </div>
-        </section>
-      </div>
       <section class="cardx">
-        <div class="hd"><b>최근 사용 내역</b><a href="#me" data-open-ledger>전체 ›</a></div>
-        <div class="ledger2" id="dashLedger"></div>
+        <div class="hd"><b id="dashBalLabel">내 잔액</b><a href="#charge" id="dashCharge">충전 요청</a></div>
+        <div class="bigmoney" id="dashBalance">-</div>
+        <a class="pend hidden" id="dashPend" href="#charge"></a>
       </section>
       <!-- 홈 화면에 앱으로 설치: always shown outside the app (as on the login page) -->
       <div class="panel install-card hidden" id="installCard">
@@ -543,6 +524,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
 
       <div class="list">
         <a class="item" href="#charge" id="meChargeRow"><span class="ic" style="background:#e8eefe;color:var(--blue)" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></span><span class="grow">잔액</span><span class="val" id="meBalance"></span><span class="chev" aria-hidden="true">›</span></a>
+        <a class="item" href="#me/usage" id="usageRow"><span class="ic" style="background:#e5f5ec;color:var(--good)" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="grow">사용량</span><span class="val" id="usageVal"></span><span class="chev" aria-hidden="true">›</span></a>
         <details class="item-d" id="ledgerBox">
           <summary class="item"><span class="ic" style="background:#fbefd9;color:#9a6a1f" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="grow">충전·사용 내역</span><span class="chev" aria-hidden="true">›</span></summary>
           <div class="item-body">
@@ -672,6 +654,51 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
           <div class="error" id="leaveError"></div>
         </div>
       </details>
+    </div>
+
+    <!-- 내 정보 › 사용량 (#me/usage, 2026-12-03 — 사용자 "사용량 칸에다가 몰아넣자", 예시안 katagovast research/personal-usage-2026-11-23
+         personal_usage_v3.html): 기간 요약·GPU별 · 공부 기록(16주) · 월별 · 오답노트 · 최근 분석. 회원 본인 기록(RLS)을 열 때 읽음 -->
+    <div class="wrap app narrow us hidden" id="usageView">
+      <a class="back" href="#me">‹ 내 정보</a>
+      <h1 class="page-title">사용량</h1>
+      <p class="us-empty hidden" id="usErr">사용량을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
+      <div id="usBody" class="us-load" style="visibility:hidden">
+        <section class="cardx">
+          <div class="hd"><div class="seg us-seg" id="usPeriod" role="group" aria-label="기간">
+            <button type="button" data-p="month" aria-pressed="true">이번 달</button>
+            <button type="button" data-p="last" aria-pressed="false">지난달</button>
+            <button type="button" data-p="all" aria-pressed="false">전체</button>
+          </div></div>
+          <div class="us-minis" id="usMinis"></div>
+          <div class="us-gpu" id="usGpu"></div>
+        </section>
+        <section class="cardx">
+          <div class="hd"><b>공부 기록</b><span class="sl-streak" id="slStreak"></span></div>
+          <div class="sl-body" id="slBody">
+            <div class="sl-cal">
+              <div class="sl-months" id="slMonths"></div>
+              <div class="sl-wd" id="slWd"></div>
+              <div class="sl-grid" id="slGrid"></div>
+            </div>
+            <div class="sl-day" id="slDay"></div>
+          </div>
+          <p class="us-empty hidden" id="slEmpty">아직 분석한 날이 없습니다</p>
+        </section>
+        <section class="cardx">
+          <div class="hd"><b>월별</b></div>
+          <div class="us-months" id="usMonths"></div>
+        </section>
+        <section class="cardx">
+          <div class="hd"><b>오답노트</b><a href="#study/notes" id="usNotesGo">오답노트 ›</a></div>
+          <div class="us-minis three" id="usNoteMinis"></div>
+          <div class="nw" id="usWeak"></div>
+        </section>
+        <section class="cardx">
+          <div class="hd"><b>최근 분석</b></div>
+          <div class="us-recent" id="usRecent"></div>
+          <button type="button" class="quiet us-more hidden" id="usMore">더 보기</button>
+        </section>
+      </div>
     </div>
   </section>
 
@@ -1122,6 +1149,7 @@ function leave() {
     batchJob = null; batchQueued = false; batchFiles = []; batchRun = []; foxGames = []; foxShow(); batchShow();
   }
   libLoaded = false; libRows = []; libYears = {}; libTours = {}; libFamous = null; libYear = null; libTour = null; $("libFind").value = "";   // 기보실 loads again for the next member
+  usData = null; usAt = 0; usSel = null; usPeriod = "month"; usShown = 6; $("usageVal").textContent = "";   // 사용량: the next member's own
   startHero(); $("bootFail")?.remove();
   swap(() => { document.body.classList.remove("authed"); $("appView").classList.add("hidden"); $("authView").classList.remove("hidden"); });
 }
@@ -1131,6 +1159,7 @@ async function enter() {
   await refresh();
   loadOffers(); loadMine(); loadNotesCard(); resumeBatch(); afterLogin().catch(() => {});
   if (curPage === "libraryView" && !libLoaded) libShow();   // opened at #library: showPage ran before the profile
+  if (curPage === "usageView") showUsage(); else if (curPage === "meView") usRowVal();   // the same for #me/usage and #me
   if (location.hash.startsWith("#study/bank")) loadBank();
   else if (location.hash === "#study") bankData().catch(() => {});
   // every 4 s while the page is in front; in the background only while a GPU is on or a 기보 분석 waits for one (its
@@ -1245,9 +1274,6 @@ async function refreshNow(light) {
     ? `analysis.html?v=${Date.now()}#u=${encodeURIComponent(session.web_url)}&t=${encodeURIComponent(session.web_token)}`
     : !session && localSession() ? `analysis.html?v=${Date.now()}#${localHash()}`.replace(/&$/, "") : "analysis.html";   // …or on 내 기기 while it is on
   document.querySelectorAll("[data-analysis-link]").forEach((a) => { a.href = toAnalysis; });
-  // 이번 달 GPU 사용: what this month's rentals charged (the sessions loaded above, newest 100)
-  const month0 = new Date(); month0.setDate(1); month0.setHours(0, 0, 0, 0);
-  $("dashMonth").textContent = won((s || []).filter((x) => new Date(x.created_at) >= month0).reduce((t, x) => t + (x.charged_krw || 0), 0));
   dashShow();
   watchReady(s && s[0]);
   batchShow();
@@ -1261,9 +1287,6 @@ async function refreshNow(light) {
   $("ledgerRows").innerHTML = rows.map((r) => `<tr><td>${when(r.created_at)}</td><td>${esc(r.note || r.kind)}</td>` +
     `<td class="num" style="color:${r.amount_krw < 0 ? "var(--bad)" : "var(--good)"}">${r.amount_krw > 0 ? "+" : ""}${won(r.amount_krw)}</td></tr>`).join("")
     || `<tr><td colspan="3" class="muted">아직 내역이 없습니다.</td></tr>`;
-  $("dashLedger").innerHTML = rows.slice(0, 3).map((r) => `<div><span class="grow">${esc(r.note || r.kind)}<span>${when(r.created_at)}</span></span>` +
-    `<span class="amt${r.amount_krw > 0 ? " plus" : ""}">${r.amount_krw > 0 ? "+" : ""}${won(r.amount_krw)}</span></div>`).join("")
-    || `<div class="muted small">아직 내역이 없습니다.</div>`;
   loadNotices().catch(() => {});
 }
 // ------------------------------------------------------------------ 공지 (2026-10-15)
@@ -1338,7 +1361,7 @@ function dashShow() {
     $("dashStop").classList.toggle("hidden", s.status === "stopping");
   }
   // the pill: on the pages without a GPU card of their own
-  const pill = live && ["mineView", "libraryView", "studyView", "meView", "chargeView"].includes(curPage);
+  const pill = live && ["mineView", "libraryView", "studyView", "meView", "usageView", "chargeView"].includes(curPage);
   $("livePill").classList.toggle("hidden", !pill);
   if (pill) {
     $("livePillText").innerHTML = `${esc(s.gpu_name || "GPU")} · ${ready ? `${min}분 <span>· ${free ? "무료" : won(s.charged_krw)}</span>` : esc(gpuState)}`;
@@ -1935,7 +1958,7 @@ async function resumeBatch() {   // a job the GPU is still running (this page wa
 }
 
 // 오답노트: how many problems are due today; solved on the analysis screen (no GPU needed)
-async function loadNotesCard() {   // 학습방: 오답노트 (and the start page's 학습방 line)
+async function loadNotesCard() {   // 학습방: 오답노트 (홈의 오늘의 복습은 2026-12-03에 내 정보 › 사용량으로)
   const now = new Date(), isDue = (n) => new Date(n.due_at) <= now;
   let { data, error } = await sb.from("mistake_notes").select("due_at,move_no,board_size,tries,correct");
   if (error && /board_size/.test(error.message || "")) ({ data, error } = await sb.from("mistake_notes").select("due_at,move_no,tries,correct"));
@@ -1956,23 +1979,195 @@ async function loadNotesCard() {   // 학습방: 오답노트 (and the start pag
     $("notesPhases").innerHTML = phases.map((p) =>
       `<button data-phase="${p.v}"${p.all ? "" : " disabled"}>${p.name} ${p.all}문제${p.due ? ` · 복습 ${p.due}` : ""}</button>`).join("");
   }
-  const all = error ? [] : data, due = all.filter(isDue).length;
-  const tries = all.reduce((t, n) => t + (n.tries || 0), 0), right = all.reduce((t, n) => t + (n.correct || 0), 0);
-  $("dashDue").textContent = error ? "-" : due;
-  $("dashNotes").textContent = error ? "-" : all.length;
-  $("dashTried").textContent = error ? "-" : all.filter((n) => n.tries > 0).length;
-  $("dashRate").textContent = tries ? `${Math.round((right / tries) * 100)}%` : "-";
-  $("dashRateBar").style.width = tries ? `${Math.round((right / tries) * 100)}%` : "0";
-  $("dashReview").textContent = due ? "복습 시작" : all.length ? "오답노트 열기" : "알아보기";
-  $("dashReviewNote").textContent = error ? "오답노트를 불러오지 못했습니다" : !all.length ? "기보를 분석하면 내 실수가 문제로 쌓입니다"
-    : due ? "오답노트에서 다시 볼 날이 된 문제" : "오늘 복습할 문제를 다 풀었어요";
 }
 function openNotes(phase = "") {
   openPage(`analysis.html?v=${Date.now()}#${engineHash()}notes${phase ? "&phase=" + phase : ""}`);
 }
 $("notesOpen").onclick = () => openNotes();
-$("dashReview").onclick = () => { if ($("dashNotes").textContent === "0") location.hash = "#study"; else openNotes(); };
 $("notesPhases").onclick = (ev) => { const b = ev.target.closest("[data-phase]"); if (b) openNotes(b.dataset.phase); };
+
+// ------------------------------------------------------------------ 내 정보 › 사용량 (#me/usage, 2026-12-03)
+// 사용자 "사용량 칸에다가 몰아넣자" · "겹치는건 홈에서 다 빼고, 사용량에만 표시하자": 홈에 있던 이번 달 GPU 사용·오늘의 복습·최근 사용
+// 내역을 여기에 모음(예시안 = katagovast research/personal-usage-2026-11-23/personal_usage_v3.html). 회원 본인 기록(RLS)을 열 때 읽고
+// 1분 동안은 다시 안 읽음: GPU 대여(gpu_sessions — 요금은 준비 완료(ready_at)부터, 환불 뺀 값) · 내 기기 분석(device_runs) ·
+// GPU 안 기보 분석(gpu_batches.saved) · 오답노트(mistake_notes). 관리자 시험 대여(auto_test)는 셈하지 않음.
+const US_WEEKS = 16, US_DAY = 86400000;
+let usData = null, usAt = 0, usLoading = null, usPeriod = "month", usShown = 6, usSel = null;
+const usDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const usHm = (m) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
+const usMin = (a, b) => Math.max(0, Math.round((b - a) / 60000));
+// 오답노트 구간: 학습방 loadNotesCard와 같음 (19줄 50·150수, 작은 판은 넓이만큼)
+const usPhase = (n) => { const c = (k) => Math.round((k * (n.board_size || 19) ** 2) / 361); return n.move_no <= c(50) ? 0 : n.move_no <= c(150) ? 1 : 2; };
+async function usLoad(force) {
+  if (usData && !force && Date.now() - usAt < 60_000) return usData;
+  if (usLoading) return usLoading;
+  usLoading = (async () => {
+    const [g, d, b, n] = await Promise.all([
+      sb.from("gpu_sessions").select("id,status,gpu_name,model_name,created_at,instance_created_at,ready_at,stopped_at,charged_krw,refunded_krw,stop_reason,auto_test")
+        .order("created_at", { ascending: false }).limit(1000),
+      sb.from("device_runs").select("id,status,model,created_at,last_seen,ended_at").order("created_at", { ascending: false }).limit(1000),
+      sb.from("gpu_batches").select("session_id,saved").limit(1000),
+      sb.from("mistake_notes").select("due_at,move_no,board_size,loss_points,tries,correct,streak"),
+    ]);
+    const bad = [g, d, b, n].find((x) => x.error);
+    if (bad) throw bad.error;
+    const kifu = {};
+    for (const x of b.data || []) if (x.session_id) kifu[x.session_id] = (kifu[x.session_id] || 0) + (x.saved || 0);
+    const now = Date.now(), list = [];
+    for (const x of g.data || []) {
+      if (x.auto_test) continue;
+      const krw = Math.max(0, (x.charged_krw || 0) - (x.refunded_krw || 0)), live = ACTIVE.includes(x.status);
+      if (!x.ready_at && (live || !krw)) continue;   // 준비 전에 끝난(또는 아직 준비 중인) 대여: 쓴 시간·요금 없음
+      const at = new Date(x.ready_at || x.instance_created_at || x.created_at).getTime();
+      const reason = x.stop_reason || "";
+      list.push({ at, min: usMin(at, live ? now : new Date(x.stopped_at || at).getTime()), krw, local: false, live,
+        gpu: x.gpu_name || "GPU", model: x.model_name || "", kifu: kifu[x.id] || 0,
+        end: live ? "사용 중" : !reason || reason === "사용자 종료" ? "" : /^GPU 자동 종료/.test(reason) ? "자동 종료됨" : reason });
+    }
+    for (const x of d.data || []) {
+      if (x.status === "failed") continue;
+      const at = new Date(x.created_at).getTime();
+      list.push({ at, min: usMin(at, new Date(x.ended_at || x.last_seen || x.created_at).getTime()), krw: 0, local: true,
+        live: !x.ended_at && now - new Date(x.last_seen || 0).getTime() < 3 * 60_000, gpu: "내 기기", model: x.model || "", kifu: 0, end: "" });
+    }
+    list.sort((p, q) => q.at - p.at);
+    const days = new Map();
+    for (const s of list) { const k = usDay(s.at), v = days.get(k) || { min: 0, krw: 0, n: 0 }; v.min += s.min; v.krw += s.krw; v.n++; days.set(k, v); }
+    usData = { list, days, notes: n.data || [] }; usAt = Date.now();
+    return usData;
+  })();
+  try { return await usLoading; } finally { usLoading = null; }
+}
+// 내 정보 줄: 이번 달 분석 시간
+async function usRowVal() {
+  try {
+    const { list } = await usLoad();
+    const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+    const min = list.filter((s) => s.at >= m0.getTime()).reduce((t, s) => t + s.min, 0);
+    $("usageVal").textContent = min ? `이번 달 ${usHm(min)}` : "";
+  } catch { $("usageVal").textContent = ""; }
+}
+async function showUsage() {
+  $("usErr").classList.add("hidden");
+  if (!usData) { $("usBody").classList.add("us-load"); $("usBody").style.visibility = "hidden"; }
+  try { await usLoad(); }
+  catch { $("usErr").classList.remove("hidden"); $("usBody").classList.add("hidden"); return; }
+  $("usBody").classList.remove("hidden", "us-load"); $("usBody").style.visibility = "";
+  if (!usSel) {   // 처음엔 오늘, 오늘 분석이 없으면 가장 최근에 분석한 날
+    const last = usData.list[0];
+    usSel = last && !usData.days.has(usDay(Date.now())) ? new Date(last.at) : new Date();
+  }
+  usSummary(); usCal(); usMonths(); usNotes(); usRecent();
+}
+// 1. 기간 요약 + GPU별
+function usInPeriod(s) {
+  const t = new Date(), d = new Date(s.at);
+  if (usPeriod === "month") return d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth();
+  if (usPeriod === "last") { const l = new Date(t.getFullYear(), t.getMonth() - 1, 1); return d.getFullYear() === l.getFullYear() && d.getMonth() === l.getMonth(); }
+  return true;
+}
+function usSummary() {
+  const list = usData.list.filter(usInPeriod), sum = (f) => list.reduce((t, s) => t + f(s), 0);
+  const min = sum((s) => s.min), lMin = sum((s) => (s.local ? s.min : 0)), krw = sum((s) => s.krw);
+  const daysN = new Set(list.map((s) => usDay(s.at))).size;
+  $("usMinis").innerHTML = [
+    [usHm(min), "분석 시간", !list.length ? "" : lMin ? `내 기기 ${usHm(lMin)} 포함` : "모두 GPU"],
+    [`${list.length}회`, "분석 횟수", list.length ? `${daysN}일 동안` : ""],
+    [won(krw), "사용 요금", krw && daysN ? `하루 평균 ${won(Math.round(krw / daysN / 10) * 10)}` : ""],
+    [`${sum((s) => s.kifu)}판`, "기보 분석", ""],
+  ].map(([v, k, sub]) => `<div class="mini"><b>${v}</b><span>${k}</span>${sub ? `<small>${sub}</small>` : ""}</div>`).join("");
+  const by = new Map();
+  for (const s of list) { const g = by.get(s.gpu) || { n: 0, min: 0, krw: 0, local: s.local }; g.n++; g.min += s.min; g.krw += s.krw; by.set(s.gpu, g); }
+  const rows = [...by.entries()].sort((a, b) => b[1].min - a[1].min || b[1].n - a[1].n);
+  $("usGpu").classList.toggle("hidden", !rows.length);
+  $("usGpu").innerHTML = rows.map(([name, g]) =>
+    `<div class="us-g"><span class="n"><span class="nm">${esc(name)}</span><small>${g.n}회 · ${usHm(g.min)}</small></span><span class="k${g.local ? " free" : ""}">${g.local ? "무료" : won(g.krw)}</span>` +
+    `<span class="us-bar"><i class="${g.local ? "local" : ""}" style="width:${min ? Math.max(2, Math.round((g.min / min) * 100)) : 2}%"></i></span></div>`).join("");
+  document.querySelectorAll("#usPeriod button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.p === usPeriod)));
+}
+$("usPeriod").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b && usData) { usPeriod = b.dataset.p; usSummary(); } });
+// 2. 공부 기록: 최근 16주(월~일), 칸 = 그날 분석한 시간(30분·1시간·2시간 기준), 연속 = 오늘(오늘 아직이면 어제)까지
+function usCal() {
+  const { days } = usData, has = days.size > 0;
+  $("slBody").classList.toggle("hidden", !has); $("slEmpty").classList.toggle("hidden", has); $("slStreak").classList.toggle("hidden", !has);
+  if (!has) return;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const step = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const first = step(today, -((today.getDay() + 6) % 7) - (US_WEEKS - 1) * 7);   // 16주 전 월요일
+  const level = (m) => (!m ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4);
+  const cells = [], months = [];
+  let lastMonth = -1;
+  for (let w = 0; w < US_WEEKS; w++) for (let i = 0; i < 7; i++) {
+    const d = step(first, w * 7 + i), v = days.get(usDay(d));
+    if (i === 0 && d.getMonth() !== lastMonth) { if (w <= US_WEEKS - 2) months.push([w, d]); lastMonth = d.getMonth(); }
+    cells.push(`<i class="${d > today ? "off" : "l" + level(v && v.min)}${usDay(d) === usDay(usSel) ? " sel" : ""}" data-d="${d.getTime()}" ` +
+      `title="${d.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}"></i>`);
+  }
+  $("slGrid").innerHTML = cells.join("");
+  $("slMonths").innerHTML = months.map(([w, d]) => `<span style="left:${(w / US_WEEKS) * 100}%">${d.toLocaleDateString("ko-KR", { month: "short" })}</span>`).join("");
+  $("slWd").innerHTML = [0, 1, 2, 3, 4, 5, 6].map((i) => `<span>${i % 2 ? "" : step(first, i).toLocaleDateString("ko-KR", { weekday: "narrow" })}</span>`).join("");
+  let best = 0, run = 0, cur = 0;
+  for (let d = step(today, -400); d <= today; d = step(d, 1)) { run = days.has(usDay(d)) ? run + 1 : 0; best = Math.max(best, run); }
+  for (let d = days.has(usDay(today)) ? today : step(today, -1); days.has(usDay(d)); d = step(d, -1)) cur++;
+  $("slStreak").innerHTML = cur ? `<b>${cur}일</b> 연속 · 최장 ${best}일` : `최장 ${best}일 연속`;
+  const v = days.get(usDay(usSel));
+  $("slDay").innerHTML = `<span>${usSel.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" })}</span>` +
+    (v ? `<b>${usHm(v.min)}</b><span>${v.n}회 · ${v.krw ? won(v.krw) : "내 기기 무료"}</span>` : `<b class="none">분석 없음</b>`);
+}
+$("slGrid").addEventListener("click", (e) => { const c = e.target.closest("i[data-d]"); if (!c || c.classList.contains("off")) return; usSel = new Date(+c.dataset.d); usCal(); });
+// 3. 월별: 가입한 달부터 최근 6달
+function usMonths() {
+  const t = new Date(), since = profile ? new Date(profile.created_at) : t, rows = [];
+  for (let i = 5; i >= 0; i--) {
+    const a = new Date(t.getFullYear(), t.getMonth() - i, 1);
+    if (a < new Date(since.getFullYear(), since.getMonth(), 1)) continue;
+    const list = usData.list.filter((s) => { const d = new Date(s.at); return d.getFullYear() === a.getFullYear() && d.getMonth() === a.getMonth(); });
+    rows.push({ a, now: i === 0, min: list.reduce((x, s) => x + s.min, 0), krw: list.reduce((x, s) => x + s.krw, 0) });
+  }
+  const max = Math.max(1, ...rows.map((r) => r.min));
+  $("usMonths").innerHTML = rows.reverse().map((r) =>
+    `<div class="us-m${r.now ? " now" : ""}"><span class="mo">${r.a.toLocaleDateString("ko-KR", { month: "short" })}</span>` +
+    `<span class="us-bar"><i style="width:${r.min ? Math.max(2, Math.round((r.min / max) * 100)) : 0}%"></i></span>` +
+    `<span class="v"><b>${r.min ? usHm(r.min) : "—"}</b><span>${won(r.krw)}</span></span></div>`).join("");
+}
+// 4. 오답노트(전체): 약점 = 잃은 집(문제 수 × 평균 손해)이 가장 많은 구간 — 전체 10문제 이상·그 구간 5문제 이상일 때만, 다 익힘 = 연달아 3번 맞힘
+function usNotes() {
+  const all = usData.notes, now = new Date(), isDue = (n) => new Date(n.due_at) <= now;
+  const due = all.filter(isDue).length, tries = all.reduce((t, n) => t + (n.tries || 0), 0), right = all.reduce((t, n) => t + (n.correct || 0), 0);
+  $("usNotesGo").textContent = due ? `복습하기 (${due}) ›` : "오답노트 ›";
+  $("usNoteMinis").innerHTML = [[all.length, "전체 문제"], [tries ? `${Math.round((right / tries) * 100)}%` : "—", "정답률"],
+    [all.filter((n) => (n.streak || 0) >= 3).length, "다 익힘"]].map(([v, k]) => `<div class="mini"><b>${v}</b><span>${k}</span></div>`).join("");
+  const ph = ["초반", "중반", "종반"].map((name, i) => {
+    const mine = all.filter((n) => usPhase(n) === i), t = mine.reduce((x, n) => x + (n.tries || 0), 0);
+    return { name, v: ["opening", "middle", "end"][i], n: mine.length, due: mine.filter(isDue).length,
+      avg: mine.length ? mine.reduce((x, n) => x + Math.abs(n.loss_points || 0), 0) / mine.length : 0,
+      rate: t ? mine.reduce((x, n) => x + (n.correct || 0), 0) / t : null };
+  });
+  const lost = ph.map((p) => (p.n >= 5 ? p.n * p.avg : 0)), top = Math.max(...lost), weak = all.length >= 10 && top > 0 ? lost.indexOf(top) : -1;
+  $("usWeak").classList.toggle("hidden", !all.length);
+  $("usWeak").innerHTML = ph.map((p, i) =>
+    `<button type="button" class="nw-row${i === weak ? " weak" : ""}" data-phase="${p.v}"${p.n ? "" : " disabled"}>` +
+    `<span class="nw-t">${p.name}<small>${p.n}문제</small>${i === weak ? '<span class="nw-tag">약점</span>' : ""}</span>` +
+    `<span class="nw-due">${p.due ? `복습 ${p.due}` : ""}<span class="chev" aria-hidden="true">›</span></span>` +
+    `<span class="us-bar"><i style="width:${all.length ? Math.round((p.n / all.length) * 100) : 0}%"></i></span>` +
+    `<span class="nw-m">${p.n ? `한 문제 평균 ${p.avg.toFixed(1)}집 손해 · ${p.rate == null ? "아직 복습 전" : `복습 정답률 ${Math.round(p.rate * 100)}%`}` : "문제 없음"}</span></button>`).join("");
+}
+$("usNotesGo").onclick = (e) => { if (usData && usData.notes.length) { e.preventDefault(); openNotes(); } };
+$("usWeak").onclick = (e) => { const b = e.target.closest("[data-phase]"); if (b && !b.disabled) openNotes(b.dataset.phase); };
+// 5. 최근 분석: 한 번에 한 줄(GPU 대여·내 기기), 사용자가 끈 것이 아니면 끝난 까닭
+function usRecent() {
+  const list = usData.list.slice(0, usShown);
+  $("usRecent").innerHTML = list.length ? list.map((s) => {
+    const when = new Date(s.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    const model = s.model.replace(/^KataGo\((.*)\)$/, "$1");
+    const parts = [...(s.local ? [] : [esc(s.gpu)]), ...(model ? [esc(model)] : []), usHm(s.min), ...(s.kifu ? [`기보 분석 ${s.kifu}판`] : [])];
+    return `<div class="us-r"><span class="w">${esc(when)}</span><span class="c${s.local ? " free" : ""}">${s.local ? "무료" : won(s.krw)}</span>` +
+      `<span class="d"><span class="us-tag${s.local ? " local" : ""}">${s.local ? "내 기기" : "GPU"}</span>${parts.join(" · ")}` +
+      `${s.end ? ` · <em>${esc(s.end)}</em>` : ""}</span></div>`;
+  }).join("") : '<p class="us-empty">아직 분석 기록이 없습니다</p>';
+  $("usMore").classList.toggle("hidden", usData.list.length <= usShown);
+}
+$("usMore").onclick = () => { usShown += 10; usRecent(); };
 // 문제 은행 (#study/bank, by book — user 2026-10-23 "책별로"): the shelves and books of problems/index.json (tools/problem_bank
 // in katagovast), what the member tried from bank_summary(); a book opens its next 10 problems not tried yet on the analysis
 // screen from its cards (#study/bank/<shelf>/<book>), 복습 the due ones
@@ -2790,7 +2985,7 @@ new IntersectionObserver((entries, io) => {
 }, { threshold: .2 }).observe($("how"));
 
 // ------------------------------------------------------------------ pages: start page (three tiles) / GPU 대여 / 내 기보 / 학습방 / 내 정보
-const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView" };
+const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView" };
 function showStudyPart() {   // 학습방 (#study): 오답노트 · 내 연구 · 문제 은행, or one of them (#study/notes, …; #study/bank/<책장>)
   $("bankEntry").classList.toggle("hidden", memberHides("bank"));
   $("researchEntry").classList.toggle("hidden", memberHides("research"));
@@ -2819,7 +3014,7 @@ function showPage() {
   for (const v of ["hubView", ...Object.values(PAGES)]) $(v).classList.toggle("hidden", v !== page);
   curPage = page; document.body.dataset.page = page;
   $("startCard").classList.toggle("hidden", !!session && curPage === "analyzeView");
-  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", chargeView: "charge" }[page];
+  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge" }[page];
   document.querySelectorAll("#tabnav [data-tab]").forEach((a) => { a.classList.toggle("on", a.dataset.tab === tab); a.toggleAttribute("aria-current", a.dataset.tab === tab); });
   if (profile) dashShow();
   if (page === "mineView") showMineFolder();
@@ -2830,16 +3025,16 @@ function showPage() {
   }
   if (profile && page === "chargeView") { if (!$("chargeDepositor").value) $("chargeDepositor").value = profile.name || ""; loadCharge(); }
   if (profile && (page === "hubView" || page === "mineView" || page === "analyzeView" || page === "studyView")) loadMine();
-  if (profile && (page === "hubView" || page === "studyView")) loadNotesCard();
+  if (profile && page === "studyView") loadNotesCard();
+  if (profile && page === "meView") usRowVal();
+  if (profile && page === "usageView") showUsage();
   window.scrollTo(0, 0);
   if (page === "homeView" && jumpTo === "device") $($("localCard").classList.contains("hidden") ? "deviceCard" : "localCard").scrollIntoView({ block: "center" });
-  if (page === "meView" && jumpTo === "ledger") { $("ledgerBox").open = true; $("ledgerBox").scrollIntoView({ block: "start" }); }
   if (location.hash === "#notices") { $("noticeBox").open = true; $("noticeBox").scrollIntoView({ block: "start" }); loadNotices(true).catch(() => {}); }
   jumpTo = "";
 }
-let jumpTo = "";   // a part of the page to show after it opens (홈's 내 기기로 분석 / 최근 사용 내역 links)
+let jumpTo = "";   // a part of the page to show after it opens (홈's 내 기기로 분석 link)
 document.querySelectorAll("[data-device-link]").forEach((a) => a.addEventListener("click", () => { jumpTo = "device"; }));
-document.querySelectorAll("[data-open-ledger]").forEach((a) => a.addEventListener("click", () => { jumpTo = "ledger"; }));
 addEventListener("hashchange", () => swap(showPage));
 function toHub(ev) {   // the site name and the back links lead to the start page
   ev.preventDefault();
@@ -3159,7 +3354,7 @@ if (typeof window.kgcAppSync === "function") {
     if (path) window.kgcAppSyncFolder(path).then(showTygem).catch((e) => toast(String(e.message || e), true));
   };
   loadTygem();
-  setInterval(() => { if (location.hash.startsWith("#me") && document.visibilityState === "visible") loadTygem(); }, 4000);
+  setInterval(() => { if (location.hash === "#me" && document.visibilityState === "visible") loadTygem(); }, 4000);
 }
 // GPU 자동 종료 (내 정보, user request 2026-10-16): on by default (10 minutes without input and the GPU deletes itself).
 // Off keeps the GPU on until the member stops it, the balance runs out or the operator's time limit; turning it off

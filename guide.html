@@ -198,7 +198,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
     <section id="home">
       <h2>홈과 메뉴</h2>
       <p class="sum">로그인하면 홈(현황판)이 나오고, 메뉴로 각 화면에 갑니다.</p>
-      <figure class="fig"><img src="guide/hub.webp" width="1200" height="860" alt="홈 현황판: 왼쪽 메뉴, 공지, 켜진 GPU(쓴 시간·요금, 분석 화면 열기, 종료), 내 잔액, 오늘의 복습" loading="lazy"></figure>
+      <figure class="fig"><img src="guide/hub.webp" width="1200" height="860" alt="홈 현황판: 왼쪽 메뉴, 공지, 켜진 GPU(쓴 시간·요금, 분석 화면 열기, 종료), 내 잔액" loading="lazy"></figure>
       <h3>메뉴</h3>
       <ul>
         <li>가로 화면(PC·태블릿·눕힌 휴대폰)은 왼쪽, 세로 휴대폰은 아래에 <b>홈 · GPU · 기보 · 학습 · 내 정보</b>가 있습니다.</li>
@@ -207,11 +207,11 @@ details.more .table-wrap { margin: 4px 0 8px; }
       <h3>각 화면</h3>
       <div class="table-wrap"><table>
         <tbody>
-          <tr><td>홈</td><td>새 공지, GPU 상태(켜져 있으면 쓴 시간·요금과 <span class="chip blue">분석 화면 열기</span>·종료), 잔액, 이번 달 사용 요금, 오늘 복습할 문제, 최근 사용 내역</td></tr>
+          <tr><td>홈</td><td>새 공지, GPU 상태(켜져 있으면 쓴 시간·요금과 <span class="chip blue">분석 화면 열기</span>·종료), 잔액</td></tr>
           <tr><td>GPU</td><td>GPU를 빌려 분석합니다. → <a href="#gpu">GPU 빌리기</a></td></tr>
           <tr><td>기보</td><td>저장한 기보를 GPU 없이 다시 보고(→ <a href="#kifu">내 기보</a>), 여러 판을 한꺼번에 분석합니다(→ <a href="#batch">기보 분석</a>).</td></tr>
           <tr><td>학습</td><td>내 실수로 만든 오답노트를 풀고, 정석·포석 연구를 모아 두고, 역대 기보 수순 탐색으로 KataGo 기보실 기보의 수순을 찾아봅니다. → <a href="#notes">학습방</a></td></tr>
-          <tr><td>내 정보</td><td>공지, 충전·사용 내역, 알림, GPU 자동 종료 등. → <a href="#account">내 정보</a></td></tr>
+          <tr><td>내 정보</td><td>사용량(분석 시간·요금·공부 기록·오답노트 약점), 충전·사용 내역, 공지, 알림, GPU 자동 종료 등. → <a href="#account">내 정보</a></td></tr>
         </tbody>
       </table></div>
       <ul>
@@ -781,6 +781,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
           <p class="sum">메뉴 <a href="./#me">내 정보</a>에서 합니다. 휴대폰 설정 화면처럼 줄을 누르면 열립니다.</p>
           <ul>
             <li><b>잔액 · 충전·사용 내역</b> — GPU를 쓴 기록(한 번에 한 줄)과 충전·환불 기록</li>
+            <li><b>사용량</b> — 분석 시간·요금, 공부 기록, 오답노트 약점을 한 화면에. → <a href="#usage">사용량</a></li>
             <li><b>공지</b> — 지난 공지 모음. 읽지 않은 공지가 있으면 빨간 숫자가 붙습니다.</li>
             <li><b>이름 · 비밀번호 변경</b>(현재 비밀번호 확인, 8자 이상) · <b>로그아웃</b></li>
             <li><b>약관 동의</b> — 가입할 때 만 14세 이상인지와 <a href="policy.html">이용약관·개인정보 처리방침</a> 동의를 확인합니다. 약관이 생기기 전에 가입한 회원과 로그인 화면에서 Google로 처음 들어온 사람은 로그인한 뒤 한 번 동의 창이 뜹니다.</li>
@@ -793,7 +794,21 @@ details.more .table-wrap { margin: 4px 0 8px; }
             <li><b>회원 탈퇴</b> — 켜진 GPU를 먼저 끄세요. 유료로 충전한 잔액의 환불은 탈퇴하기 <b>전에</b> 요청하는 것이 가장 빠르고, 탈퇴한 뒤에도 문의하면 돌려받을 수 있습니다(<a href="policy.html#refund">환불 규정</a>).</li>
           </ul>
         </div>
-        <figure class="fig phone"><img src="guide/me.webp" width="700" height="1544" alt="내 정보: 잔액, 충전·사용 내역, 공지, 이름, 화면, 알림, GPU 자동 종료, 도움말" loading="lazy"></figure>
+        <figure class="fig phone"><img src="guide/me.webp" width="700" height="1544" alt="내 정보: 잔액, 사용량, 충전·사용 내역, 공지, 이름, 화면, 언어, 꾸미기" loading="lazy"></figure>
+      </div>
+      <h3 id="usage">사용량</h3>
+      <div class="split">
+        <div>
+          <p><a href="./#me/usage">내 정보 › 사용량</a>에 내 분석 기록을 모았습니다. GPU를 빌려 쓴 것과 내 기기로 분석한 것을 합쳐 세고, 요금은 환불을 뺀 금액입니다.</p>
+          <ul>
+            <li><b>이번 달 · 지난달 · 전체</b> — 분석 시간, 분석 횟수, 사용 요금, 기보 분석 판 수와 GPU 종류별 횟수·시간·요금</li>
+            <li><b>공부 기록</b> — 최근 16주 달력입니다. 그날 분석한 시간이 길수록 칸이 진해지고(30분 · 1시간 · 2시간 기준), 칸을 누르면 그날의 분석 시간·횟수·요금이 나옵니다. 오른쪽 위는 며칠째 연달아 분석했는지(오늘 아직 안 했으면 어제까지)와 가장 길었던 연속 일수입니다.</li>
+            <li><b>월별</b> — 가입한 달부터 최근 6달의 분석 시간과 요금</li>
+            <li><b>오답노트</b> — 전체 문제, 정답률, 다 익힘(연달아 3번 맞힌 문제)과 초반·중반·종반별 문제 수, 한 문제 평균 손해, 복습 정답률. 잃은 집(문제 수 × 평균 손해)이 가장 많은 구간에 <b>약점</b>이 붙습니다(전체 10문제 이상, 그 구간 5문제 이상일 때). 구간을 누르면 그 구간 문제를, <span class="chip blue">복습하기</span>를 누르면 오늘 복습할 문제를 풉니다.</li>
+            <li><b>최근 분석</b> — GPU 대여와 내 기기 분석을 한 번에 한 줄씩: 시각, 요금, GPU, 모델, 쓴 시간, 기보 분석 판 수. 직접 끈 것이 아니면 끝난 까닭(자동 종료됨 · 기보 분석 끝 · 잔액 소진 · GPU 응답 없음 등)도 나옵니다.</li>
+          </ul>
+        </div>
+        <figure class="fig phone"><img src="guide/usage.webp" width="700" height="1544" alt="사용량: 이번 달 분석 시간·횟수·요금·기보 분석, GPU별 합계, 최근 16주 공부 기록 달력" loading="lazy"></figure>
       </div>
     </section>
 
