@@ -678,15 +678,16 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
           <li><span>타이젬</span><b>9단</b></li>
           <li><span>한큐</span><b>9단</b></li>
           <li><span>아마</span><b>5단</b></li>
-          <li><span>바둑지도사</span><b>3급</b></li>
+          <li><span>바둑지도사</span><b>3급 자격</b></li>
         </ul>
       </section>
       <section class="cardx rq-top">
+        <p class="rq-state hidden" id="rqState"></p>
         <div class="rq-prices">
           <div><b>간단 복기</b><span data-rq-price="simple">2,000원</span></div>
           <div><b>상세 복기</b><span data-rq-price="detail">5,000원</span></div>
         </div>
-        <button type="button" class="primary" id="rqNew">복기 요청하기</button>
+        <button type="button" class="primary" id="rqNew" disabled>복기 요청하기</button>
       </section>
       <section class="cardx">
         <div class="hd"><b>내 요청</b></div>
@@ -1351,7 +1352,7 @@ async function refreshNow(light) {
     || `<tr><td colspan="3" class="muted">아직 내역이 없습니다.</td></tr>`;
   loadNotices().catch(() => {});
 }
-// ------------------------------------------------------------------ 복기 요청 (#reviews, 2026-12-03 — 아직 회원에게 안 열림)
+// ------------------------------------------------------------------ 복기 요청 (#reviews, 2026-12-03 — 운영 관리자가 켜야 요청을 받음, app_settings.review_open)
 // user 2026-12-03 "회원이 복기 요청할 수 있는란을 만들어줘. 유료신청으로 할건데 간단복기는 2000원 상세복기는 5000원 … 요청하면
 // 관리자가 복기리포트 만들어주면 받을 수 있게끔 … 서비스 오픈은 조금 나중에": a 내 기보 game asked for (DB 20261203b
 // request_review: paid from the balance as it is asked, 운영 관리자 pay nothing), the admin writes the report (admin.html ›
@@ -1367,6 +1368,12 @@ async function rqLoad() {
     sb.rpc("review_prices")]);
   if (pr.data && pr.data.simple) rqPrice = pr.data;
   document.querySelectorAll("[data-rq-price]").forEach((el) => { el.textContent = won(rqPrice[el.dataset.rqPrice]); });
+  // taking requests or not (admin switch, app_settings.review_open — user 2026-12-03 "요청 받을 수 있는 상태다,아니다 표시되게")
+  const open = rqPrice.open === true, known = typeof rqPrice.open === "boolean";
+  $("rqState").classList.toggle("hidden", !known);
+  $("rqState").classList.toggle("on", open);
+  $("rqState").textContent = open ? "지금 요청을 받고 있습니다" : "지금은 요청을 받지 않습니다";
+  $("rqNew").disabled = !open;
   $("rqErr").classList.toggle("hidden", !error);
   if (error) { $("rqList").innerHTML = ""; return; }
   rqRows = data || []; rqShow();
@@ -1401,9 +1408,11 @@ function rqSum() {   // the balance before and after, and the button
   $("rqMsg").innerHTML = op ? "운영 관리자는 결제하지 않습니다." : low ? `잔액 ${won(bal)} · 잔액이 부족합니다. <a href="#charge">충전하기</a>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
   $("rqMsg").classList.toggle("bad", low);
   $("rqPay").textContent = rqBusy ? "요청하는 중…" : op ? "요청하기" : `${won(price)} 결제하고 요청`;
-  $("rqPay").disabled = rqBusy || !rqKifu || low;
+  $("rqPay").disabled = rqBusy || !rqKifu || low || rqPrice.open !== true;
+  if (rqPrice.open !== true) { $("rqMsg").textContent = "지금은 복기 요청을 받지 않습니다."; $("rqMsg").classList.add("bad"); }
 }
 $("rqNew").onclick = async () => {
+  if (rqPrice.open !== true) return;
   if (!mine.length) await loadMine();
   rqKifu = null; rqKind = "simple"; rqSide = ""; $("rqFind").value = ""; $("rqNote").value = "";   // a payment: no choice left from before
   for (const id of ["rqKind", "rqSide"]) for (const x of $(id).children) x.setAttribute("aria-pressed", x.dataset.v === (id === "rqKind" ? rqKind : rqSide));

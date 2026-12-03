@@ -1117,6 +1117,10 @@ dialog.tut:focus { outline: none; }
 .rq-prices b { font-size: 14px; font-weight: 700; color: var(--muted); }
 .rq-prices span { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .rq-top #rqNew { flex: none; }
+.rq-state { flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; color: var(--muted); }
+.rq-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; flex: none; }
+.rq-state.on { color: var(--good); }
+.rq-state.on::before { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 18%, transparent); }
 .rq-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
 .rq-item:first-child { border-top: 0; padding-top: 2px; }
 .rq-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -1139,6 +1143,8 @@ dialog.tut:focus { outline: none; }
 @media (max-width: 640px) {
   .rq-top #rqNew { width: 100%; }
   .rq-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rq-prices > div { padding: 12px 12px; }
+  .rq-prices span { font-size: 19px; white-space: nowrap; }   /* "2,000ウォン" kept on one line */
   .rq-field .seg { justify-self: stretch; }
   #rqKind { grid-template-columns: 1fr 1fr; }
   .rq-item { flex-wrap: wrap; }
