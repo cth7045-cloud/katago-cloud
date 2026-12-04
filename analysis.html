@@ -7587,16 +7587,15 @@ function rveCover(line, ok, edit) {
     `<h2>장면</h2>${tools}${cards}</div>`;
 }
 function rveRef(x, r, j, edit) {
-  const c = x.n.move.c, sp = rveFigSpec(x.s, r), stones = sp.stones, passes = sp.passes;
+  const sp = rveFigSpec(x.s, r), stones = sp.stones, passes = sp.passes;
   const B = rvBoard(sp.grid, stones, rveFigCrop(sp), r.fig.items);
   const first = r.moves[0][1] !== "pass" && stones[0];
   const sub = [first ? `${first.no === null ? "첫 수" : first.no} = ${r.moves[0][1]} · ${rvRegion([first.xy])}` : "", `${r.moves.length}수`].filter(Boolean).join(" · ");
-  const lead = r.ev ? (c === "B" ? r.ev.lead : -r.ev.lead) : 0, wr = r.ev ? Math.round(c === "B" ? r.ev.wr : 100 - r.ev.wr) : 0;
-  const evSay = r.ev ? `이 수순이면 ${colorName(c)}이 ${Math.abs(lead).toFixed(1)}집 ${lead >= 0 ? "유리합니다" : "불리합니다"} (승률 ${wr}%).` : "";
+  // no 형세 문장 from the AI's reading (user 2026-12-04 "ai 수치에 대한 글은 없었으면"): r.ev stays in the doc, not shown
   const notes = [...B.notes, ...passes], title = r.title || `참고도 ${j + 1}`;
   const body = edit ? `<div class="rv-note"><input class="rve-in" data-f="title" maxlength="60" value="${escHtml(r.title)}" placeholder="${escHtml(`참고도 ${j + 1}`)}">` +
       `<input class="rve-in" data-f="tag" maxlength="40" value="${escHtml(r.tag)}" placeholder="꼬리표 (예: 올바른 수)">` +
-      `<span class="rv-sub">${escHtml(sub)}</span>${evSay ? `<p class="rve-ev">${escHtml(evSay)}</p>` : ""}` +
+      `<span class="rv-sub">${escHtml(sub)}</span>` +
       `<textarea class="rve-in" data-f="text" rows="3" placeholder="참고도 설명">${escHtml(r.text)}</textarea>` +
       (notes.length ? `<p class="rv-notes">${escHtml(notes.join(" · "))}</p>` : "") +
       `<div class="rve-row"><button type="button" class="rve-btn" data-act="up-ref"${j ? "" : " disabled"} aria-label="위로">↑</button>` +
@@ -7604,7 +7603,7 @@ function rveRef(x, r, j, edit) {
       `<button type="button" class="rve-btn" data-act="fig">그림 편집</button><button type="button" class="rve-btn" data-act="edit-ref">판에서 고치기</button>` +
       `<button type="button" class="rve-btn" data-act="dup-ref">복제</button><button type="button" class="rve-btn del" data-act="del-ref">삭제</button></div></div>`
     : `<div class="rv-note"><b>${escHtml(title)}${r.tag ? ` <em>${escHtml(r.tag)}</em>` : ""}</b><span class="rv-sub">${escHtml(sub)}</span>` +
-      (evSay ? `<p>${escHtml(evSay)}</p>` : "") + rveParas(r.text) + (notes.length ? `<p class="rv-notes">${escHtml(notes.join(" · "))}</p>` : "") + `</div>`;
+      rveParas(r.text) + (notes.length ? `<p class="rv-notes">${escHtml(notes.join(" · "))}</p>` : "") + `</div>`;
   return `<div class="rv-ref" data-rid="${r.id}"><figure class="rv-fig${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${B.svg}</figure>${body}</div>`;
 }
 function rveScene(x, k, edit) {
