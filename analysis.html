@@ -878,6 +878,11 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-legend .g::before { border-radius: 50%; background: #1f9d55; }
 .rv-toc-loss.good, .rv-toc-foot .good, .rv-sum td.good { color: #1a7f46; font-weight: 700; }
 .rv-mini .rv-m-ring.good { stroke: #1f9d55; }
+/* 참고도 = blue in the admins' reports (2026-12-04): a 참고도 장면, a 참고도's first stone, the point a scene's 참고도 plays instead */
+.rv-legend .r::before { border-radius: 50%; background: #2c5cf6; }
+.rv-dot.ref { fill: #2c5cf6; } .rv-svg .rv-ring.ref { stroke: #2c5cf6; } .rv-mini .rv-m-ring.ref { stroke: #2c5cf6; }
+.rv-mini .rv-m-ai.ref { fill: rgba(44, 92, 246, .18); stroke: #2c5cf6; } .rv-mini .rv-m-aidot.ref { fill: #2c5cf6; }
+.rv-toc-foot .ref, .rve-fixed .ref { color: #2c5cf6; font-weight: 700; }
 .rve-text p { margin: 0 0 8px; line-height: 1.65; } .rve-text p:last-child { margin-bottom: 0; }
 .rv-page .rve-in { box-sizing: border-box; display: block; width: 100%; min-width: 0; margin: 0; font: inherit; font-size: 14px; line-height: 1.5; color: #171a22;
   background: #f6f8fc; border: 1px solid #dde2ec; border-radius: 8px; padding: 7px 10px; min-height: 0; }
@@ -885,7 +890,7 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-page .rve-in:focus { outline: 2px solid #2c5cf6; outline-offset: -1px; background: #fff; }
 .rv-page .rve-sel { display: inline-block; width: auto; padding: 5px 8px; } .rv-page .rve-num { display: inline-block; width: 84px; padding: 5px 8px; }
 .rve-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; font-size: 13.5px; color: #3a4050; }
-.rve-row label { display: inline-flex; align-items: center; gap: 6px; } .rve-row .spacer, .rve-scene header .spacer { flex: 1; }
+.rve-row label, .rve-row .rve-fixed { display: inline-flex; align-items: center; gap: 6px; } .rve-row .spacer, .rve-scene header .spacer { flex: 1; }
 .rve-hint { color: #8a92a5; font-size: 12.5px; }
 .rv-page .rve-btn { min-height: 30px; padding: 4px 12px; font-size: 13px; font-weight: 650; border: 0; border-radius: 999px; background: #eef1f7; color: #171a22; cursor: pointer; }
 .rv-page .rve-btn:hover { background: #e2e7f1; } .rv-page .rve-btn:disabled { opacity: .4; cursor: default; }
@@ -6830,7 +6835,7 @@ function rvItemsSvg(items, shown, X, Y, S, under) {
   }
   return out.join("");
 }
-function rvMiniBoard(grid, playedXY, color, grade, bestXY) {   // tiny full-board thumbnail for cover 4-col TOC
+function rvMiniBoard(grid, playedXY, color, grade, bestXY, ref = false) {   // tiny full-board thumbnail for cover 4-col TOC (ref: bestXY = a 참고도's, blue)
   const S = 166 / Math.max(1, N - 1), P = 9, W = P * 2 + (N - 1) * S;
   const X = x => P + x * S, Y = y => P + y * S;
   let g = `<svg class="rv-mini" viewBox="0 0 ${W.toFixed(1)} ${W.toFixed(1)}" role="img"><rect width="${W.toFixed(1)}" height="${W.toFixed(1)}" rx="5" class="rv-wood"/>`;
@@ -6851,8 +6856,8 @@ function rvMiniBoard(grid, playedXY, color, grade, bestXY) {   // tiny full-boar
   }
   if (bestXY && (!playedXY || bestXY[0] !== playedXY[0] || bestXY[1] !== playedXY[1])) {
     const ax = X(bestXY[0]).toFixed(1), ay = Y(bestXY[1]).toFixed(1);
-    g += `<circle cx="${ax}" cy="${ay}" r="${(S * .45).toFixed(2)}" class="rv-m-ai"/>`;
-    g += `<circle cx="${ax}" cy="${ay}" r="${(S * .16).toFixed(2)}" class="rv-m-aidot"/>`;
+    g += `<circle cx="${ax}" cy="${ay}" r="${(S * .45).toFixed(2)}" class="rv-m-ai${ref ? " ref" : ""}"/>`;
+    g += `<circle cx="${ax}" cy="${ay}" r="${(S * .16).toFixed(2)}" class="rv-m-aidot${ref ? " ref" : ""}"/>`;
   }
   return g + "</svg>";
 }
@@ -7292,7 +7297,9 @@ $("rvPages").onclick = ev => {
   if (fig) { const sc = rveSceneOf(fig); if (sc) rveFigOpen(sc, rveRefOf(fig, sc)); return; }
   const go = ev.target.closest("button[data-go]"), to = ev.target.closest("[data-to]");
   if (go && rvState) {   // the scene on the board: the move it is about; Back comes back to the report
-    const same = rvState.root === root, n = lineThrough(root)[+go.dataset.go];
+    const same = rvState.root === root; let n = lineThrough(root)[+go.dataset.go];
+    const sc = go.dataset.alt && rve ? rveSceneOf(go) : null, v = sc && sc.alt && rveNode(sc);   // a 참고도 장면: the end of its moves
+    if (go.dataset.alt) { n = null; if (same && v) { n = v.parent; for (const [c, m] of sc.alt) { const nx = play(n, c, m === "pass" ? null : parseGtp(m)); if (!nx) break; n = nx; } } }
     rvKeep = {side: rvState.side, top: $("reviewDoc").scrollTop};
     closeReview(); if (same && n) goTo(n);
     history.pushState({kgvReview: "board"}, "");
@@ -7317,9 +7324,12 @@ $("rvPages").onclick = ev => {
 //   lead and win rate), said under it; fig = its 그림 (rveCleanFig: what was drawn on it, the part of the board shown —
 //   auto: around the stones and drawings, whole, or [x0, x1, y0, y1] — and for a 참고도 how its stones are numbered, for the
 //   실전 how many of the game's next moves it shows too). Older docs had whole (= range "whole") on a 참고도.
+//   A 참고도 장면 (2026-12-04) has alt = its own moves from the position before move (a variation the admin made on the
+//   board, '변화도를 장면으로'): drawn in place of the 실전, grade "ref" (참고도), no loss, not counted in the tables, its
+//   fig numbered as a 참고도's (default 실제 수). The game's scene and 참고도 장면s may share a move.
 // (rve is declared with root and cur, at the top: render() reads it from the first draw)
 const RVE_GRADES = [["blunder", "악수"], ["mistake", "실수"], ["good", "좋은 수"]];
-const rveGradeLabel = g => (RVE_GRADES.find(x => x[0] === g) || RVE_GRADES[1])[1];
+const rveGradeLabel = g => g === "ref" ? "참고도" : (RVE_GRADES.find(x => x[0] === g) || RVE_GRADES[1])[1];   // ref = 참고도 장면 (alt)
 const rveBad = g => g === "mistake" || g === "blunder";
 const rveNewId = () => Math.random().toString(36).slice(2, 10);
 function rveClean(d) {   // the doc as the table holds it, made safe to draw and edit
@@ -7328,15 +7338,18 @@ function rveClean(d) {   // the doc as the table holds it, made safe to draw and
   const ev = e => e && Number.isFinite(e.lead) && Number.isFinite(e.wr) ? {lead: Math.round(e.lead * 10) / 10, wr: Math.round(e.wr * 10) / 10} : null;
   const moves = ms => (Array.isArray(ms) ? ms : []).filter(m => Array.isArray(m) && (m[0] === "B" || m[0] === "W") && typeof m[1] === "string"
     && (m[1] === "pass" || parseGtp(m[1]))).slice(0, 80).map(m => [m[0], m[1]]);
-  const scenes = (d && Array.isArray(d.scenes) ? d.scenes : []).filter(s => s && Number.isInteger(s.move) && s.move > 0).slice(0, 200).map(s => ({
-    id: str(s.id, 20) || rveNewId(), move: s.move, grade: RVE_GRADES.some(g => g[0] === s.grade) ? s.grade : "mistake", loss: num(s.loss), text: str(s.text, 4000),
-    fig: rveCleanFig(s.fig, false, true),
-    refs: (Array.isArray(s.refs) ? s.refs : []).filter(r => r && typeof r === "object").slice(0, 12).map(r => ({id: str(r.id, 20) || rveNewId(),
-      title: str(r.title, 60), tag: str(r.tag, 40), text: str(r.text, 4000), moves: moves(r.moves), ev: ev(r.ev), fig: rveCleanFig(r.fig, true, !!r.whole)})).filter(r => r.moves.length)}));
-  scenes.sort((a, b) => a.move - b.move);
+  const scenes = (d && Array.isArray(d.scenes) ? d.scenes : []).filter(s => s && Number.isInteger(s.move) && s.move > 0).slice(0, 200).map(s => {
+    const alt = moves(s.alt);   // 참고도 장면: its own moves from the position before s.move, drawn instead of the game's
+    return {id: str(s.id, 20) || rveNewId(), move: s.move, ...(alt.length ? {alt} : {}),
+      grade: alt.length ? "ref" : RVE_GRADES.some(g => g[0] === s.grade) ? s.grade : "mistake", loss: alt.length ? null : num(s.loss), text: str(s.text, 4000),
+      fig: rveCleanFig(s.fig, alt.length > 0, true, "real"),
+      refs: (Array.isArray(s.refs) ? s.refs : []).filter(r => r && typeof r === "object").slice(0, 12).map(r => ({id: str(r.id, 20) || rveNewId(),
+        title: str(r.title, 60), tag: str(r.tag, 40), text: str(r.text, 4000), moves: moves(r.moves), ev: ev(r.ev), fig: rveCleanFig(r.fig, true, !!r.whole)})).filter(r => r.moves.length)};
+  });
+  scenes.sort(rveOrder);
   return {v: 1, summary: d && typeof d.summary === "string" ? d.summary.slice(0, 8000) : "", scenes};
 }
-function rveCleanFig(f, ref, whole) {   // a figure's 그림, safe to draw (points on the board, known kinds and colours, at most 400 things)
+function rveCleanFig(f, ref, whole, num0 = "one") {   // a figure's 그림, safe to draw (points on the board, known kinds and colours, at most 400 things)
   f = f && typeof f === "object" ? f : {};
   const ink = c => Object.prototype.hasOwnProperty.call(RVE_INK, c) ? c : "auto", txt = (t, k) => typeof t === "string" ? t.trim().slice(0, k) : "";
   const pt = q => Array.isArray(q) && Number.isInteger(q[0]) && Number.isInteger(q[1]) && q[0] >= 0 && q[0] < N && q[1] >= 0 && q[1] < N ? [q[0], q[1]] : null;
@@ -7355,20 +7368,21 @@ function rveCleanFig(f, ref, whole) {   // a figure's 그림, safe to draw (poin
   const r = f.range, range = Array.isArray(r) && r.length === 4 && r.every(Number.isInteger) && r[0] >= 0 && r[1] < N && r[2] >= 0 && r[3] < N && r[0] < r[1] && r[2] < r[3]
     ? r.slice() : r === "auto" || r === "whole" ? r : whole ? "whole" : "auto";
   const out = {range, items};
-  if (ref) out.num = ["one", "real", "none"].includes(f.num) ? f.num : "one";
+  if (ref) out.num = ["one", "real", "none"].includes(f.num) ? f.num : num0;
   else out.follow = Number.isInteger(f.follow) ? Math.max(0, Math.min(30, f.follow)) : 0;
   return out;
 }
 const rveNewScene = (move, grade) => ({id: rveNewId(), move, grade, loss: null, text: "", fig: rveCleanFig(null, false, true), refs: []});
+const rveNewAltScene = (move, alt) => ({id: rveNewId(), move, alt, grade: "ref", loss: null, text: "", fig: rveCleanFig(null, true, true, "real"), refs: []});
 const rveNewRef = (moves, ev, tag = "") => ({id: rveNewId(), title: "", tag, text: "", moves, ev, fig: rveCleanFig(null, true, false)});
 // What a figure shows (the 실전 when rf is null): the position before the scene's move, its stones (numbered as asked) and the
 // 그림 on it. The 실전 = the move played (+ the game's next moves when asked, numbered as in the game); a 참고도 = its moves,
 // numbered from 1, from the scene's move number (실제 수) or not at all.
 function rveFigSpec(sc, rf) {
-  const line = lineThrough(root), n = line[sc.move];
-  if (!n || !n.parent || !n.move || n.move.pass) return null;
+  const line = lineThrough(root), n = rveNode(sc, line);
+  if (!n) return null;
   const c = n.move.c, played = noteMove(n), passes = [];
-  if (!rf) {
+  if (!rf && !sc.alt) {
     const stones = [{xy: parseGtp(played), color: c, no: n.depth, ring: sc.grade}];
     for (let k = 1; k <= sc.fig.follow; k++) {
       const m = line[n.depth + k]; if (!m) break;
@@ -7376,11 +7390,12 @@ function rveFigSpec(sc, rf) {
     }
     return {n, grid: n.parent.grid, stones, passes, fig: sc.fig};
   }
-  const start = rf.fig.num === "real" ? sc.move : 1, none = rf.fig.num === "none";
-  const stones = rf.moves.map(([col, m], k) => m === "pass" ? null
-    : {xy: parseGtp(m), color: col, no: none ? null : start + k, ring: k ? "" : m === played && col === c ? sc.grade : "best"}).filter(Boolean);
-  rf.moves.forEach(([, m], k) => { if (m === "pass" && !none) passes.push(`${start + k} 패스`); });
-  return {n, grid: n.parent.grid, stones, passes, fig: rf.fig, start};
+  const own = rf || sc, ms = rf ? rf.moves : sc.alt;   // a 참고도, or a 참고도 장면's own moves (its first one = n)
+  const start = own.fig.num === "real" ? sc.move : 1, none = own.fig.num === "none";
+  const stones = ms.map(([col, m], k) => m === "pass" ? null
+    : {xy: parseGtp(m), color: col, no: none ? null : start + k, ring: k ? "" : m === played && col === c ? sc.grade : "ref"}).filter(Boolean);
+  ms.forEach(([, m], k) => { if (m === "pass" && !none) passes.push(`${start + k} 패스`); });
+  return {n, grid: n.parent.grid, stones, passes, fig: own.fig, start};
 }
 const rveTextW = t => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? .6 : .34), 0);   // a 글상자's width in board lines (15px on 26)
 function rveItemPts(items) {   // the points a figure's drawings reach (for the part of the board shown)
@@ -7398,7 +7413,9 @@ function rveFigCrop(sp) {
   const pts = r === "auto" ? [...sp.stones.map(st => st.xy), ...rveItemPts(sp.fig.items)] : [];
   return pts.length ? rvCrop(pts) : [0, N - 1, 0, N - 1];
 }
-const rveSort = () => rve.doc.scenes.sort((a, b) => a.move - b.move);
+const rveOrder = (a, b) => a.move - b.move || (a.alt ? 1 : 0) - (b.alt ? 1 : 0);   // by move; the game's scene before a 참고도 장면 at the same move
+const rveSort = () => rve.doc.scenes.sort(rveOrder);
+const rveKey = ms => ms.map(m => m[0] + m[1]).join(" ");
 function rveAutoLoss(n) { const g = n && n.move && n.parent && moveGrade(n); return g ? Math.round(g.points * 10) / 10 : null; }
 const rveLoss = s => s.loss !== null && s.loss !== undefined ? s.loss : null;   // only what the admin typed (사용자 2026-12-03: AI 없이 만듦)
 // The notes' own marks (the 서식 bar under a box being typed in): **굵게**, {빨강:…} {파랑:…} {초록:…}
@@ -7407,10 +7424,17 @@ const rveInline = t => escHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace
 const rveParas = t => (t || "").trim() ? `<div class="rve-text">${t.trim().split(/\n{2,}/).map(p => `<p>${rveInline(p)}</p>`).join("")}</div>` : "";
 const rveSceneOf = el => { const sec = el.closest("[data-sid]"); return sec && rve ? rve.doc.scenes.find(s => s.id === sec.dataset.sid) || null : null; };
 const rveRefOf = (el, sc) => { const r = el.closest("[data-rid]"); return r && sc ? sc.refs.find(x => x.id === r.dataset.rid) || null : null; };
-function rveScenes() {   // [{s, n, loss}] of the scenes whose move is on the main line now, in order
+// The scene's move as a node: the game's (on the main line now), or for a 참고도 장면 (user 2026-12-04 "내가 직접 만든 참고도를
+// 메인으로") the first move of its own moves, worked out from the game's position before s.move and not put in the tree —
+// parent = that position, so its 참고도 start there as a game scene's do
+function rveNode(s, line = lineThrough(root)) {
+  if (!s.alt) { const n = line[s.move]; return n && n.parent && n.move && !n.move.pass ? n : null; }
+  const p = line[s.move - 1], [c, m] = s.alt[0], xy = m === "pass" ? null : parseGtp(m), r = p && xy && placeOn(p.grid, p.ko, c, xy[0], xy[1]);
+  return r ? {parent: p, children: [], depth: p.depth + 1, move: {c, x: xy[0], y: xy[1]}, grid: r.grid, alt: true} : null;
+}
+function rveScenes() {   // [{s, n, loss}] of the scenes that can be drawn on the game as it stands now, in order
   const line = lineThrough(root);
-  return rve.doc.scenes.map(s => ({s, n: line[s.move] && line[s.move].move && !line[s.move].move.pass ? line[s.move] : null}))
-    .filter(x => x.n).map(x => ({...x, loss: rveLoss(x.s)}));
+  return rve.doc.scenes.map(s => ({s, n: rveNode(s, line)})).filter(x => x.n).map(x => ({...x, loss: x.s.alt ? null : rveLoss(x.s)}));
 }
 const rveSceneNo = sid => rveScenes().findIndex(x => x.s.id === sid) + 1;
 
@@ -7515,7 +7539,7 @@ function rveCover(line, ok, edit) {
   const graded = reportMoves(), anyGood = ok.some(x => x.s.grade === "good");
   const inPhase = (d, j) => d <= phaseCut(PHASES[j][2], N) && (!j || d > phaseCut(PHASES[j - 1][2], N));
   const sideRow = c => {
-    const xs = ok.filter(x => x.n.move.c === c), bad = xs.filter(x => rveBad(x.s.grade));
+    const xs = ok.filter(x => !x.s.alt && x.n.move.c === c), bad = xs.filter(x => rveBad(x.s.grade));   // 참고도 장면 = not a move played
     const count = (g, ys = xs) => ys.filter(x => x.s.grade === g).length;
     const phases = PHASES.map(([, label], j) => { const ps = xs.filter(x => inPhase(x.s.move, j));
       return {label, blunder: count("blunder", ps), mistake: count("mistake", ps), good: count("good", ps), bad: ps.filter(x => rveBad(x.s.grade)).length}; });
@@ -7538,15 +7562,18 @@ function rveCover(line, ok, edit) {
     const said = r.bad ? [`${r.most.label}에 실수·악수가 가장 많았습니다 (${r.most.bad}개).`] : ["실수·악수가 없습니다."];
     return `<p><b>${escHtml(colorName(r.c))}</b> ${said.map(t => `<span>${escHtml(t)}</span>`).join(" ")}</p>`;
   }).join("");
-  const marks = ok.map(x => ({n: x.n, grade: x.s.grade})), dots = `<span class="m">실수</span><span class="k">악수</span>${anyGood ? `<span class="g">좋은 수</span>` : ""}`;
+  const marks = ok.map(x => ({n: x.n, grade: x.s.grade})), dots = `<span class="m">실수</span><span class="k">악수</span>${anyGood ? `<span class="g">좋은 수</span>` : ""}` +
+    (ok.some(x => x.s.alt) ? `<span class="r">참고도</span>` : "");
   const graph = `${rveTimeline(line, marks)}<div class="rv-legend">${dots}</div>`;   // where the scenes are, not the AI's 승률
   const played = x => parseGtp(noteMove(x.n));
   const alt = x => { if (x.s.grade === "good") return null;   // the green point: the first 참고도 that plays elsewhere than the game
     const r = x.s.refs.find(r => r.moves[0] && r.moves[0][1] !== "pass" && r.moves[0][1] !== noteMove(x.n)); return r ? parseGtp(r.moves[0][1]) : null; };
   const chip = x => x.s.grade === "good" ? "" : x.loss === null ? "" : `−${x.loss.toFixed(1)}집`;
-  const cards = ok.length ? `<div class="rv-legend"><span class="m">실수</span><span class="k">악수</span>${anyGood ? `<span class="g">좋은 수</span>` : ""}<span class="ai">참고도</span></div><div class="rv-toc">` +
+  // 참고도 = blue (user 2026-12-04: the green one read as a grade, and 좋은 수 is green): a 참고도 장면's card, and on a game
+  // scene's card the point its first 참고도 plays instead
+  const cards = ok.length ? `<div class="rv-legend"><span class="m">실수</span><span class="k">악수</span>${anyGood ? `<span class="g">좋은 수</span>` : ""}<span class="r">참고도</span></div><div class="rv-toc">` +
     ok.map((x, k) => `<button type="button" class="rv-toc-card" data-to="${k + 1}"><div class="rv-toc-top"><span>#${k + 1}</span><span class="rv-toc-loss ${x.s.grade}">${escHtml(chip(x))}</span></div>` +
-      rvMiniBoard(x.n.grid, played(x), x.n.move.c, x.s.grade, alt(x)) +
+      rvMiniBoard(x.n.grid, played(x), x.n.move.c, x.s.grade, alt(x), true) +
       `<div class="rv-toc-foot"><span><i class="rv-st ${x.n.move.c === "B" ? "b" : "w"}"></i>${x.s.move}수</span><span class="${x.s.grade}">${rveGradeLabel(x.s.grade)}</span></div></button>`).join("") + `</div>`
     : `<p class="rv-none">장면이 없습니다.</p>`;
   const tools = edit ? `<div class="rve-row"><button type="button" class="rve-btn pri" data-act="add-scene">＋ 장면 추가</button>` +
@@ -7581,32 +7608,37 @@ function rveRef(x, r, j, edit) {
   return `<div class="rv-ref" data-rid="${r.id}"><figure class="rv-fig${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${B.svg}</figure>${body}</div>`;
 }
 function rveScene(x, k, edit) {
-  const {s, n} = x, c = n.move.c, side = colorName(c), played = noteMove(n), auto = rveAutoLoss(n);
+  const {s, n} = x, c = n.move.c, side = colorName(c), played = noteMove(n), auto = s.alt ? null : rveAutoLoss(n);
   const sp = rveFigSpec(s, null), R = rvBoard(sp.grid, sp.stones, rveFigCrop(sp), s.fig.items), more = [...R.notes, ...sp.passes];
   const chip = s.grade !== "good" && x.loss !== null ? `<span class="rv-loss ${s.grade}">${escHtml(`−${x.loss.toFixed(1)}집`)}</span>` : "";
   let h = `<section class="rv-scene${edit ? " rve-scene" : ""}" id="rv-s${k}" data-sid="${s.id}"><header><span class="rv-k">장면 ${k}</span>` +
-    `<b>${escHtml([`${n.depth}수째`, side, rveGradeLabel(s.grade)].join(" · "))}</b>${chip}<button type="button" class="rv-go" data-go="${n.depth}">판에서 보기</button></header>`;
-  if (edit) h += `<div class="rve-row"><label>등급 <select class="rve-in rve-sel" data-f="grade">` +
-    RVE_GRADES.map(([g, l]) => `<option value="${g}"${g === s.grade ? " selected" : ""}>${l}</option>`).join("") + `</select></label>` +
-    (s.grade === "good" ? "" : `<label>손해 <input class="rve-in rve-num" type="number" inputmode="decimal" step="0.1" min="0" max="999" data-f="loss" value="${s.loss ?? ""}"> 집</label>` +
-      (auto !== null ? `<span class="rve-hint">${escHtml(`AI ${auto.toFixed(1)}집`)}</span>` : "")) +
+    `<b>${escHtml([`${n.depth}수째`, side, rveGradeLabel(s.grade)].join(" · "))}</b>${chip}<button type="button" class="rv-go" data-go="${n.depth}"${s.alt ? ' data-alt="1"' : ""}>판에서 보기</button></header>`;
+  if (edit) h += `<div class="rve-row">` + (s.alt   // 참고도 장면: its grade is 참고도; its moves are changed on the board
+    ? `<span class="rve-fixed">등급 <b class="ref">참고도</b></span><button type="button" class="rve-btn" data-act="edit-alt">판에서 고치기</button>`
+    : `<label>등급 <select class="rve-in rve-sel" data-f="grade">` +
+      RVE_GRADES.map(([g, l]) => `<option value="${g}"${g === s.grade ? " selected" : ""}>${l}</option>`).join("") + `</select></label>` +
+      (s.grade === "good" ? "" : `<label>손해 <input class="rve-in rve-num" type="number" inputmode="decimal" step="0.1" min="0" max="999" data-f="loss" value="${s.loss ?? ""}"> 집</label>` +
+        (auto !== null ? `<span class="rve-hint">${escHtml(`AI ${auto.toFixed(1)}집`)}</span>` : ""))) +
     `<button type="button" class="rve-btn" data-act="fig">그림 편집</button><span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></div>`;
-  const text = edit ? `<textarea class="rve-in" data-f="text" rows="3" placeholder="실전 설명">${escHtml(s.text)}</textarea>` : rveParas(s.text);
+  const text = edit ? `<textarea class="rve-in" data-f="text" rows="3" placeholder="${s.alt ? "참고도 설명" : "실전 설명"}">${escHtml(s.text)}</textarea>` : rveParas(s.text);
   const tail = sp.stones.length > 1 ? ` · ${n.depth + 1}~${sp.stones[sp.stones.length - 1].no}수까지` : "";
-  h += `<div class="rv-main"><figure class="rv-fig big${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${R.svg}</figure><div class="rv-note"><b>실전</b>` +
-    `<span class="rv-sub">${escHtml(`${side} ${n.depth} ${played} · ${rvRegion([parseGtp(played)])}${tail}`)}</span>${text}` +
+  const game = s.alt && lineThrough(root)[n.depth];   // what was played instead (none when the game ended there)
+  const sub = s.alt ? [`${side} ${played}`, rvRegion([parseGtp(played)]), `${s.alt.length}수`, game ? `실전 ${n.depth} ${noteMove(game)} 대신` : ""].filter(Boolean).join(" · ")
+    : `${side} ${n.depth} ${played} · ${rvRegion([parseGtp(played)])}${tail}`;
+  h += `<div class="rv-main"><figure class="rv-fig big${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${R.svg}</figure><div class="rv-note"><b>${s.alt ? "참고도" : "실전"}</b>` +
+    `<span class="rv-sub">${escHtml(sub)}</span>${text}` +
     (more.length ? `<p class="rv-notes">${escHtml(more.join(" · "))}</p>` : "") + `</div></div>`;
   if (s.refs.length) h += `<div class="rv-refs${s.refs.length === 1 ? " n1" : ""}">${s.refs.map((r, j) => rveRef(x, r, j, edit)).join("")}</div>`;
   if (edit) h += `<div class="rve-row"><button type="button" class="rve-btn pri" data-act="add-ref">＋ 참고도</button>` +
-    (candidates(n.parent).length ? `<button type="button" class="rve-btn" data-act="ai-refs">AI 수순 넣기</button>` : "") + `</div>`;
+    (!s.alt && candidates(n.parent).length ? `<button type="button" class="rve-btn" data-act="ai-refs">AI 수순 넣기</button>` : "") + `</div>`;
   return h + `</section>`;
 }
 function rveHtml(edit) {
   const line = lineThrough(root), side = rvState ? rvState.side : "", ok = rveScenes();
   const shown = edit ? ok : ok.filter(x => !side || x.n.move.c === side);
   const lost = edit ? rve.doc.scenes.filter(s => !ok.some(x => x.s === s)).map(s => `<section class="rv-scene rve-scene" data-sid="${s.id}"><header>` +
-    `<b>${escHtml(`${s.move}수째가 지금 기보에 없습니다`)}</b><span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></header></section>`).join("") : "";
-  const marks = ok.map(x => ({n: x.n, grade: x.s.grade}));
+    `<b>${escHtml(s.alt ? `${s.move}수째 참고도 장면을 지금 기보에 그릴 수 없습니다` : `${s.move}수째가 지금 기보에 없습니다`)}</b><span class="spacer"></span><button type="button" class="rve-btn del" data-act="del-scene">장면 삭제</button></header></section>`).join("") : "";
+  const marks = ok.filter(x => !x.s.alt).map(x => ({n: x.n, grade: x.s.grade}));   // the game record: the moves played
   return (edit ? rveReqBox() : "") + rveCover(line, ok, edit) +
     `<div class="rv-page"><h2 class="rv-sec">장면</h2>${shown.length || lost ? shown.map(x => rveScene(x, ok.indexOf(x) + 1, edit)).join("") + lost : `<p class="rv-none">장면이 없습니다.</p>`}</div>` +
     `<div class="rv-page"><h2 class="rv-sec">기보도</h2><div class="rv-legend"><span class="m">실수</span><span class="k">악수</span>${ok.some(x => x.s.grade === "good") ? `<span class="g">좋은 수</span>` : ""}</div>` +
@@ -7651,9 +7683,14 @@ function rveBackToReport(sid = null) {
   if (history.state && history.state.kgvReview === "board") history.back();   // popstate reopens it where it was
   else { const k = rvKeep; rvKeep = null; openReview(k || {side: "", top: 0}); }
 }
-function rvePickStart() {   // the position a 참고도 being made starts from: before the scene's move
-  const sc = rve && rve.pick && rve.doc.scenes.find(s => s.id === rve.pick.sid), n = sc && lineThrough(root)[sc.move];
-  return n && n.parent ? n.parent : null;
+function rvePickStart() {   // the position a 참고도 (or a 참고도 장면's moves) being made starts from: before the scene's move
+  const sc = rve && rve.pick && rve.doc.scenes.find(s => s.id === rve.pick.sid), n = sc && rveNode(sc);
+  return n ? n.parent : null;
+}
+function rveVariation() {   // the moves on the board off the main line: {from: the game's position they leave it at, moves} or null
+  const line = lineThrough(root), path = pathTo(cur); let i = 1;
+  while (i < path.length && path[i] === line[i]) i++;
+  return i < path.length ? {from: path[i - 1], moves: path.slice(i).map(x => [x.move.c, noteMove(x)])} : null;
 }
 function rveBarSync() {
   const bar = $("rveBar");
@@ -7666,32 +7703,45 @@ function rveBarSync() {
   $("rveBarDone").hidden = $("rveBarCancel").hidden = !rve.pick; $("rveBarAdd").hidden = !!rve.pick;
   if (rve.pick) {
     const st = rvePickStart(), inside = !!st && pathTo(cur).includes(st), n = inside ? cur.depth - st.depth : 0;
-    $("rveBarText").textContent = `장면 ${rveSceneNo(rve.pick.sid)} 참고도 · ${!st ? "장면 없음" : inside ? `${n}수` : "장면 국면 밖"}`;
-    $("rveBarDone").textContent = rve.pick.rid ? "참고도 바꾸기" : "참고도로 넣기";
+    $("rveBarText").textContent = `장면 ${rveSceneNo(rve.pick.sid)} ${rve.pick.main ? "참고도 장면" : "참고도"} · ${!st ? "장면 없음" : inside ? `${n}수` : "장면 국면 밖"}`;
+    $("rveBarDone").textContent = rve.pick.main ? "장면 바꾸기" : rve.pick.rid ? "참고도 바꾸기" : "참고도로 넣기";
     $("rveBarDone").disabled = !inside || n < 1;
   } else {
-    const has = onMain && rve.doc.scenes.find(s => s.move === cur.depth);
+    // off the main line: 변화도를 장면으로 = a 참고도 장면 of the moves from where they leave the game (user 2026-12-04)
+    const v = onMain ? null : rveVariation(), key = v && rveKey(v.moves);
+    const has = onMain ? rve.doc.scenes.find(s => !s.alt && s.move === cur.depth)
+      : v && rve.doc.scenes.find(s => s.alt && s.move === v.from.depth + 1 && rveKey(s.alt) === key);
     $("rveBarText").textContent = cur === root ? "처음" : `${cur.depth}수${onMain ? ` ${colorName(cur.move.c)} ${noteMove(cur)}` : " (변화도)"}`;
-    $("rveBarAdd").textContent = has ? `장면 ${rveSceneNo(has.id)}로` : "이 수를 장면으로";
-    $("rveBarAdd").disabled = !onMain;
+    $("rveBarAdd").textContent = has ? `장면 ${rveSceneNo(has.id)}로` : v ? "변화도를 장면으로" : "이 수를 장면으로";
+    $("rveBarAdd").disabled = !onMain && !(v && v.moves[0][1] !== "pass");
   }
 }
 function rveAddScene() {
+  if (!rve) return;
   const line = lineThrough(root);
-  if (!rve || line[cur.depth] !== cur || !cur.move || cur.move.pass) return;
-  let sc = rve.doc.scenes.find(s => s.move === cur.depth);
-  if (!sc) {
-    const g = moveGrade(cur);
-    sc = rveNewScene(cur.depth, g && rveBad(g.grade) ? g.grade : "mistake");
-    rve.doc.scenes.push(sc); rveSort(); rveDirty();
+  let sc;
+  if (line[cur.depth] === cur) {   // a move of the game
+    if (!cur.move || cur.move.pass) return;
+    sc = rve.doc.scenes.find(s => !s.alt && s.move === cur.depth);
+    if (!sc) {
+      const g = moveGrade(cur);
+      sc = rveNewScene(cur.depth, g && rveBad(g.grade) ? g.grade : "mistake");
+      rve.doc.scenes.push(sc); rveSort(); rveDirty();
+    }
+  } else {   // a variation: the 참고도 장면 of its moves, from where it leaves the game to the move shown
+    const v = rveVariation(); if (!v || v.moves[0][1] === "pass") return;
+    if (v.moves.length > 80) { rveSay("참고도 장면은 80수까지입니다", true); return; }
+    const move = v.from.depth + 1, key = rveKey(v.moves);
+    sc = rve.doc.scenes.find(s => s.alt && s.move === move && rveKey(s.alt) === key);
+    if (!sc) { sc = rveNewAltScene(move, v.moves); rve.doc.scenes.push(sc); rveSort(); rveDirty(); }
   }
   rveBackToReport(sc.id);
 }
-function rvePick(sc, rf) {   // to the board at the scene's position (with the 참고도's moves, to change it)
-  const n = lineThrough(root)[sc.move]; if (!n || !n.parent) return;
+function rvePick(sc, rf, main = false) {   // to the board at the scene's position (with the 참고도's moves, or the 참고도 장면's (main), to change them)
+  const n = rveNode(sc); if (!n) return;
   let node = n.parent;
-  if (rf) for (const [c, m] of rf.moves) { const next = play(node, c, m === "pass" ? null : parseGtp(m)); if (!next) break; node = next; }
-  rve.pick = {sid: sc.id, rid: rf ? rf.id : null};
+  for (const [c, m] of rf ? rf.moves : main ? sc.alt : []) { const next = play(node, c, m === "pass" ? null : parseGtp(m)); if (!next) break; node = next; }
+  rve.pick = {sid: sc.id, rid: rf ? rf.id : null, main};
   rveToBoard(node);
 }
 function rveTakeRef() {   // the moves from the scene's position to the one on the board → the 참고도
@@ -7701,10 +7751,13 @@ function rveTakeRef() {   // the moves from the scene's position to the one on t
   const path = pathTo(cur), at = path.indexOf(st);
   if (at < 0 || cur === st) return;
   const nodes = path.slice(at + 1);
-  if (nodes.length > 80) { rveSay("참고도는 80수까지입니다", true); return; }
+  if (nodes.length > 80) { rveSay(pk.main ? "참고도 장면은 80수까지입니다" : "참고도는 80수까지입니다", true); return; }
   const s = nodeStats(cur), ev = s ? {lead: Math.round(s.blackLead * 10) / 10, wr: Math.round(s.blackWr * 10) / 10} : null;
   const moves = nodes.map(x => [x.move.c, noteMove(x)]), rf = pk.rid && sc.refs.find(r => r.id === pk.rid);
-  if (rf) Object.assign(rf, {moves, ev}); else sc.refs.push(rveNewRef(moves, ev));
+  if (pk.main) {   // the 참고도 장면's own moves
+    if (moves[0][1] === "pass") { rveSay("참고도 장면은 돌을 놓는 수로 시작해야 합니다", true); return; }
+    sc.alt = moves; rveSort();
+  } else if (rf) Object.assign(rf, {moves, ev}); else sc.refs.push(rveNewRef(moves, ev));
   rve.pick = null; rveDirty(); rveBackToReport(sc.id);
 }
 function rveAiRefs(sc) {   // the automatic report's two lines, from the saved analysis: AI의 대응 and 올바른 수
@@ -7726,16 +7779,17 @@ function rveAct(b) {
   const a = b.dataset.act, sc = rveSceneOf(b), rf = rveRefOf(b, sc);
   if (a === "add-scene") { rveToBoard(null); return; }   // a move on the board → '이 수를 장면으로'
   if (a === "ai-scenes") {
-    const have = new Set(rve.doc.scenes.map(s => s.move)); let k = 0;
+    const have = new Set(rve.doc.scenes.filter(s => !s.alt).map(s => s.move)); let k = 0;
     for (const s of rvScenes()) if (!have.has(s.n.depth)) { rve.doc.scenes.push(rveNewScene(s.n.depth, s.grade)); k++; }
     rveSort(); rveDirty(true); rveSay(k ? `실수·악수 ${k}개를 넣었습니다` : "더 넣을 실수·악수가 없습니다"); return;
   }
   if (!sc) return;
   if (a === "del-scene") {
-    if ((sc.text.trim() || sc.refs.length) && !confirm(`${sc.move}수째 장면을 지울까요? 글과 참고도도 함께 지워집니다.`)) return;
+    if ((sc.text.trim() || sc.refs.length) && !confirm(`${sc.move}수째 ${sc.alt ? "참고도 " : ""}장면을 지울까요? 글과 참고도도 함께 지워집니다.`)) return;
     rve.doc.scenes.splice(rve.doc.scenes.indexOf(sc), 1); rveDirty(true); return;
   }
   if (a === "add-ref" || a === "edit-ref") { rvePick(sc, a === "edit-ref" ? rf : null); return; }
+  if (a === "edit-alt") { if (sc.alt) rvePick(sc, null, true); return; }
   if (a === "ai-refs") { rveAiRefs(sc); return; }
   if (a === "fig") { rveFigOpen(sc, rf); return; }
   if (!rf) return;
@@ -7761,7 +7815,7 @@ $("rvPages").addEventListener("input", ev => {
 });
 $("rvPages").addEventListener("change", ev => {   // the grade and the loss change the tables: drawn again
   const t = ev.target, f = rve && t.dataset && t.dataset.f, sc = f && rveSceneOf(t); if (!sc) return;
-  if (f === "grade" && RVE_GRADES.some(g => g[0] === t.value)) sc.grade = t.value;
+  if (f === "grade" && !sc.alt && RVE_GRADES.some(g => g[0] === t.value)) sc.grade = t.value;
   else if (f === "loss") { const v = parseFloat(t.value); sc.loss = t.value.trim() === "" || !Number.isFinite(v) ? null : Math.max(0, Math.min(999, Math.round(v * 10) / 10)); }
   else return;
   rveDirty(true);
@@ -7799,8 +7853,9 @@ function rveFigOpen(sc, rf) {
   if (!rve || !rveFigSpec(sc, rf)) return;
   rfs = {sc, rf: rf || null, hist: [], fut: [], drag: null};
   const no = rveSceneNo(sc.id);
-  $("rfTitle").textContent = `장면 ${no} · ${rf ? rf.title || `참고도 ${sc.refs.indexOf(rf) + 1}` : "실전"} 그림`;
-  $("rfNumWrap").hidden = !rf; $("rfFollowWrap").hidden = !!rf; rfSay("");
+  $("rfTitle").textContent = `장면 ${no} · ${rf ? rf.title || `참고도 ${sc.refs.indexOf(rf) + 1}` : sc.alt ? "참고도" : "실전"} 그림`;
+  const numbered = !!rf || !!sc.alt;   // a 참고도 장면 is numbered as a 참고도; only the 실전 shows the game's next moves
+  $("rfNumWrap").hidden = !numbered; $("rfFollowWrap").hidden = numbered; rfSay("");
   $("rveFig").hidden = false;
   history.pushState({kgvReview: "fig"}, "");
   rfSync(); rfDraw();
@@ -7817,7 +7872,7 @@ function rfSync() {   // the bar as the figure and the tool stand
   for (const b of $("rfColors").querySelectorAll("button")) b.classList.toggle("on", b.dataset.c === rfPrefs.color);
   for (const b of $("rfRange").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === range);
   $("rfText").hidden = rfPrefs.tool !== "text";
-  if (rfs.rf) $("rfNum").value = f.num; else $("rfFollow").value = String(f.follow);
+  if (rfs.rf || rfs.sc.alt) $("rfNum").value = f.num; else $("rfFollow").value = String(f.follow);
   $("rfUndo").disabled = !rfs.hist.length; $("rfRedo").disabled = !rfs.fut.length; $("rfClear").disabled = !f.items.length;
 }
 function rfDraw(tmp = null) {   // the whole board with the drawings; the part the report shows clear (tmp: a line or part being dragged)
@@ -7951,9 +8006,9 @@ $("rfRange").onclick = ev => {
   if (b.dataset.v === "crop") { rfPrefs.tool = "crop"; rfSay("판에서 보일 곳을 끌어서 고르세요"); rfSync(); return; }
   rfEdit(f => { f.range = b.dataset.v; });
 };
-$("rfNum").onchange = () => { if (rfs && rfs.rf && ["one", "real", "none"].includes($("rfNum").value)) rfEdit(f => { f.num = $("rfNum").value; }); };
+$("rfNum").onchange = () => { if (rfs && (rfs.rf || rfs.sc.alt) && ["one", "real", "none"].includes($("rfNum").value)) rfEdit(f => { f.num = $("rfNum").value; }); };
 $("rfFollow").onchange = () => {
-  if (!rfs || rfs.rf) return;
+  if (!rfs || rfs.rf || rfs.sc.alt) return;
   const v = parseInt($("rfFollow").value, 10);
   rfEdit(f => { f.follow = Number.isFinite(v) ? Math.max(0, Math.min(30, v)) : 0; });
 };
