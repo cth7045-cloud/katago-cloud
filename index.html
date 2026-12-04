@@ -683,6 +683,9 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
           <li><span>아마</span><b>5단</b></li>
           <li><span>바둑지도사</span><b>3급 자격</b></li>
         </ul>
+        <!-- 받는 기력(2026-12-04 사용자 "6단까지만 복기 신청을 받고 7단이상부턴 요청 안 받는다고 설명 추가해줘. 타이젬 기준 6단까지만
+             신청 받습니다. 이런식으로") — 막지는 않음(기력은 회원이 적는 값), 7단 이상 요청은 '진행 못 함'으로 전액 환불 -->
+        <p class="rq-limit">타이젬 기준 6단까지만 신청받습니다. 7단 이상은 요청을 받지 않습니다.</p>
       </section>
       <section class="cardx rq-top">
         <p class="rq-state hidden" id="rqState"></p>
