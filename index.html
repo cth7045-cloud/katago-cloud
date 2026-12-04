@@ -791,7 +791,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
     </div>
   </dialog>
 
-  <!-- 복기 요청하기 (#reviews): 내 기보 한 판 · 간단/상세 · 내 돌 · 요청 내용 → 잔액에서 결제 -->
+  <!-- 복기 요청하기 (#reviews): 내 기보 한 판 · 간단/상세 · 내 돌 · 내 기력 · 요청 내용 → 잔액에서 결제 -->
   <dialog id="rqDlg" class="sheet fox-dlg rq-dlg" aria-label="복기 요청">
     <form class="stack" id="rqForm" novalidate>
       <div class="row"><h2 class="grow" style="margin:0">복기 요청</h2><button type="button" class="quiet" id="rqClose">닫기</button></div>
@@ -805,6 +805,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <div class="rq-field"><span class="lab">내 돌</span>
         <div class="seg" id="rqSide" role="group" aria-label="내 돌"><button type="button" data-v="" aria-pressed="true">선택 안 함</button><button type="button" data-v="B" aria-pressed="false">흑</button><button type="button" data-v="W" aria-pressed="false">백</button></div>
       </div>
+      <label class="rq-field"><span class="lab">내 기력 (선택)</span><input type="text" id="rqRank" maxlength="30" placeholder="예: 타이젬 5단, 한큐 3단" autocomplete="off"></label>
       <label class="rq-field"><span class="lab">요청 내용 (선택)</span><textarea id="rqNote" rows="3" maxlength="1000" placeholder="봐 주었으면 하는 장면이나 궁금한 점"></textarea></label>
       <p class="small rq-msg" id="rqMsg" style="margin:0"></p>
       <div class="row" style="justify-content:flex-end"><button type="button" id="rqCancel">취소</button><button type="submit" class="primary" id="rqPay" disabled>결제하고 요청</button></div>
@@ -1366,7 +1367,7 @@ const RQ_STATUS = { requested: ["접수", ""], working: ["작성 중", "warn"], 
 let rqPrice = { simple: 2000, detail: 5000 }, rqRows = [], rqKind = "simple", rqSide = "", rqKifu = null, rqBusy = false;
 async function rqLoad() {
   const [{ data, error }, pr] = await Promise.all([
-    sb.from("review_requests").select("id,kind,price_krw,paid_krw,refunded_krw,side,note,title,kifu_id,status,reply,created_at,done_at")
+    sb.from("review_requests").select("id,kind,price_krw,paid_krw,refunded_krw,side,note,my_rank,title,kifu_id,status,reply,created_at,done_at")
       .order("created_at", { ascending: false }).limit(100),
     sb.rpc("review_prices")]);
   if (pr.data && pr.data.simple) rqPrice = pr.data;
@@ -1418,6 +1419,8 @@ $("rqNew").onclick = async () => {
   if (rqPrice.open !== true) return;
   if (!mine.length) await loadMine();
   rqKifu = null; rqKind = "simple"; rqSide = ""; $("rqFind").value = ""; $("rqNote").value = "";   // a payment: no choice left from before
+  // 내 기력 (user 2026-12-04 "복기 요청할 때 본인의 기력 적는칸"): what they wrote last time, the same from one game to the next
+  $("rqRank").value = (rqRows.find((q) => q.my_rank) || {}).my_rank || "";
   for (const id of ["rqKind", "rqSide"]) for (const x of $(id).children) x.setAttribute("aria-pressed", x.dataset.v === (id === "rqKind" ? rqKind : rqSide));
   rqPickShow(); $("rqDlg").showModal();
 };
@@ -1440,7 +1443,7 @@ $("rqForm").onsubmit = async (e) => {
   if (rqBusy || !rqKifu) return;
   const k = mine.find((x) => x.id === rqKifu), kind = rqKind;
   rqBusy = true; rqSum();
-  const { error } = await sb.rpc("request_review", { p_kifu: rqKifu, p_kind: kind, p_side: rqSide || null, p_note: $("rqNote").value.trim() });
+  const { error } = await sb.rpc("request_review", { p_kifu: rqKifu, p_kind: kind, p_side: rqSide || null, p_note: $("rqNote").value.trim(), p_rank: $("rqRank").value.trim() });
   rqBusy = false; rqSum();
   if (error) { $("rqMsg").textContent = error.message || "요청하지 못했습니다."; $("rqMsg").classList.add("bad"); return; }
   $("rqDlg").close();

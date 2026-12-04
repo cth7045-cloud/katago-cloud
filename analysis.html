@@ -7615,7 +7615,7 @@ function rveHtml(edit) {
 function rveReqBox() {   // 편집: the member's request this report answers (복기 요청)
   const q = rve.req; if (!q) return "";
   const kind = {simple: "간단 복기", detail: "상세 복기"}[q.kind] || "복기", side = {B: "흑", W: "백"}[q.side];
-  const meta = [kind, q.member ? q.member + "님" : "", side ? `내 돌 ${side}` : "", q.status === "done" ? "전달함" : ""].filter(Boolean).join(" · ");
+  const meta = [kind, q.member ? q.member + "님" : "", q.rank ? `기력 ${q.rank}` : "", side ? `내 돌 ${side}` : "", q.status === "done" ? "전달함" : ""].filter(Boolean).join(" · ");
   return `<div class="rv-page rve-req"><b>회원 요청</b><span>${escHtml(meta)}</span>${q.note ? `<p>${escHtml(q.note)}</p>` : ""}</div>`;
 }
 function rveGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }

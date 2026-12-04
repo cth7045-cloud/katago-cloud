@@ -1140,6 +1140,7 @@ html:not([lang="ko"]) [data-ko-only] { display: none !important; }
 .rq-field { display: grid; gap: 6px; min-width: 0; }
 .rq-field .lab { font-size: 14px; font-weight: 700; }
 .rq-field .seg { justify-self: start; }
+.rq-field input[type="text"] { width: 100%; box-sizing: border-box; min-width: 0; }
 .rq-field textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; padding: 10px 12px; }
 .rq-msg { color: var(--muted); } .rq-msg.bad { color: var(--bad); }
 @media (max-width: 640px) {

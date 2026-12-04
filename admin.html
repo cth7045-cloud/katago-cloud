@@ -1972,7 +1972,7 @@ function rqaShow(q) {
   rqaList = q.data || [];
   $("rqaRows").innerHTML = rqaList.map((x) => {
     const [label, cls] = RQA_STATUS[x.status] || [x.status, ""], live = x.status === "requested" || x.status === "working";
-    const who = `${esc(x.member || "회원")}${x.email ? `<div class="muted small">${esc(x.email)}</div>` : ""}`;
+    const who = `${esc(x.member || "회원")}${x.my_rank ? `<div class="small">기력 ${esc(x.my_rank)}</div>` : ""}${x.email ? `<div class="muted small">${esc(x.email)}</div>` : ""}`;
     const side = { B: "흑", W: "백" }[x.side];
     const pay = x.refunded_krw ? `${won(x.refunded_krw)} 환불` : x.paid_krw ? won(x.paid_krw) : "결제 없음";
     const acts = (x.report_id && x.status !== "canceled" ? `<button class="${live ? "primary" : "quiet"}" data-rqa-edit="${x.report_id}">편집</button>` : "") +
