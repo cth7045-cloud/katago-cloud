@@ -238,8 +238,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <div class="panel hidden" id="modalCard">
         <div class="row">
           <div class="grow">
-            <h2 style="margin:0">무료 클라우드 GPU <span class="badge-free">무료 · T4</span></h2>
-            <div class="small muted" id="modalMeta">NVIDIA T4 클라우드 GPU · 10분 미사용 자동 종료</div>
+            <h2 style="margin:0">무료 클라우드 GPU</h2>
             <div class="small error" id="modalErr" style="margin-top:4px"></div>
           </div>
           <select id="modalModel" aria-label="무료 클라우드 GPU 모델"><option value="fast">KataGo(빠름)</option><option value="balanced">KataGo(균형)</option></select>
@@ -261,7 +260,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <!-- 내 기기로 분석: no rental, KataGo on this device (analysis.html#local=1, localengine.js) -->
       <div class="panel" id="deviceCard">
         <div class="row">
-          <div class="grow"><h2 style="margin:0">내 기기로 분석 <span class="badge-free">무료</span></h2><div class="small muted">이 기기에서 계산 · GPU보다 느림</div></div>
+          <div class="grow"><h2 style="margin:0">내 기기로 분석</h2></div>
           <select id="deviceModel" aria-label="내 기기로 분석 모델"><option value="fast">KataGo(빠름)</option><option value="balanced">KataGo(균형)</option></select>
           <button class="primary" type="button" id="deviceStart">시작</button>
         </div>
@@ -3892,7 +3891,8 @@ function modalSession() {
 const modalUrl = (s) => `analysis.html#modal=1${s && s.m === "balanced" ? "&m=balanced" : ""}`;
 function modalHash() { const s = modalSession(); return s && modalStatus?.enabled ? modalUrl(s).split("#")[1] + "&" : ""; }
 function endModalSession(idle) {
-  try { localStorage.removeItem(MODAL_KEY); } catch { /* no storage */ }
+  let s = null; try { s = JSON.parse(localStorage.getItem(MODAL_KEY) || "null"); localStorage.removeItem(MODAL_KEY); } catch { /* no storage */ }
+  if (s && /^[0-9a-f-]{36}$/.test(s.run || "")) sb.from("modal_runs").update({ status: "stopped", ended_at: new Date().toISOString(), stop_reason: idle ? "10분 미사용 자동 종료" : "회원 종료" }).eq("id", s.run).is("ended_at", null).then(() => {}, () => {});
   try { const bc = new BroadcastChannel("kgc-modal-engine"); bc.postMessage({ end: 1, idle: !!idle }); bc.close(); } catch { /* old browser */ }
 }
 function stopModalForGpu() {
@@ -3915,15 +3915,7 @@ function showModalSession() {
   $("modalLiveCard").classList.toggle("hidden", !on);
   if (enabled && modalStatus) {
     const avail = modalStatus.available !== false;
-    const remMin = Math.max(0, Math.trunc(Number(modalStatus.remainingMinutes) || 0));
-    const limitMin = Math.max(0, Math.trunc(Number(modalStatus.limitMinutes) || 0));
-    const h = Math.floor(remMin / 60), m = remMin % 60;
-    const remTxt = h > 0 ? (m > 0 ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`;
-    $("modalMeta").textContent = !avail
-      ? "이번 달 무료 GPU 시간을 모두 사용했습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요."
-      : limitMin > 0
-        ? `NVIDIA T4 클라우드 GPU · 이번 달 남은 무료 시간 약 ${remTxt} · 10분 미사용 자동 종료`
-        : "NVIDIA T4 클라우드 GPU · 10분 미사용 자동 종료";
+    $("modalErr").textContent = !avail ? "이번 달 무료 GPU 한도에 도달했습니다." : "";
     $("modalStart").disabled = !avail;
   }
   if (!on) return;

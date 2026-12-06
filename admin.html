@@ -18,6 +18,10 @@
 .kpi span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
 .kpi b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .kpi small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.mbar { height: 10px; border-radius: 999px; background: var(--soft, #e9edf5); overflow: hidden; margin-top: 6px; }
+.mbar > i { display: block; height: 100%; border-radius: 999px; background: var(--blue); transition: width .25s; }
+.mbar > i.warn { background: #d97706; }
+.mbar > i.bad { background: var(--bad); }
 .atabs { position: sticky; top: 60px; z-index: 10; display: flex; gap: 6px; padding: 5px; margin-bottom: 16px; background: #e9edf5; border-radius: 16px; overflow-x: auto; }
 .atabs button { flex: 1 0 auto; background: transparent; color: var(--muted); font-weight: 700; }
 .atabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(23, 26, 34, .14); }
@@ -429,6 +433,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </div>
     <nav class="atabs" id="tabs" role="tablist">
       <button data-tab="gpu" role="tab">GPU</button>
+      <button data-tab="modal" role="tab">모달 GPU</button>
       <button data-tab="charges" role="tab">충전<span class="n" id="chargeCount" hidden></span></button>
       <button data-tab="members" role="tab">회원·잔액</button>
       <button data-tab="engine" role="tab">엔진·모델<span class="n" id="updCount" hidden></span></button>
@@ -722,7 +727,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 
     <section class="tab" data-tab="gpu">
     <div class="panel">
-      <h2>실행 중이거나 최근 사용 <span class="muted small">GPU · 내 기기</span></h2>
+      <h2>실행 중이거나 최근 사용 <span class="muted small">GPU · 무료 GPU · 내 기기</span></h2>
       <p class="muted small lead" id="costLine"></p>
       <div class="table-wrap"><table>
         <thead><tr><th>회원</th><th>상태</th><th title="GPU · 지역 / 모델">GPU · 모델</th><th class="num" title="회원 요금 · Vast 원가($)">시간당</th><th title="시작 시각 · 사용 시간(부팅 포함)">시작</th><th class="num">받은 요금</th>
@@ -751,6 +756,60 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       </table></div>
     </div>
 
+    </section>
+
+    <section class="tab" data-tab="modal" hidden>
+    <div class="panel">
+      <div class="row" style="margin-bottom:12px">
+        <h2 class="grow" style="margin:0">Modal 크레딧 · 잔여량</h2>
+        <button class="quiet" type="button" id="modalBillRefresh">새로 확인</button>
+      </div>
+      <div class="kpis" style="margin-bottom:12px">
+        <div class="kpi" style="cursor:default"><span>남은 무료 크레딧</span><b id="mbCredRem">–</b><small id="mbCredSub">불러오는 중…</small></div>
+        <div class="kpi" style="cursor:default"><span>남은 예상 T4 시간</span><b id="mbHoursRem">–</b><small id="mbHoursSub">T4 시간당 $0.54 기준</small></div>
+        <div class="kpi" style="cursor:default"><span>사이트 월 한도 잔여</span><b id="mbSiteRem">–</b><small id="mbSiteSub">불러오는 중…</small></div>
+        <div class="kpi" style="cursor:default"><span>실제 카드 청구액</span><b id="mbBilled">–</b><small id="mbBilledSub">확인 중…</small></div>
+      </div>
+      <div style="display:grid;gap:10px;margin-bottom:10px">
+        <div>
+          <div class="row small"><span class="grow">Modal 무료 크레딧 사용률</span><span id="mbCredPct" class="muted">–</span></div>
+          <div class="mbar"><i id="mbCredBar" style="width:0%"></i></div>
+        </div>
+        <div>
+          <div class="row small"><span class="grow">사이트 월 안전 한도 사용률</span><span id="mbSitePct" class="muted">–</span></div>
+          <div class="mbar"><i id="mbSiteBar" style="width:0%"></i></div>
+        </div>
+      </div>
+      <p class="muted small" id="modalBillNote" style="margin:0">Modal 계정 잔여량은 '새로 확인'을 누르거나 탭을 열면 GPU를 깨우지 않고 조회합니다.</p>
+    </div>
+
+    <div class="panel">
+      <h2>무료 클라우드 GPU 설정</h2>
+      <p class="small" id="modalUsageLine" style="margin:0 0 10px">이번 달 사용량 불러오는 중…</p>
+      <form id="modalForm" class="inline-form" style="align-items:flex-end">
+        <label class="field" style="flex:1;min-width:260px">Modal 서버 주소<input id="modalUrl" type="url" placeholder="https://계정명--kgv-free-gpu-katagofreeservice-web.modal.run"></label>
+        <label class="field">월 한도 (시간, 1~100)<input id="modalLimitHours" type="number" min="1" max="100" step="1" required></label>
+        <button class="primary" type="submit">저장</button>
+        <button class="quiet" type="button" id="modalToggle">무료 클라우드 GPU 켜기</button>
+      </form>
+      <p class="muted small" id="modalState" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="panel">
+      <h2>월별 사용량</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>월</th><th class="num">사용 시간</th><th class="num">접속 횟수</th><th class="num">추정 크레딧</th><th>마지막 기록</th></tr></thead>
+        <tbody id="modalHistRows"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
+      </table></div>
+    </div>
+
+    <div class="panel">
+      <h2>최근 Modal GPU 사용 기록</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>회원</th><th>상태</th><th>모델</th><th>시작 · 사용 시간</th><th class="num">추정 원가</th><th>메모</th><th></th></tr></thead>
+        <tbody id="modalRunRows"><tr><td colspan="7" class="muted">불러오는 중…</td></tr></tbody>
+      </table></div>
+    </div>
     </section>
 
     <!-- 충전 요청 (2026-09-30): members ask on the site; approving adds the money once (admin_charge_decide) -->
@@ -994,18 +1053,6 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </div>
 
     <div class="panel">
-      <h2>무료 클라우드 GPU (Modal)</h2>
-      <p class="small" id="modalUsageLine" style="margin:0 0 10px">이번 달 사용량 불러오는 중…</p>
-      <form id="modalForm" class="inline-form" style="align-items:flex-end">
-        <label class="field" style="flex:1;min-width:260px">Modal 서버 주소<input id="modalUrl" type="url" placeholder="https://계정명--kgv-free-gpu-katagofreeservice-web.modal.run"></label>
-        <label class="field">월 한도 (시간, 1~100)<input id="modalLimitHours" type="number" min="1" max="100" step="1" required></label>
-        <button class="primary" type="submit">저장</button>
-        <button class="quiet" type="button" id="modalToggle">무료 클라우드 GPU 켜기</button>
-      </form>
-      <p class="muted small" id="modalState" style="margin:8px 0 0"></p>
-    </div>
-
-    <div class="panel">
       <h2>GPU 목록 범위·원가 상한</h2>
       <p class="muted small lead">카드 1장의 시간당 원가가 상한보다 비싼 GPU는 회원 목록에서 뺍니다. 2~4장 기계는 장수만큼 곱합니다. 칸을 비우면 그 종류는 상한이 없습니다.</p>
       <div class="inline-form" style="margin-bottom:12px; align-items:center">
@@ -1049,13 +1096,13 @@ const STATE = { creating: ["준비 중", "warn"], booting: ["준비 중", "warn"
 
 // tabs (remembered in the address: admin.html#engine)
 let adminReady = false;   // signed in as an admin (the start below): tabs opened before it load nothing yet
-const TABS = ["gpu", "charges", "members", "engine", "price", "notice", "bank", "review", "stats"];
+const TABS = ["gpu", "modal", "charges", "members", "engine", "price", "notice", "bank", "review", "stats"];
 // 제한 관리자 (profiles.admin_limited, user 2026-11-04): no 충전·회원·잔액·요금 설정 — the server refuses those too.
 // The sections stay in the page, hidden (load() still fills their fields), only their tabs and cards go.
 let money = true;
 function limitMoney() {
   money = false;
-  for (const t of ["charges", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
+  for (const t of ["modal", "charges", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
   document.querySelectorAll('.kpis [data-go="members"]').forEach((el) => { el.style.display = "none"; });
   document.querySelector(".kpis").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
   showTab(location.hash.slice(1));
@@ -1065,6 +1112,7 @@ function showTab(name) {
   for (const sec of document.querySelectorAll("section.tab")) sec.hidden = sec.dataset.tab !== name;
   for (const b of $("tabs").children) { const on = b.dataset.tab === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+  if (name === "modal" && adminReady) loadModalBilling();
   if (name === "notice") loadNoticeList();
   if (name === "bank" && adminReady) loadBankAdmin();
   if (name === "engine" && adminReady && !tuneLoaded) loadTune();   // once, on first view: it runs the member list's search
@@ -1145,6 +1193,8 @@ async function load() {
     if (!priceDirty) { $("pRate").value = Number(s.usd_krw); $("pMarkup").value = Number(s.markup); showExample(); }
     capSettings = s;
     modalUsage = d.modalUsage || null;
+    modalHistory = d.modalUsageHistory || [];
+    modalRuns = d.modalRuns || [];
     if (!capsDirty) { caps = { ...(s.gpu_caps || {}) }; drawCaps(); }
     drawCapState();
     $("settingsLine").textContent = `지금: 환율 ${Number(s.usd_krw).toLocaleString()}원 × 배율 ${s.markup}배` +
@@ -1153,9 +1203,11 @@ async function load() {
     // 운영 관리자 pay cost from Vast; a 제한 관리자 pays from their own balance like a member (2026-11-04)
     const op = (m) => m.is_admin && !m.admin_limited;
     const plain = d.members.filter((m) => !op(m)), live = d.sessions.filter((x) => ACTIVE.includes(x.status));
+    const modalLive = modalRuns.filter((x) => x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 90_000);
+    const liveAll = [...live, ...modalLive];
     $("memberCount").textContent = `${d.members.length}명`;
-    $("kLive").textContent = `${live.length}대`;
-    $("kLiveSub").textContent = live.length ? live.map((x) => `${whoName(x.user_id, x.former_member)} ${x.gpu_name || ""}`).join(", ") : "켜진 GPU 없음";
+    $("kLive").textContent = `${liveAll.length}대`;
+    $("kLiveSub").textContent = liveAll.length ? liveAll.map((x) => `${whoName(x.user_id, x.former_member)} ${x.gpu_name || ""}`).join(", ") : "켜진 GPU 없음";
     // Vast 잔액 (user 2026-11-20): the admin's GPUs run on it while it lasts; the members' prepaid money is part of it
     $("kFunds").textContent = funds?.totalKrw != null ? won(funds.totalKrw) : "확인 불가";
     $("kFundsSub").textContent = funds?.totalKrw != null ? `$${Number(funds.usd).toFixed(2)}` : "관리자 GPU는 여기서 나갑니다";
@@ -1207,8 +1259,11 @@ async function load() {
         : [j.status === "cancel" ? "취소됨" : j.status === "stopped" ? "GPU가 꺼져 멈춤" : "대기", "var(--muted)"];
       return `<li><span>${esc(g.name)}</span> <b style="color:${st[1]};font-weight:600">${esc(st[0])}</b></li>`;
     }).join("");
-    lists.session = [...d.sessions.filter((x) => x.error !== "offer gone"), ...(d.devices || []).map((r) => ({ ...r, dev: true }))]   // not a failure (2026-11-05)
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    lists.session = [
+      ...d.sessions.filter((x) => x.error !== "offer gone"),
+      ...(d.devices || []).map((r) => ({ ...r, dev: true })),
+      ...modalRuns.map((r) => ({ ...r, modal: true })),
+    ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
     render.session = (list) => { $("sessionRows").innerHTML = list.map((x) => {
       if (x.dev) {   // open = the member's analysis screen said so within 2.5 minutes (it does each minute) and did not close
         const open = x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 150_000, mineRun = admins.has(x.user_id);
@@ -1221,6 +1276,23 @@ async function load() {
           `<td class="note">${esc([x.platform, x.error].filter(Boolean).join(" · "))}</td>` +
           `<td style="white-space:nowrap">${open && x.watch_token && !mineRun
             ? `<a class="btn"${standalone ? "" : ' target="_blank" rel="noopener"'} href="analysis.html?v=${Date.now()}#view=1&lw=${encodeURIComponent(x.watch_token)}">화면 보기</a>` : ""}</td></tr>`;
+      }
+      if (x.modal) {
+        const open = x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 90_000, mineRun = admins.has(x.user_id);
+        const endAt = open ? Date.now() : (x.ended_at || x.last_seen);
+        const usedModal = x.status === "ready" ? span(x.created_at, endAt) : "";
+        const estKrw = x.status === "ready" ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * 0.54 * rate) : null;
+        return `<tr><td title="${esc(who(x.user_id))}">${esc(whoName(x.user_id))}</td>` +
+          `<td><span class="pill ${x.status === "failed" ? "bad" : open ? "good" : ""}">${x.status === "failed" ? "실패" : open ? "사용 중" : "종료"}</span></td>` +
+          `<td>${esc(x.gpu_name || "무료 GPU (T4)")} · Modal<span class="sub">${esc(x.model)}</span></td>` +
+          `<td class="num"><span class="pill good">무료</span><span class="sub">$0.540</span></td>` +
+          `<td title="${x.ended_at ? "종료 " + when(x.ended_at) : ""}">${when(x.created_at)}<span class="sub">${usedModal}${open ? " (사용 중)" : ""}</span></td>` +
+          `<td class="num">0원</td><td class="num" title="Modal T4 크레딧 추정 ($0.54/시간 기준)">${estKrw == null ? "" : won(estKrw)}</td>` +
+          `<td class="num"><span class="muted small">무료 크레딧</span></td>` +
+          `<td class="note">${esc([x.platform, x.stop_reason, x.error].filter(Boolean).join(" · "))}</td>` +
+          `<td style="white-space:nowrap">${open && x.watch_token && !mineRun
+            ? `<a class="btn"${standalone ? "" : ' target="_blank" rel="noopener"'} href="analysis.html?v=${Date.now()}#view=1&lw=${encodeURIComponent(x.watch_token)}">화면 보기</a> ` : ""}` +
+          `${open ? `<button class="danger" data-stop-modal="${x.id}">강제 종료</button>` : ""}</td></tr>`;
       }
       const live = ACTIVE.includes(x.status);
       const c = cost(x), mine = x.user_id && admins.has(x.user_id), dt = x.vast_cost_detail || {};
@@ -1273,6 +1345,7 @@ async function load() {
     speedRows = speed;
     showSpeed();
     showPing(ping);
+    drawModalTab(admins, rate, span);
     drawNoticeList();   // names of the members the notices went to
   } catch (e) {
     $("err").textContent = e.message;
@@ -1541,7 +1614,7 @@ $("priceForm").onsubmit = async (ev) => {
 };
 
 // price caps per GPU kind (app_settings.gpu_caps, the server's worthRenting): cost of one card, won per hour
-let caps = {}, capsDirty = false, capSettings = null, modalUsage = null;
+let caps = {}, capsDirty = false, capSettings = null, modalUsage = null, modalHistory = [], modalRuns = [], modalBilling = null, modalBillingAt = 0;
 function drawCaps() {
   const markup = Number(capSettings?.markup) || 1;
   const rows = Object.entries(caps).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -1592,6 +1665,16 @@ async function saveFreeGpu(n) {
 }
 $("freeGpuForm").onsubmit = (ev) => { ev.preventDefault(); saveFreeGpu(Math.trunc(Number($("freeCostKrw").value))); };
 $("freeGpuOff").onclick = () => saveFreeGpu(0);
+function fmtHm(sec) {
+  const m = Math.max(0, Math.floor(sec / 60)), h = Math.floor(m / 60), r = m % 60;
+  return h > 0 ? `${h}시간 ${r}분` : `${r}분`;
+}
+function setBar(id, pct) {
+  const p = Math.max(0, Math.min(100, pct)), el = $(id);
+  if (!el) return;
+  el.style.width = `${p.toFixed(1)}%`;
+  el.className = p >= 90 ? "bad" : p >= 70 ? "warn" : "";
+}
 function drawModalState() {
   const on = !!capSettings?.modal_enabled;
   const url = String(capSettings?.modal_url || "");
@@ -1600,10 +1683,9 @@ function drawModalState() {
   if (document.activeElement !== $("modalUrl")) $("modalUrl").value = url;
   if (document.activeElement !== $("modalLimitHours")) $("modalLimitHours").value = limitHours;
   const usedSec = Math.max(0, Math.trunc(Number(modalUsage?.active_seconds) || 0));
-  const usedMin = Math.floor(usedSec / 60), uh = Math.floor(usedMin / 60), um = usedMin % 60;
   const sessions = Math.max(0, Math.trunc(Number(modalUsage?.sessions) || 0));
   const mTxt = modalUsage?.month ? ` (${modalUsage.month})` : "";
-  $("modalUsageLine").textContent = `이번 달${mTxt} 사용: ${uh}시간 ${um}분 / ${limitHours}시간 (접속 ${sessions}회)`;
+  $("modalUsageLine").textContent = `이번 달${mTxt} 사용: ${fmtHm(usedSec)} / ${limitHours}시간 (접속 ${sessions}회)`;
   $("modalToggle").textContent = on ? "무료 클라우드 GPU 끄기" : "무료 클라우드 GPU 켜기";
   $("modalToggle").className = on ? "quiet" : "primary";
   $("modalState").textContent = on
@@ -1611,7 +1693,99 @@ function drawModalState() {
     : url
       ? "현재 꺼짐 — Modal 서버 주소가 저장되어 있습니다. 준비되면 '무료 클라우드 GPU 켜기'를 누르세요."
       : "현재 꺼짐 — Modal 가입·배포 뒤 생성된 서버 주소를 넣고 저장한 다음 켜 주세요.";
+  const limitSec = limitMin * 60, remMin = Math.max(0, Math.ceil((limitSec - usedSec) / 60));
+  const sitePct = limitSec > 0 ? (usedSec / limitSec) * 100 : 0;
+  $("mbSiteRem").textContent = remMin >= 60 ? `${Math.floor(remMin / 60)}시간 ${remMin % 60}분 남음` : `${remMin}분 남음`;
+  $("mbSiteSub").textContent = `사용 ${fmtHm(usedSec)} / 한도 ${limitHours}시간`;
+  $("mbSitePct").textContent = `${sitePct.toFixed(1)}% 사용`;
+  setBar("mbSiteBar", sitePct);
 }
+function drawModalBilling() {
+  const b = modalBilling?.billing, err = modalBilling?.billingError;
+  const sessions = Math.max(0, Math.trunc(Number(modalUsage?.sessions) || 0));
+  const onTxt = capSettings?.modal_enabled ? "켜짐" : "꺼짐";
+  if (b) {
+    const tot = Number(b.creditsTotalUsd) || 30, used = Number(b.creditsUsedUsd) || 0, rem = Number(b.creditsRemainingUsd) || 0;
+    const rate = Number(b.t4RatePerHour) || 0.54, estMin = Math.max(0, Math.round((Number(b.estRemainingHours) || 0) * 60));
+    const hm = `${Math.floor(estMin / 60)}시간 ${estMin % 60}분`;
+    const pct = tot > 0 ? Math.max(0, Math.min(100, (used / tot) * 100)) : 0;
+    $("mbCredRem").textContent = `$${rem.toFixed(2)}`;
+    $("mbCredSub").textContent = `월 $${tot.toFixed(2)} 중 $${used.toFixed(2)} 사용 (${(100 - pct).toFixed(1)}% 남음)`;
+    $("mbHoursRem").textContent = `약 ${hm}`;
+    $("mbHoursSub").textContent = `T4 시간당 $${rate.toFixed(2)} 기준`;
+    $("mbBilled").textContent = `$${Number(b.billedCostUsd || 0).toFixed(2)}`;
+    $("mbBilledSub").textContent = `접속 ${sessions}회 · 현재 ${onTxt}`;
+    $("mbCredPct").textContent = `$${used.toFixed(2)} / $${tot.toFixed(2)} (${pct.toFixed(1)}%)`;
+    setBar("mbCredBar", pct);
+    const brk = Object.entries(b.breakdown || {}).filter(([, v]) => Number(v) > 0)
+      .map(([k, v]) => `${k === "Deployed Apps" ? "앱 실행" : k === "Ephemeral Apps" ? "임시 작업" : k === "Network Egress" ? "네트워크" : k} $${Number(v).toFixed(3)}`).join(" · ");
+    const t = modalBillingAt ? new Date(modalBillingAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : "";
+    $("modalBillNote").textContent = `Modal 실측 청구 합계 $${Number(b.meteredCostUsd || 0).toFixed(2)}` + (brk ? ` (${brk})` : "") + (t ? ` · ${t} 확인` : "");
+  } else if (modalBilling) {
+    $("mbCredRem").textContent = "확인 실패";
+    $("mbCredSub").textContent = err || "Modal 조회 응답 없음";
+    $("mbHoursRem").textContent = "–";
+    $("mbBilled").textContent = "–";
+    $("mbBilledSub").textContent = `접속 ${sessions}회 · 현재 ${onTxt}`;
+    $("modalBillNote").textContent = err || "Modal 계정 잔여량을 불러오지 못했습니다.";
+  }
+}
+function drawModalTab(admins, rate, span) {
+  if (!admins) return;
+  $("modalHistRows").innerHTML = (modalHistory || []).map((h) => {
+    const sec = Math.max(0, Math.trunc(Number(h.active_seconds) || 0));
+    const est = (sec / 3600) * 0.54;
+    return `<tr><td>${esc(h.month)}</td><td class="num">${fmtHm(sec)}</td><td class="num">${Number(h.sessions || 0).toLocaleString()}회</td>` +
+      `<td class="num">$${est.toFixed(2)}</td><td>${h.updated_at ? when(h.updated_at) : "–"}</td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="muted">아직 월별 기록이 없습니다.</td></tr>`;
+  $("modalRunRows").innerHTML = (modalRuns || []).slice(0, 50).map((x) => {
+    const open = x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 90_000, mineRun = admins.has(x.user_id);
+    const endAt = open ? Date.now() : (x.ended_at || x.last_seen);
+    const usedModal = x.status === "ready" ? span(x.created_at, endAt) : "";
+    const estKrw = x.status === "ready" ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * 0.54 * rate) : null;
+    return `<tr><td title="${esc(who(x.user_id))}">${esc(whoName(x.user_id))}</td>` +
+      `<td><span class="pill ${x.status === "failed" ? "bad" : open ? "good" : ""}">${x.status === "failed" ? "실패" : open ? "사용 중" : "종료"}</span></td>` +
+      `<td>${esc(x.model)}</td>` +
+      `<td title="${x.ended_at ? "종료 " + when(x.ended_at) : ""}">${when(x.created_at)}<span class="sub">${usedModal}${open ? " (사용 중)" : ""}</span></td>` +
+      `<td class="num">${estKrw == null ? "" : won(estKrw)}</td>` +
+      `<td class="note">${esc([x.platform, x.stop_reason, x.error].filter(Boolean).join(" · "))}</td>` +
+      `<td style="white-space:nowrap">${open && x.watch_token && !mineRun
+        ? `<a class="btn"${standalone ? "" : ' target="_blank" rel="noopener"'} href="analysis.html?v=${Date.now()}#view=1&lw=${encodeURIComponent(x.watch_token)}">화면 보기</a> ` : ""}` +
+      `${open ? `<button class="danger" data-stop-modal="${x.id}">강제 종료</button>` : ""}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">아직 Modal GPU 사용 기록이 없습니다.</td></tr>`;
+  drawModalBilling();
+}
+async function loadModalBilling(force = false) {
+  if (!money) return;
+  if (!force && modalBilling && Date.now() - modalBillingAt < 30_000) return;
+  $("modalBillRefresh").disabled = true;
+  if (!modalBilling) $("modalBillNote").textContent = "Modal 계정 크레딧 잔여량을 조회하는 중…";
+  try {
+    modalBilling = await api("/admin/modal-billing");
+    modalBillingAt = Date.now();
+    if (modalBilling.usage) modalUsage = modalBilling.usage;
+    if (modalBilling.history) modalHistory = modalBilling.history;
+    if (modalBilling.settings) capSettings = modalBilling.settings;
+    drawModalState(); drawModalBilling();
+  } catch (e) {
+    modalBilling = { billing: null, billingError: e.message };
+    drawModalBilling();
+  } finally {
+    $("modalBillRefresh").disabled = false;
+  }
+}
+$("modalBillRefresh").onclick = () => loadModalBilling(true);
+async function stopModalRun(id, btn) {
+  if (!confirm("이 무료 GPU 세션을 강제로 종료할까요?")) return;
+  if (btn) btn.disabled = true;
+  try { await api("/admin/modal-stop", { run_id: id }); toast("무료 GPU 세션을 종료했습니다."); }
+  catch (e) { toast(e.message, true); }
+  load();
+}
+$("modalRunRows").onclick = (ev) => {
+  const id = ev.target.dataset?.stopModal;
+  if (id) stopModalRun(id, ev.target);
+};
 $("modalForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
@@ -2215,6 +2389,8 @@ $("sessionRows").onclick = async (ev) => {
     openJobs.has(k) ? openJobs.delete(k) : openJobs.add(k);
     return showPage("session");
   }
+  const mid = ev.target.dataset?.stopModal;
+  if (mid) return stopModalRun(mid, ev.target);
   const id = ev.target.dataset?.stop; if (!id) return;
   if (!confirm("이 GPU를 강제로 종료(삭제)할까요?")) return;
   ev.target.disabled = true;

@@ -1941,7 +1941,7 @@ const modalModel = hashParams.get("m") === "balanced" ? "balanced" : "fast";
 const MODAL_KEY = "kgv.modalSession", MODAL_IDLE = 10 * 60000;
 function modalSession() { try { return JSON.parse(localStorage.getItem(MODAL_KEY) || "null"); } catch { return null; } }
 function saveModalSession(s) { try { if (s) localStorage.setItem(MODAL_KEY, JSON.stringify(s)); else localStorage.removeItem(MODAL_KEY); } catch { /* no storage */ } }
-let modalUsedAt = 0, modalYielded = false, modalConnecting = false, modalReady = false;
+let modalUsedAt = 0, modalYielded = false, modalConnecting = false, modalReady = false, endModalRun = null;
 function modalUsed() {
   const now = Date.now(); if (now - modalUsedAt < 15000) return;
   const s = modalSession(); if (!s) return;
@@ -1953,6 +1953,9 @@ function yieldModal(reason) {
   if (analyzing) setAnalyzing(false);
   lost(); clearTimeout(retryTimer);
   saveModalSession(null);
+  const stopReason = reason === "gpu" ? "유료 GPU 사용" : reason === "limit" ? "월 한도 도달"
+    : reason === "idle" ? "10분 미사용 자동 종료" : reason === "admin" ? "관리자 종료" : "회원 종료";
+  if (endModalRun) endModalRun(reason !== "admin", stopReason, reason === "admin");
   if (reason === "gpu") {
     $("conn").textContent = "무료 GPU · 유료 GPU 사용 중";
     $("err").textContent = "유료 GPU를 사용 중이라 무료 GPU 연결을 종료했습니다. GPU 대여의 '분석 화면 열기'로 분석하세요.";
@@ -1961,6 +1964,11 @@ function yieldModal(reason) {
   if (reason === "limit") {
     $("conn").textContent = "무료 GPU · 이번 달 한도 도달";
     $("err").textContent = "이번 달 무료 GPU 한도에 도달해 연결이 종료되었습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요.";
+    return;
+  }
+  if (reason === "admin") {
+    $("conn").textContent = "무료 GPU · 관리자가 종료함";
+    $("err").textContent = "관리자가 무료 GPU 연결을 종료했습니다. 저장된 분석은 그대로 볼 수 있습니다.";
     return;
   }
   if (reason === "idle") {
@@ -2033,6 +2041,7 @@ async function startModal() {
     $("dot").classList.remove("on");
     $("conn").textContent = "무료 GPU · 연결 불가";
     $("err").textContent = msg;
+    logModalFailed(msg);
   }
 }
 const CAN_BIN_DEFLATE = typeof DecompressionStream === "function";
@@ -2123,6 +2132,7 @@ function connect() {
       if (msg.gpu) gpuName = msg.gpu;
       if (msg.model) modelName = msg.model;
       updateEngineName();
+      startModalRun();
       $("dot").classList.add("on"); $("conn").textContent = "무료 GPU 연결됨";
       if ($("err").textContent.startsWith("무료 GPU")) $("err").textContent = "";
       send({id: "ver", action: "query_version"});
@@ -9634,7 +9644,7 @@ async function mirrorScreen(key = token) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
   const channel = site.sb.channel("kgv-watch-" + [...digest.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join(""));
   if (viewOnly) watchMember(channel);
-  else { if (localMode) mirrorChannel = channel; offerMirror(channel); }
+  else { if (localMode || modalMode) mirrorChannel = channel; offerMirror(channel); }
 }
 // 내 기기 has no bridge: the copy goes through the Realtime channel itself (mirrorChannel), cut into parts under
 // Realtime's message limit (256 KB on the free plan); the admin's page puts them together (watchMember).
@@ -9646,6 +9656,15 @@ function mirrorSend(state) {
   const text = JSON.stringify(state), c = Math.random().toString(36).slice(2, 10), n = Math.max(1, Math.ceil(text.length / MIRROR_PART));
   for (let i = 0; i < n; i++) mirrorChannel.send({type: "broadcast", event: "state", payload: {c, i, n, p: text.slice(i * MIRROR_PART, (i + 1) * MIRROR_PART)}});
   return true;
+}
+
+function devicePlatform() {
+  const ua = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const os = /Windows/.test(ua) ? "Windows" : iOS ? "iPhone·iPad" : /Android/.test(ua) ? "Android" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "기타";
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const app = window.kgcAppSync ? "PC 앱" : standalone ? "설치 앱" : /SamsungBrowser/.test(ua) ? "삼성 인터넷" : /Edg\//.test(ua) ? "Edge" : /Whale/.test(ua) ? "웨일"
+    : /CriOS|Chrome/.test(ua) ? "Chrome" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "";
+  return [os, app].filter(Boolean).join(" · ");
 }
 
 // 내 기기로 분석 기록 (2026-10-15, user: "the same as a paid GPU"): a device_runs row once the engine is ready, kept
@@ -9664,11 +9683,6 @@ async function startLocalRun(device) {
     return !error && count > 0;
   };
   if (await gpuOn().catch(() => false)) { yieldLocal("gpu"); return; }
-  const ua = navigator.userAgent, iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const os = /Windows/.test(ua) ? "Windows" : iOS ? "iPhone·iPad" : /Android/.test(ua) ? "Android" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "기타";
-  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const app = window.kgcAppSync ? "PC 앱" : standalone ? "설치 앱" : /SamsungBrowser/.test(ua) ? "삼성 인터넷" : /Edg\//.test(ua) ? "Edge" : /Whale/.test(ua) ? "웨일"
-    : /CriOS|Chrome/.test(ua) ? "Chrome" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "";
   // the session's run, written by an earlier screen of it (one row from 시작 to 종료, like a rented GPU's)
   const s = localSession(), go = s && s.run && s.watch && /^[0-9a-f-]{36}$/.test(s.run);
   const id = go ? s.run : crypto.randomUUID(), watch = go ? s.watch : [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -9676,7 +9690,7 @@ async function startLocalRun(device) {
   if (go) touch({last_seen: new Date().toISOString()});
   else {
     const {error} = await site.sb.from("device_runs").insert({id, status: "ready", model: hashParams.get("m") === "balanced" ? "KataGo(균형)" : "KataGo(빠름)",
-      device: String(device || "").slice(0, 20) || null, platform: [os, app].filter(Boolean).join(" · "), watch_token: watch});
+      device: String(device || "").slice(0, 20) || null, platform: devicePlatform(), watch_token: watch});
     if (error) return;
     const now = localSession(); if (now) { now.run = id; now.watch = watch; saveLocalSession(now); }
   }
@@ -9693,6 +9707,65 @@ async function startLocalRun(device) {
   };
   addEventListener("pagehide", () => { if (endLocalRun) endLocalRun(false); });
   if (localYielded) endLocalRun(!localSession());   // another screen took over while this run was being written
+  mirrorScreen(watch);
+}
+
+async function logModalFailed(msg) {
+  try {
+    if (!site) ({sb: site} = await import("./app.js"));
+    const {data: {session}} = await site.sb.auth.getSession();
+    if (!session) return;
+    const now = new Date().toISOString();
+    await site.sb.from("modal_runs").insert({
+      status: "failed",
+      model: modalModel === "balanced" ? "KataGo(균형)" : "KataGo(빠름)",
+      gpu_name: "무료 GPU (T4)",
+      platform: devicePlatform(),
+      error: String(msg || "").slice(0, 300),
+      ended_at: now,
+    });
+  } catch { /* ignore */ }
+}
+
+async function startModalRun() {
+  if (startModalRun.done || viewOnly || batchMode || GPU_HOST.test(location.hostname) || !window.crypto || !crypto.randomUUID) return;
+  startModalRun.done = true;
+  let sb = site; if (!sb) try { ({sb} = await import("./app.js")); site = sb; } catch { return; }
+  let session = null; try { ({data: {session}} = await sb.auth.getSession()); } catch { /* offline */ }
+  if (!session) return;
+  const gpuOn = async () => {
+    const {count, error} = await sb.from("gpu_sessions").select("id", {count: "exact", head: true})
+      .in("status", ["creating", "booting", "setup", "ready", "stopping"]);
+    return !error && count > 0;
+  };
+  if (await gpuOn().catch(() => false)) { yieldModal("gpu"); return; }
+  const s = modalSession(), go = s && s.run && s.watch && /^[0-9a-f-]{36}$/.test(s.run);
+  const id = go ? s.run : crypto.randomUUID(), watch = go ? s.watch : [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const touch = fields => sb.from("modal_runs").update(fields).eq("id", id).then(() => {}, () => {});
+  if (go) touch({last_seen: new Date().toISOString()});
+  else {
+    const {error} = await sb.from("modal_runs").insert({
+      id, status: "ready", model: modalModel === "balanced" ? "KataGo(균형)" : "KataGo(빠름)",
+      gpu_name: gpuName || "무료 GPU (T4)", platform: devicePlatform(), watch_token: watch,
+    });
+    if (error) return;
+    const now = modalSession(); if (now) { now.run = id; now.watch = watch; saveModalSession(now); }
+  }
+  const beat = setInterval(async () => {
+    try {
+      const {data: row} = await sb.from("modal_runs").select("ended_at, stop_reason").eq("id", id).maybeSingle();
+      if (row && row.ended_at) { yieldModal(row.stop_reason === "관리자 종료" ? "admin" : "end"); return; }
+    } catch { /* ignore */ }
+    touch({last_seen: new Date().toISOString()});
+    gpuOn().then(on => { if (on) yieldModal("gpu"); }, () => {});
+  }, 30000);
+  endModalRun = (final, stopReason = "회원 종료", skipDb = false) => {
+    endModalRun = null; clearInterval(beat);
+    const cur = modalSession();
+    if (!skipDb && (final || !cur || cur.run !== id)) touch({status: "stopped", ended_at: new Date().toISOString(), stop_reason: stopReason});
+  };
+  addEventListener("pagehide", () => { if (endModalRun) endModalRun(false); });
+  if (modalYielded) endModalRun(!modalSession(), "회원 종료", true);
   mirrorScreen(watch);
 }
 
