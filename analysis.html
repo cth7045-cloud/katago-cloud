@@ -1935,6 +1935,106 @@ function yieldLocal(reason) {   // another 내 기기 screen opened in this brow
   $("conn").textContent = "내 기기 · 다른 창에서 분석 중";
   $("err").textContent = "다른 창에서 내 기기 분석을 열어 이 창의 엔진을 껐습니다. 이 창에서 계속하려면 새로고침하세요.";
 }
+// 무료 클라우드 GPU (#modal=1): Modal NVIDIA T4 WebSocket server, same unlimited search + 10 min idle as rented GPU.
+const modalMode = hashParams.get("modal") === "1" && !GPU_HOST.test(location.hostname) && !localMode && !watchLocal;
+const modalModel = hashParams.get("m") === "balanced" ? "balanced" : "fast";
+const MODAL_KEY = "kgv.modalSession", MODAL_IDLE = 10 * 60000;
+function modalSession() { try { return JSON.parse(localStorage.getItem(MODAL_KEY) || "null"); } catch { return null; } }
+function saveModalSession(s) { try { if (s) localStorage.setItem(MODAL_KEY, JSON.stringify(s)); else localStorage.removeItem(MODAL_KEY); } catch { /* no storage */ } }
+let modalUsedAt = 0, modalYielded = false, modalConnecting = false, modalReady = false;
+function modalUsed() {
+  const now = Date.now(); if (now - modalUsedAt < 15000) return;
+  const s = modalSession(); if (!s) return;
+  modalUsedAt = now; s.at = now; saveModalSession(s);
+}
+function yieldModal(reason) {
+  if (modalYielded) return;
+  modalYielded = true; modalReady = false; modalConnecting = false; $("gpuMeter").hidden = true;
+  if (analyzing) setAnalyzing(false);
+  lost(); clearTimeout(retryTimer);
+  saveModalSession(null);
+  if (reason === "gpu") {
+    $("conn").textContent = "무료 GPU · 유료 GPU 사용 중";
+    $("err").textContent = "유료 GPU를 사용 중이라 무료 GPU 연결을 종료했습니다. GPU 대여의 '분석 화면 열기'로 분석하세요.";
+    return;
+  }
+  if (reason === "limit") {
+    $("conn").textContent = "무료 GPU · 이번 달 한도 도달";
+    $("err").textContent = "이번 달 무료 GPU 한도에 도달해 연결이 종료되었습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요.";
+    return;
+  }
+  if (reason === "idle") {
+    $("conn").textContent = "무료 GPU · 꺼짐";
+    $("err").textContent = "10분 동안 분석하지 않아 무료 GPU가 자동으로 꺼졌습니다. 저장된 분석은 그대로 볼 수 있고, 다시 분석하려면 새로고침하세요.";
+    return;
+  }
+  $("conn").textContent = "무료 GPU · 꺼짐";
+  $("err").textContent = "무료 클라우드 GPU 사용을 종료했습니다. 저장된 분석은 그대로 볼 수 있고, 다시 분석하려면 새로고침하세요.";
+}
+async function startModal() {
+  if (modalYielded || modalConnecting) return;
+  modalConnecting = true;
+  const was = modalSession();
+  if (!was || was.m !== modalModel || Date.now() - was.at >= MODAL_IDLE) saveModalSession({ m: modalModel, at: Date.now() });
+  else { was.at = Date.now(); saveModalSession(was); }
+  if (!startModal.opened) {
+    startModal.opened = true;
+    if (pendingKifu) openMineKifu(pendingKifu);
+    else if (freshStudy) newStudyBoard();
+    else if (freshTree) newTreeBoard();
+  }
+  if (window.BroadcastChannel && !startModal.bc) {
+    startModal.bc = new BroadcastChannel("kgc-modal-engine");
+    startModal.bc.onmessage = ev => {
+      if (ev.data && (ev.data.gpu || ev.data.end)) yieldModal(ev.data.gpu ? "gpu" : ev.data.idle ? "idle" : "end");
+    };
+  }
+  if (!startModal.idle) startModal.idle = setInterval(() => {
+    if (modalYielded) return;
+    const s = modalSession();
+    if (!s) yieldModal("end");
+    else if (Date.now() - s.at >= MODAL_IDLE) {
+      saveModalSession(null); yieldModal("idle");
+      if (startModal.bc) startModal.bc.postMessage({ end: 1, idle: true });
+    }
+  }, 30000);
+  $("gpuUse").textContent = "무료 GPU · T4"; $("gpuUse").classList.add("sheet-only"); $("gpuStop").hidden = true; $("localStop").hidden = $("gpuMeter").hidden = false;
+  $("localStop").onclick = () => {
+    if (!confirm("무료 클라우드 GPU 사용을 종료할까요?")) return;
+    saveModalSession(null);
+    if (startModal.bc) startModal.bc.postMessage({ end: 1 });
+    yieldModal("end");
+  };
+  $("dot").classList.remove("on");
+  $("conn").textContent = "무료 GPU 연결 중…";
+  try {
+    const { sb, api } = await import("./app.js");
+    site = sb;
+    const r = await api("/modal/start", { model: modalModel });
+    modalConnecting = false;
+    if (modalYielded) return;
+    token = r.token; remoteGpu = r.wsUrl;
+    gpuName = r.gpuName || "무료 GPU (T4)";
+    if (r.modelName) modelName = r.modelName;
+    updateEngineName();
+    connect();
+  } catch (err) {
+    modalConnecting = false;
+    if (modalYielded) return;
+    const msg = err && err.message ? err.message : "무료 GPU를 시작하지 못했습니다.";
+    if (/로그인|인증|401/.test(msg)) { location.replace("./"); return; }
+    if (/인터넷|서버에 연결|응답이 너무 늦/.test(msg)) {
+      $("conn").textContent = "무료 GPU · 다시 연결 중";
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(connect, retryWait); retryWait = Math.min(retryWait * 2, 20000);
+      return;
+    }
+    saveModalSession(null); modalYielded = true; $("gpuMeter").hidden = true;
+    $("dot").classList.remove("on");
+    $("conn").textContent = "무료 GPU · 연결 불가";
+    $("err").textContent = msg;
+  }
+}
 const CAN_BIN_DEFLATE = typeof DecompressionStream === "function";
 const clientCid = (() => {
   try {
@@ -1997,20 +2097,43 @@ function setNetSlow(on) {
 function connect() {
   if (watchLocal) { $("conn").textContent = "회원의 내 기기 화면"; return; }
   if (localMode) { if (!ws && !localYielded) connectLocal(); return; }
+  if (modalMode) {
+    if (modalYielded || modalConnecting) return;
+    if (!token || !remoteGpu) { startModal(); return; }
+  }
   if (!token) { openWithoutGpu(); return; }
   clearTimeout(retryTimer);
-  const base = remoteGpu ? remoteGpu.replace(/^https/, "wss") : (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+  const base = (remoteGpu ? remoteGpu.replace(/^https/, "wss") : (location.protocol === "https:" ? "wss://" : "ws://") + location.host).replace(/\/+$/, "");
   const qp = ["t=" + encodeURIComponent(token)];
-  if (viewOnly) qp.push("view=1");
-  else if (batchMode) qp.push("batch=1", "bundle=1", "cid=" + encodeURIComponent(clientCid));
-  else qp.push("bundle=1", "cid=" + encodeURIComponent(clientCid));
-  if (CAN_BIN_DEFLATE) qp.push("bin=1");
-  qp.push("own8=1");
+  if (modalMode) qp.push("m=" + encodeURIComponent(modalModel));
+  else {
+    if (viewOnly) qp.push("view=1");
+    else if (batchMode) qp.push("batch=1", "bundle=1", "cid=" + encodeURIComponent(clientCid));
+    else qp.push("bundle=1", "cid=" + encodeURIComponent(clientCid));
+    if (CAN_BIN_DEFLATE) qp.push("bin=1");
+    qp.push("own8=1");
+  }
   const sock = new WebSocket(base + "/ws?" + qp.join("&"));
-  if (CAN_BIN_DEFLATE) sock.binaryType = "arraybuffer";
+  if (!modalMode && CAN_BIN_DEFLATE) sock.binaryType = "arraybuffer";
   ws = sock; heardAt = performance.now();
   let flow = false;
   const handleObj = msg => {
+    if ("modalReady" in msg) {
+      flow = !!msg.flow; modalReady = true; retryWait = 1000;
+      if (msg.gpu) gpuName = msg.gpu;
+      if (msg.model) modelName = msg.model;
+      updateEngineName();
+      $("dot").classList.add("on"); $("conn").textContent = "무료 GPU 연결됨";
+      if ($("err").textContent.startsWith("무료 GPU")) $("err").textContent = "";
+      send({id: "ver", action: "query_version"});
+      ping();
+      if (analyzing) requestLive(true);
+      return;
+    }
+    if ("modalClosed" in msg) {
+      yieldModal(msg.modalClosed === "limit" ? "limit" : "idle");
+      return;
+    }
     if ("hello" in msg) {
       flow = !!msg.flow; bridgeResumable = !!msg.resume; bridgeBflow = !!msg.bflow;
       bridgeBoardMem = !!msg.boardMem; bridgeBoardFinish = !!msg.boardFinish;
@@ -2028,9 +2151,15 @@ function connect() {
     if (msg.own8 && !msg.ownership) msg.ownership = unpackOwn8(msg.own8);
     try { onMessage(msg); } finally { if (flow && msg.seq && sock.readyState === 1) sock.send(`{"ack":${Number(msg.seq)}}`); }
   };
-  const binDec = CAN_BIN_DEFLATE ? openBinDecoder(handleObj) : null;
+  const binDec = !modalMode && CAN_BIN_DEFLATE ? openBinDecoder(handleObj) : null;
   binDrop = binDec ? () => binDec.close() : null;
   sock.onopen = () => {
+    if (modalMode) {
+      modalReady = false;
+      $("dot").classList.remove("on");
+      $("conn").textContent = "무료 GPU 켜는 중… (처음엔 20~40초쯤)";
+      return;
+    }
     synced = false;   // until the bridge says which board this device joins
     bridgeBflow = false; bridgeBoardMem = false; bridgeBoardFinish = false; pendingReviewOnCache = false;
     retryWait = 1000;
@@ -2040,7 +2169,19 @@ function connect() {
     if (pendingKifu) setTimeout(() => { if (pendingKifu && !bridgeSync) openMineKifu(pendingKifu); }, 4000);   // an old bridge: no hello
     if (analyzing) requestLive(true);
   };
-  sock.onclose = () => { if (binDec) binDec.close(); if (ws === sock) lost(); };
+  sock.onclose = ev => {
+    if (binDec) binDec.close();
+    if (modalMode && !modalYielded) {
+      modalReady = false;
+      if (ev && (ev.code === 4000 || ev.code === 4003)) {
+        if (ws === sock) ws = null;
+        yieldModal(ev.code === 4003 ? "limit" : "idle");
+        return;
+      }
+      if (ev && ev.code === 4401) { token = ""; remoteGpu = ""; }
+    }
+    if (ws === sock) lost();
+  };
   // flow (2026-11-06, webbridge.py top): a bridge whose hello has "flow" sends at most that many partial reports
   // ("seq") until they are acked, so on a slow network the newest arrives instead of a queue of old ones. Acked
   // after handling: a phone that draws slowly gets fewer too. Straight on the socket: not use, and the admin view acks too.
@@ -2053,6 +2194,7 @@ function connect() {
 // The connection is gone, or silent: a phone waking up or switching Wi-Fi/LTE can leave a socket that looks open
 // but never delivers again, and the browser may take minutes to notice. Drop it and connect again.
 function lost() {
+  if (modalMode) modalReady = false;
   const old = ws; ws = null;
   if (binDrop) { try { binDrop(); } catch {} binDrop = null; }
   if (old) { old.onopen = old.onclose = old.onmessage = null; try { old.close(); } catch { /* already closed */ } }
@@ -2079,7 +2221,7 @@ function lost() {
   else if (!keepStrength && !keepAuto && !boardJobRunning()) finishCheck(false);   // the analysis it was waiting for died with the connection
   clearTimeout(retryTimer);
   if (gpuGone) gpuEnded();
-  else { retryTimer = setTimeout(connect, retryWait); retryWait = Math.min(retryWait * 2, 20000); }
+  else if (!localYielded && !modalYielded) { retryTimer = setTimeout(connect, retryWait); retryWait = Math.min(retryWait * 2, 20000); }
   if (recheckGpu) recheckGpu();   // the GPU's address may have changed (tunnel restarted)
 }
 function gpuEnded() {   // the website says the GPU has ended (watchGpu): stop trying to connect
@@ -2112,7 +2254,10 @@ if (viewOnly) {
 }
 function send(obj) {
   if (viewOnly && obj.action !== "ping") return false;
-  if (ws && ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; }
+  if (ws && ws.readyState === 1) {
+    if (modalMode && "id" in obj && !(obj.action === "query_version" && obj.id !== "keep")) modalUsed();
+    ws.send(JSON.stringify(obj)); return true;
+  }
   return false;
 }
 function ping() { if (send({action: "ping", t: performance.now()}) && !(pingAt > heardAt)) pingAt = performance.now(); }
@@ -2120,6 +2265,7 @@ const netQuietMs = () => (netSlow || analysisRunning()) ? 28000 : 12000;
 const netPingWaitMs = () => (netSlow || analysisRunning()) ? 10000 : 4000;
 setInterval(() => {   // pings every 5 s; 느린 회선·일괄 분석 중에는 끊김 판정을 28초/10초로 완화
   if (localMode) return;   // this device's own engine: nothing to lose (a slow CPU batch may hold its answer for seconds)
+  if (modalMode && (modalYielded || !modalReady)) return;
   const now = performance.now();
   if (ws && ws.readyState !== 1 && now - heardAt > netQuietMs()) return lost();
   // Only after a ping (2026-10-10): a tab hidden long runs this once a minute, so 12 s of silence there was every tick
@@ -2128,9 +2274,10 @@ setInterval(() => {   // pings every 5 s; 느린 회선·일괄 분석 중에는
   ping();
 }, 5000);
 function checkNow() {   // back on screen / back online: find out at once instead of waiting for the next ping
-  if (!token) return;
+  if (!token && !modalMode) return;
+  if (modalMode && (modalYielded || modalConnecting)) return;
   if (!ws) { if (!gpuGone) connect(); return; }   // also ends the wait between tries
-  if (ws.readyState !== 1) return;
+  if (ws.readyState !== 1 || (modalMode && !modalReady)) return;
   const asked = performance.now(); ping();
   setTimeout(() => { if (ws && ws.readyState === 1 && heardAt < asked) lost(); }, netPingWaitMs());
 }
@@ -2332,9 +2479,14 @@ function applyBoardJob(snap, fromHello = false) {
 function onMessage(msg) {
   if ("pong" in msg) {
     if (unsent && msg.pong >= unsent) unsent = 0;   // pinged after the last board change: the bridge has that change
+    if (msg.gpu) gpuName = msg.gpu;
     if (msg.model) modelName = msg.model;
     if (msg.device) $("conn").textContent = `내 기기 · ${msg.device === "webgpu" ? "그래픽" : "CPU"}`;
-    else {   // "GPU 연결됨 · " gives way on a small tablet held sideways; the green dot already says it (2026-10-16)
+    else if (modalMode) {
+      const ms = Math.round(performance.now() - msg.pong);
+      $("conn").innerHTML = `<span class="conn-word">무료 GPU · </span>${ms} ms`;
+      slowNet(ms, msg.pong);
+    } else {   // "GPU 연결됨 · " gives way on a small tablet held sideways; the green dot already says it (2026-10-16)
       if (Number(msg.clients) > 0) lastClients = Number(msg.clients);
       const ms = Math.round(performance.now() - msg.pong), n = Number(msg.clients) > 1 ? ` · 기기 ${Number(msg.clients)}대` : "";
       $("conn").innerHTML = `<span class="conn-word">GPU 연결됨 · </span>${ms} ms${n}`;
@@ -2540,7 +2692,7 @@ function queryFailed(id) {
 // read its evaluations from KataGo's neural-net cache, and visits/s jumped — 105,223 on an RTX 5090). Website only (the GPU's own page has no database access); an admin watching never reports.
 let speedAt = -Infinity;
 function reportSpeed(vps, ms, visits) {
-  if (!token || viewOnly || batchMode || GPU_HOST.test(location.hostname) || N !== 19) return;
+  if (!token || viewOnly || batchMode || modalMode || GPU_HOST.test(location.hostname) || N !== 19) return;
   if (ms < 5000 || visits < 500 || analysisRunning() || batchQ || performance.now() - speedAt < 10000) return;
   speedAt = performance.now();
   import("./app.js").then(({ sb }) => sb.rpc("report_speed", { p_token: token, p_vps: vps })).catch(() => {});
@@ -2551,7 +2703,7 @@ function reportSpeed(vps, ms, visits) {
 const PING_EVERY = 60000;
 let pingSum = {n: 0, total: 0, min: Infinity, slow: 0}, pingSince = performance.now();
 function reportPing(ms, sentAt) {
-  if (!token || viewOnly || batchMode || GPU_HOST.test(location.hostname) || document.hidden || sentAt < shownAt) return;
+  if (!token || viewOnly || batchMode || modalMode || GPU_HOST.test(location.hostname) || document.hidden || sentAt < shownAt) return;
   pingSum.n++; pingSum.total += ms; pingSum.min = Math.min(pingSum.min, ms); if (ms > SLOW_MS) pingSum.slow++;
   if (performance.now() - pingSince < PING_EVERY) return;
   const p = pingSum; pingSum = {n: 0, total: 0, min: Infinity, slow: 0}; pingSince = performance.now();
@@ -9401,7 +9553,7 @@ async function watchGpu() {
   // ready, on this page, with the board as it is now (moves played or a game opened while waiting stay — joinBootedGpu).
   // Not 문제 은행, 여러 기보 분석, 내 기기, nor an admin's 화면 보기 (user 2026-11-06: 기보 기록·연구, a shared game and
   // 수순 탐색 join too — their boards stay as they are and the AI comes only with 분석 시작).
-  const canJoin = !hashParams.has("bank") && !hashParams.has("rvedit") && !hashParams.has("rvview") && !batchMode && !localMode && !watchLocal && !viewOnly;
+  const canJoin = !hashParams.has("bank") && !hashParams.has("rvedit") && !hashParams.has("rvview") && !batchMode && !localMode && !modalMode && !watchLocal && !viewOnly;
   let booting = false, fastTimer = 0;
   async function tick() {
     const mine = !token;
@@ -9855,7 +10007,7 @@ function watchMember(channel) {
 
 document.fonts && document.fonts.ready.then(schedule);
 document.fonts && document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", schedule);   // the win-rate font arriving after the first drawing (its stylesheet loads without blocking)
-layout(); connect(); if (!localMode && !watchLocal) watchGpu(); if (!batchMode && !localMode) mirrorScreen(watchLocal || token);   // the hidden 여러 기보 분석 frame is not the member's screen
+layout(); connect(); if (!localMode && !watchLocal && !modalMode) watchGpu(); if (!batchMode && !localMode && !modalMode) mirrorScreen(watchLocal || token);   // the hidden 여러 기보 분석 frame is not the member's screen
 </script>
 </body>
 </html>

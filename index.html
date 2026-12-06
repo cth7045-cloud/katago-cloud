@@ -234,6 +234,30 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       </div>
       </div>
 
+      <!-- 무료 클라우드 GPU (Modal T4): shown when modal_enabled is true in admin settings -->
+      <div class="panel hidden" id="modalCard">
+        <div class="row">
+          <div class="grow">
+            <h2 style="margin:0">무료 클라우드 GPU <span class="badge-free">무료 · T4</span></h2>
+            <div class="small muted" id="modalMeta">NVIDIA T4 클라우드 GPU · 10분 미사용 자동 종료</div>
+            <div class="small error" id="modalErr" style="margin-top:4px"></div>
+          </div>
+          <select id="modalModel" aria-label="무료 클라우드 GPU 모델"><option value="fast">KataGo(빠름)</option><option value="balanced">KataGo(균형)</option></select>
+          <button class="primary" type="button" id="modalStart">시작</button>
+        </div>
+      </div>
+      <div class="panel is-ready hidden" id="modalLiveCard">
+        <div class="row">
+          <h2 class="session-title grow" id="modalTitle">무료 클라우드 GPU</h2>
+          <span class="pill good" id="modalPill">사용 가능</span>
+        </div>
+        <div class="small muted" id="modalLiveMeta" style="margin-top:6px">요금 없음 · 10분 동안 분석하지 않으면 꺼집니다.</div>
+        <div class="row" style="margin-top:14px">
+          <div class="grow small"></div>
+          <a class="btn primary" id="modalOpen" href="analysis.html#modal=1">분석 화면 열기</a>
+          <button class="danger" type="button" id="modalStop">종료</button>
+        </div>
+      </div>
       <!-- 내 기기로 분석: no rental, KataGo on this device (analysis.html#local=1, localengine.js) -->
       <div class="panel" id="deviceCard">
         <div class="row">
@@ -1225,7 +1249,7 @@ async function enter() {
   swap(() => { document.body.classList.add("authed"); $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); showPage(); });
   $("bootFail")?.remove();
   await refresh();
-  loadOffers(); loadMine(); loadNotesCard(); resumeBatch(); afterLogin().catch(() => {});
+  loadOffers(); loadMine(); loadNotesCard(); resumeBatch(); loadModalStatus(true).catch(() => {}); afterLogin().catch(() => {});
   if (curPage === "libraryView" && !libLoaded) libShow();   // opened at #library: showPage ran before the profile
   if (curPage === "usageView") showUsage(); else if (curPage === "meView") usRowVal();   // the same for #me/usage and #me
   if (curPage === "reviewView") rqLoad();   // opened at #reviews: showPage ran before the profile
@@ -1244,7 +1268,7 @@ async function enter() {
   }, 1333);
 }
 // a tab left in the background (phones pause its timers) is out of date when it comes back: refresh at once
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && profile) refresh(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && profile) { refresh(); loadModalStatus().catch(() => {}); } });
 
 // ------------------------------------------------------------------ data
 let vastBalance = null, vastAt = 0;   // admins: the operator's Vast balance is their balance (checked once a minute)
@@ -1339,11 +1363,9 @@ async function refreshNow(light) {
   showSession(session || (s && s[0] && recent(s[0]) ? s[0] : null));
   // 분석 화면 with a ready GPU opens on it, so the board left there comes back (the page also goes there by itself)
   if (session && localSession()) stopLocalForGpu();   // a GPU rented elsewhere: no 내 기기 beside it (user 2026-10-18)
-  showLocalSession();
-  const toAnalysis = session && session.status === "ready" && session.web_url && session.web_token
-    ? `analysis.html?v=${Date.now()}#u=${encodeURIComponent(session.web_url)}&t=${encodeURIComponent(session.web_token)}`
-    : !session && localSession() ? `analysis.html?v=${Date.now()}#${localHash()}`.replace(/&$/, "") : "analysis.html";   // …or on 내 기기 while it is on
-  document.querySelectorAll("[data-analysis-link]").forEach((a) => { a.href = toAnalysis; });
+  if (session && modalSession()) stopModalForGpu();
+  showLocalSession(); showModalSession();
+  updateAnalysisLinks();
   dashShow();
   watchReady(s && s[0]);
   batchShow();
@@ -2670,7 +2692,7 @@ function studyThumb(k) {
 const gpuHash = () => session && session.status === "ready" && session.web_url && session.web_token
   ? `u=${encodeURIComponent(session.web_url)}&t=${encodeURIComponent(session.web_token)}&` : "";
 // the ready GPU, else 내 기기 분석 while it is on (user 2026-10-22: games open on it like on a rented GPU)
-const engineHash = () => gpuHash() || (session ? "" : localHash());
+const engineHash = () => gpuHash() || (session ? "" : (modalHash() || localHash()));
 $("studyTopics").onclick = (ev) => { const b = ev.target.closest("[data-topic]"); if (!b || b.disabled) return; if (studyTopic !== b.dataset.topic) studyBranch = ""; studyTopic = b.dataset.topic; showStudies(); };
 $("studyBranches").onclick = async (ev) => {   // 갈래: show one, make one, rename or delete the one shown
   const b = ev.target.closest("button"); if (!b || !studyTopic) return;
@@ -3169,6 +3191,7 @@ $("startButton").onclick = async () => {
     if (autoBatch && !autoRoom && batchAutoOk()) { batchQueued = true; toast(`GPU가 준비되면 기보 ${autoBatch}판 분석을 자동으로 시작합니다.`); }
     else toast("GPU를 빌렸습니다. 준비되면 '분석 화면 열기'가 나타납니다.");
     stopLocalForGpu();
+    stopModalForGpu();
     await refresh();
   } catch (err) {
     $("startError").textContent = err.message;
@@ -3818,6 +3841,7 @@ function stopLocalForGpu() {
 }
 $("deviceStart").onclick = () => {
   if (gpuBlocksLocal()) return;
+  if (modalSession()) { endModalSession(false); showModalSession(); }
   endLocal(); endLocalSession();
   const m = $("deviceModel").value, w = localWorker = new Worker("localengine.js" + (m === "balanced" ? "?m=balanced" : ""));
   $("deviceCard").classList.add("hidden"); $("localCard").classList.remove("hidden");
@@ -3857,6 +3881,91 @@ $("localStop").onclick = () => {
   $("localCard").classList.add("hidden"); $("localCard").classList.remove("is-ready"); $("deviceCard").classList.remove("hidden");
 };
 $("localOpen").onclick = () => { if (gpuBlocksLocal()) { stopLocalForGpu(); return false; } if (!standalone) { openPage($("localOpen").href); return false; } };
+// ------------------------------------------------------------------ 무료 클라우드 GPU (Modal T4)
+const MODAL_KEY = "kgv.modalSession", MODAL_IDLE = 10 * 60000;
+let modalStatus = null, modalStatusAt = 0;
+function modalSession() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(MODAL_KEY) || "null"); } catch { /* no storage */ }
+  if (s && !(Date.now() - s.at < MODAL_IDLE)) { endModalSession(true); return null; }
+  return s;
+}
+const modalUrl = (s) => `analysis.html#modal=1${s && s.m === "balanced" ? "&m=balanced" : ""}`;
+function modalHash() { const s = modalSession(); return s && modalStatus?.enabled ? modalUrl(s).split("#")[1] + "&" : ""; }
+function endModalSession(idle) {
+  try { localStorage.removeItem(MODAL_KEY); } catch { /* no storage */ }
+  try { const bc = new BroadcastChannel("kgc-modal-engine"); bc.postMessage({ end: 1, idle: !!idle }); bc.close(); } catch { /* old browser */ }
+}
+function stopModalForGpu() {
+  endModalSession(false);
+  try { const bc = new BroadcastChannel("kgc-modal-engine"); bc.postMessage({ gpu: 1 }); bc.close(); } catch { /* old browser */ }
+  showModalSession();
+}
+function updateAnalysisLinks() {
+  const toAnalysis = session && session.status === "ready" && session.web_url && session.web_token
+    ? `analysis.html?v=${Date.now()}#u=${encodeURIComponent(session.web_url)}&t=${encodeURIComponent(session.web_token)}`
+    : !session && modalSession() && modalStatus?.enabled ? `analysis.html?v=${Date.now()}#${modalHash()}`.replace(/&$/, "")
+    : !session && localSession() ? `analysis.html?v=${Date.now()}#${localHash()}`.replace(/&$/, "") : "analysis.html";
+  document.querySelectorAll("[data-analysis-link]").forEach((a) => { a.href = toAnalysis; });
+}
+function showModalSession() {
+  const enabled = !!(modalStatus && modalStatus.enabled);
+  const s = enabled ? modalSession() : null;
+  const on = enabled && !!s && !session;
+  $("modalCard").classList.toggle("hidden", !enabled || on);
+  $("modalLiveCard").classList.toggle("hidden", !on);
+  if (enabled && modalStatus) {
+    const avail = modalStatus.available !== false;
+    const remMin = Math.max(0, Math.trunc(Number(modalStatus.remainingMinutes) || 0));
+    const limitMin = Math.max(0, Math.trunc(Number(modalStatus.limitMinutes) || 0));
+    const h = Math.floor(remMin / 60), m = remMin % 60;
+    const remTxt = h > 0 ? (m > 0 ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`;
+    $("modalMeta").textContent = !avail
+      ? "이번 달 무료 GPU 시간을 모두 사용했습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요."
+      : limitMin > 0
+        ? `NVIDIA T4 클라우드 GPU · 이번 달 남은 무료 시간 약 ${remTxt} · 10분 미사용 자동 종료`
+        : "NVIDIA T4 클라우드 GPU · 10분 미사용 자동 종료";
+    $("modalStart").disabled = !avail;
+  }
+  if (!on) return;
+  $("modalTitle").textContent = `무료 클라우드 GPU · ${LOCAL_MODELS[s.m] || LOCAL_MODELS.fast}`;
+  $("modalLiveMeta").textContent = "요금 없음 · NVIDIA T4 · 10분 동안 분석하지 않으면 꺼집니다.";
+  $("modalOpen").href = modalUrl(s);
+}
+async function loadModalStatus(force = false) {
+  if (!force && Date.now() - modalStatusAt < 60_000) return;
+  modalStatusAt = Date.now();
+  try { modalStatus = await api("/modal/status"); } catch { /* ignore */ }
+  showModalSession();
+  updateAnalysisLinks();
+}
+$("modalStart").onclick = async () => {
+  if (gpuBlocksLocal()) return;
+  const m = $("modalModel").value === "balanced" ? "balanced" : "fast";
+  $("modalStart").disabled = true; $("modalErr").textContent = "";
+  try {
+    await loadModalStatus(true);
+    if (!modalStatus?.enabled) { $("modalErr").textContent = "무료 클라우드 GPU가 현재 꺼져 있습니다."; return; }
+    if (modalStatus.available === false) { $("modalErr").textContent = "이번 달 무료 GPU 시간을 모두 사용했습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요."; return; }
+    endLocal(); endLocalSession(); showLocalSession();
+    try { localStorage.setItem(MODAL_KEY, JSON.stringify({ m, at: Date.now() })); } catch { /* no storage */ }
+    showModalSession(); updateAnalysisLinks();
+    const url = modalUrl({ m });
+    if (standalone) location.href = url;
+    else openPage(url);
+  } catch (err) {
+    $("modalErr").textContent = err.message || "무료 클라우드 GPU를 시작하지 못했습니다.";
+  } finally {
+    if ($("modalStart") && modalStatus?.available !== false) $("modalStart").disabled = false;
+  }
+};
+$("modalStop").onclick = () => {
+  if (!confirm("무료 클라우드 GPU 사용을 종료할까요?")) return;
+  endModalSession(false); showModalSession(); updateAnalysisLinks();
+  toast("무료 클라우드 GPU를 종료했습니다.");
+};
+$("modalOpen").onclick = () => { if (gpuBlocksLocal()) { stopModalForGpu(); return false; } if (!standalone) { openPage($("modalOpen").href); return false; } };
+addEventListener("storage", (ev) => { if (ev.key === MODAL_KEY || ev.key === null) { showModalSession(); updateAnalysisLinks(); } });
+setInterval(() => { showModalSession(); updateAnalysisLinks(); }, 30000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 let installEvent = null;
 let installing = false;  // the member said yes in the install window; the browser is still installing

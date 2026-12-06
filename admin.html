@@ -994,6 +994,18 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </div>
 
     <div class="panel">
+      <h2>무료 클라우드 GPU (Modal)</h2>
+      <p class="small" id="modalUsageLine" style="margin:0 0 10px">이번 달 사용량 불러오는 중…</p>
+      <form id="modalForm" class="inline-form" style="align-items:flex-end">
+        <label class="field" style="flex:1;min-width:260px">Modal 서버 주소<input id="modalUrl" type="url" placeholder="https://계정명--kgv-free-gpu-katagofreeservice-web.modal.run"></label>
+        <label class="field">월 한도 (시간, 1~100)<input id="modalLimitHours" type="number" min="1" max="100" step="1" required></label>
+        <button class="primary" type="submit">저장</button>
+        <button class="quiet" type="button" id="modalToggle">무료 클라우드 GPU 켜기</button>
+      </form>
+      <p class="muted small" id="modalState" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="panel">
       <h2>GPU 목록 범위·원가 상한</h2>
       <p class="muted small lead">카드 1장의 시간당 원가가 상한보다 비싼 GPU는 회원 목록에서 뺍니다. 2~4장 기계는 장수만큼 곱합니다. 칸을 비우면 그 종류는 상한이 없습니다.</p>
       <div class="inline-form" style="margin-bottom:12px; align-items:center">
@@ -1132,6 +1144,7 @@ async function load() {
     const s = d.settings;
     if (!priceDirty) { $("pRate").value = Number(s.usd_krw); $("pMarkup").value = Number(s.markup); showExample(); }
     capSettings = s;
+    modalUsage = d.modalUsage || null;
     if (!capsDirty) { caps = { ...(s.gpu_caps || {}) }; drawCaps(); }
     drawCapState();
     $("settingsLine").textContent = `지금: 환율 ${Number(s.usd_krw).toLocaleString()}원 × 배율 ${s.markup}배` +
@@ -1528,7 +1541,7 @@ $("priceForm").onsubmit = async (ev) => {
 };
 
 // price caps per GPU kind (app_settings.gpu_caps, the server's worthRenting): cost of one card, won per hour
-let caps = {}, capsDirty = false, capSettings = null;
+let caps = {}, capsDirty = false, capSettings = null, modalUsage = null;
 function drawCaps() {
   const markup = Number(capSettings?.markup) || 1;
   const rows = Object.entries(caps).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -1553,6 +1566,7 @@ function drawCapState() {
   const savedFree = Number(capSettings?.free_cost_krw) || 0;
   if (document.activeElement !== $("freeCostKrw")) $("freeCostKrw").value = savedFree;
   drawFreeGpuHint();
+  drawModalState();
 }
 function drawFreeGpuHint() {
   const saved = Number(capSettings?.free_cost_krw) || 0, val = Math.max(0, Math.trunc(Number($("freeCostKrw").value) || 0));
@@ -1578,6 +1592,56 @@ async function saveFreeGpu(n) {
 }
 $("freeGpuForm").onsubmit = (ev) => { ev.preventDefault(); saveFreeGpu(Math.trunc(Number($("freeCostKrw").value))); };
 $("freeGpuOff").onclick = () => saveFreeGpu(0);
+function drawModalState() {
+  const on = !!capSettings?.modal_enabled;
+  const url = String(capSettings?.modal_url || "");
+  const limitMin = Math.max(60, Math.trunc(Number(capSettings?.modal_limit_minutes) || 2700));
+  const limitHours = Math.max(1, Math.round(limitMin / 60));
+  if (document.activeElement !== $("modalUrl")) $("modalUrl").value = url;
+  if (document.activeElement !== $("modalLimitHours")) $("modalLimitHours").value = limitHours;
+  const usedSec = Math.max(0, Math.trunc(Number(modalUsage?.active_seconds) || 0));
+  const usedMin = Math.floor(usedSec / 60), uh = Math.floor(usedMin / 60), um = usedMin % 60;
+  const sessions = Math.max(0, Math.trunc(Number(modalUsage?.sessions) || 0));
+  const mTxt = modalUsage?.month ? ` (${modalUsage.month})` : "";
+  $("modalUsageLine").textContent = `이번 달${mTxt} 사용: ${uh}시간 ${um}분 / ${limitHours}시간 (접속 ${sessions}회)`;
+  $("modalToggle").textContent = on ? "무료 클라우드 GPU 끄기" : "무료 클라우드 GPU 켜기";
+  $("modalToggle").className = on ? "quiet" : "primary";
+  $("modalState").textContent = on
+    ? `현재 켜짐 — 회원 GPU 목록에 무료 클라우드 GPU (T4)가 열려 있으며, 월 ${limitHours}시간(약 $30 무료 크레딧 보호 한도)에 도달하면 자동으로 중단됩니다.`
+    : url
+      ? "현재 꺼짐 — Modal 서버 주소가 저장되어 있습니다. 준비되면 '무료 클라우드 GPU 켜기'를 누르세요."
+      : "현재 꺼짐 — Modal 가입·배포 뒤 생성된 서버 주소를 넣고 저장한 다음 켜 주세요.";
+}
+$("modalForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const url = $("modalUrl").value.trim().replace(/\/+$/, "");
+  const hours = Math.trunc(Number($("modalLimitHours").value));
+  if (url && !/^https:\/\/[a-z0-9-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
+  if (!Number.isFinite(hours) || hours < 1 || hours > 100) return toast("월 한도는 1~100시간 사이로 넣어 주세요.", true);
+  try {
+    const r = await api("/admin/settings", { modal_url: url, modal_limit_minutes: hours * 60 });
+    capSettings = { ...capSettings, ...r };
+    $("modalUrl").blur(); $("modalLimitHours").blur();
+    drawModalState(); load();
+    toast("Modal 무료 GPU 설정을 저장했습니다.");
+  } catch (e) { toast(e.message, true); }
+};
+$("modalToggle").onclick = async () => {
+  const on = !capSettings?.modal_enabled;
+  const url = $("modalUrl").value.trim().replace(/\/+$/, "");
+  const hours = Math.trunc(Number($("modalLimitHours").value) || 45);
+  if (on && !url) return toast("먼저 Modal 서버 주소를 입력해 주세요.", true);
+  if (on && !/^https:\/\/[a-z0-9-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
+  if (!Number.isFinite(hours) || hours < 1 || hours > 100) return toast("월 한도는 1~100시간 사이로 넣어 주세요.", true);
+  if (!confirm(on ? "회원에게 무료 클라우드 GPU (Modal T4)를 열까요?\n월 한도에 도달하면 자동으로 닫힙니다." : "무료 클라우드 GPU (Modal)를 끌까요?\n회원 화면에서 바로 숨겨집니다.")) return;
+  try {
+    const payload = on ? { modal_url: url, modal_limit_minutes: hours * 60, modal_enabled: true } : { modal_enabled: false };
+    const r = await api("/admin/settings", payload);
+    capSettings = { ...capSettings, ...r };
+    drawModalState(); load();
+    toast(r.modal_enabled ? "무료 클라우드 GPU를 켰습니다." : "무료 클라우드 GPU를 껐습니다.");
+  } catch (e) { toast(e.message, true); }
+};
 // how many Korean GPUs the member list has now (the same search as the member list: /api/offers, 2026-10-22)
 let counting = false;
 async function countKorea() {
