@@ -784,7 +784,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <p class="small" id="modalUsageLine" style="margin:0 0 10px">이번 달 사용량 불러오는 중…</p>
       <form id="modalForm" class="inline-form" style="align-items:flex-end">
         <label class="field" style="flex:1;min-width:260px">Modal 서버 주소<input id="modalUrl" type="url" placeholder="https://계정명--kgv-free-gpu-katagofreeservice-web.modal.run"></label>
-        <label class="field">할당 주기<select id="modalUserPeriod"><option value="day">하루 (매일 0시 초기화)</option><option value="month">한 달 (매달 1일 초기화)</option></select></label>
+        <label class="field">할당 주기<select id="modalUserPeriod"><option value="day">하루 (매일 0시 초기화)</option><option value="week">한 주 (매주 월요일 0시 초기화)</option><option value="month">한 달 (매달 1일 초기화)</option></select></label>
         <label class="field">회원당 할당 시간 (분, 0 = 무제한)<input id="modalUserLimitMin" type="number" min="0" max="43200" step="10" required></label>
         <button class="primary" type="submit">저장</button>
         <button class="quiet" type="button" id="modalToggle">무료 클라우드 GPU 켜기</button>
@@ -1676,9 +1676,9 @@ function drawModalState() {
   const on = !!capSettings?.modal_enabled;
   const url = String(capSettings?.modal_url || "");
   const uMin = Math.max(0, Math.trunc(Number(capSettings?.modal_user_limit_minutes) || 0));
-  const uPeriod = capSettings?.modal_user_limit_period === "month" ? "month" : "day";
-  const periodLabel = uPeriod === "month" ? "한 달" : "하루";
-  const resetNote = uPeriod === "month" ? "매달 1일 0시 초기화" : "매일 0시 초기화";
+  const uPeriod = capSettings?.modal_user_limit_period === "month" ? "month" : capSettings?.modal_user_limit_period === "week" ? "week" : "day";
+  const periodLabel = uPeriod === "month" ? "한 달" : uPeriod === "week" ? "한 주" : "하루";
+  const resetNote = uPeriod === "month" ? "매달 1일 0시 초기화" : uPeriod === "week" ? "매주 월요일 0시 초기화" : "매일 0시 초기화";
   if (document.activeElement !== $("modalUrl")) $("modalUrl").value = url;
   if (document.activeElement !== $("modalUserPeriod")) $("modalUserPeriod").value = uPeriod;
   if (document.activeElement !== $("modalUserLimitMin")) $("modalUserLimitMin").value = uMin;
@@ -1786,7 +1786,7 @@ $("modalRunRows").onclick = (ev) => {
 $("modalForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
-  const period = $("modalUserPeriod").value === "month" ? "month" : "day";
+  const period = ["day", "week", "month"].includes($("modalUserPeriod").value) ? $("modalUserPeriod").value : "day";
   const mins = Math.trunc(Number($("modalUserLimitMin").value));
   if (url && !/^https:\/\/[a-z0-9.-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
   if (!Number.isFinite(mins) || mins < 0 || mins > 43200) return toast("회원당 할당 시간은 0~43,200분(0=무제한) 사이로 넣어 주세요.", true);
@@ -1801,12 +1801,13 @@ $("modalForm").onsubmit = async (ev) => {
 $("modalToggle").onclick = async () => {
   const on = !capSettings?.modal_enabled;
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
-  const period = $("modalUserPeriod").value === "month" ? "month" : "day";
+  const period = ["day", "week", "month"].includes($("modalUserPeriod").value) ? $("modalUserPeriod").value : "day";
   const mins = Math.trunc(Number($("modalUserLimitMin").value) || 0);
   if (on && !url) return toast("먼저 Modal 서버 주소를 입력해 주세요.", true);
   if (on && !/^https:\/\/[a-z0-9.-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
   if (!Number.isFinite(mins) || mins < 0 || mins > 43200) return toast("회원당 할당 시간은 0~43,200분(0=무제한) 사이로 넣어 주세요.", true);
-  const qTxt = mins > 0 ? `${period === "month" ? "한 달" : "하루"} ${mins}분 제한(관리자 무제한)` : "회원당 제한 없음";
+  const pTxt = period === "month" ? "한 달" : period === "week" ? "한 주" : "하루";
+  const qTxt = mins > 0 ? `${pTxt} ${mins}분 제한(관리자 무제한)` : "회원당 제한 없음";
   if (!confirm(on ? `회원에게 무료 클라우드 GPU (Modal T4)를 열까요?\n(${qTxt})` : "무료 클라우드 GPU (Modal)를 끌까요?\n회원 화면에서 바로 숨겨집니다.")) return;
   try {
     const payload = on ? { modal_url: url, modal_user_limit_period: period, modal_user_limit_minutes: mins, modal_enabled: true } : { modal_enabled: false };
