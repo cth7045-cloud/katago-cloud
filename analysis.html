@@ -2020,6 +2020,21 @@ async function startModal() {
   };
   $("dot").classList.remove("on");
   $("conn").textContent = "무료 GPU 연결 중…";
+  const cached = modalSession();
+  if (cached && cached.m === modalModel && cached.token && cached.wsUrl && cached.exp && Date.now() < cached.exp) {
+    try {
+      const { sb } = await import("./app.js");
+      site = sb;
+      modalConnecting = false;
+      if (modalYielded) return;
+      token = cached.token; remoteGpu = cached.wsUrl;
+      gpuName = cached.gpuName || "무료 GPU (T4)";
+      if (cached.modelName) modelName = cached.modelName;
+      updateEngineName();
+      connect();
+      return;
+    } catch { /* fall through to API mint */ }
+  }
   try {
     const { sb, api } = await import("./app.js");
     site = sb;
@@ -2029,6 +2044,8 @@ async function startModal() {
     token = r.token; remoteGpu = r.wsUrl;
     gpuName = r.gpuName || "무료 GPU (T4)";
     if (r.modelName) modelName = r.modelName;
+    const cur = modalSession() || { m: modalModel, at: Date.now() };
+    saveModalSession({ ...cur, wsUrl: r.wsUrl, token: r.token, exp: Date.now() + 3.5 * 3600_000, gpuName, modelName });
     updateEngineName();
     connect();
   } catch (err) {
@@ -2193,7 +2210,11 @@ function connect() {
         yieldModal(ev.code === 4004 ? "user_limit" : ev.code === 4003 ? "limit" : "idle");
         return;
       }
-      if (ev && ev.code === 4401) { token = ""; remoteGpu = ""; }
+      if (ev && ev.code === 4401) {
+        token = ""; remoteGpu = "";
+        const s = modalSession();
+        if (s) { delete s.token; delete s.wsUrl; delete s.exp; saveModalSession(s); }
+      }
     }
     if (ws === sock) lost();
   };
