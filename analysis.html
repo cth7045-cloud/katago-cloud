@@ -1780,7 +1780,7 @@ let resumeAuto = null, autoRetried = false, liveRetried = false;   // 2026-10-10
 // One account = one board: every device of the member joins the same board through the GPU's bridge.
 let bridgeSync = false, synced = false, applyingRemote = false, lastSgf = null, pubTimer = 0;
 let unsent = 0;   // when this device last changed the shared record, until a ping sent after it is answered (2026-10-10)
-let analyzing = false, modelName = "", engineVersion = "";
+let analyzing = false, modelName = "", engineVersion = "", gpuName = "";
 const queries = new Map();  // id -> {node} or {line}
 
 // No token on the website = a logged-in member opening the screen without a GPU: their saved games (내 기보) with
@@ -2701,8 +2701,13 @@ function stopAuto() {
   queries.delete(autoId); autoId = null; autoButton();
   if (q) finishCheck(autoDone >= q.todo);
 }
-function engineLabel() { return ["KataGo" + (engineVersion ? " " + engineVersion : ""), modelName].filter(Boolean).join(" · "); }
-function updateEngineName() { $("engineName").textContent = engineLabel(); }
+function engineLabel() { return [gpuName, modelName].filter(Boolean).join(" · ") || "KataGo"; }
+function updateEngineName() {
+  const next = engineLabel();
+  if ($("engineName").textContent === next) return;
+  $("engineName").textContent = next;
+  schedule();
+}
 // Komi is shown as 덤 (white receives it) or 역덤 (black receives it) plus a number of points; inside it is one signed value.
 function komiOf(sign, input) { const v = parseFloat($(input).value); return Number.isFinite(v) ? +$(sign).value * v : 6.5; }
 function setKomiOf(sign, input, v) { v = Number.isFinite(+v) ? +v : 6.5; $(sign).value = v < 0 ? "-1" : "1"; $(input).value = Math.abs(v); }
@@ -9109,7 +9114,7 @@ function drawSide() {
   let text = "";
   if (s) {  // append-winrate-to-comment: shown for the player who made the last move
     const who = cur.toPlay === "B" ? "백" : "흑";
-    text = `${who} 승률: ${(100 - s.wr).toFixed(1)}%\n리드: ${(-s.score).toFixed(1)}   표준편차: ${s.stdev.toFixed(1)}\n(${engineLabel().replace(/ /g, "")} / ${s.visits} 방문)\n${komiText().replace(" ", ": ")}` + (pdaShown(cur) ? `\nPDA ${pdaShown(cur)} (KataGo 접바둑 보정)` : "");
+    text = `${who} 승률: ${(100 - s.wr).toFixed(1)}%\n리드: ${(-s.score).toFixed(1)}   표준편차: ${s.stdev.toFixed(1)}\n(${engineLabel()} / ${s.visits} 방문)\n${komiText().replace(" ", ": ")}` + (pdaShown(cur) ? `\nPDA ${pdaShown(cur)} (KataGo 접바둑 보정)` : "");
   }
   $("comment").textContent = [cur.comment, text].filter(Boolean).join("\n\n");
   drawGameInfo();
@@ -9417,6 +9422,8 @@ async function watchGpu() {
       if (ws) lost(); connect();
     }
     const live = LIVE.includes(s.status);
+    const nextGpu = !mine && s.gpu_name ? s.gpu_name : "";
+    if (nextGpu !== gpuName) { gpuName = nextGpu; updateEngineName(); }
     if (!mine && !live && !gpuGone) {   // this page's GPU has ended (2026-10-10): no more tries to connect to it
       gpuGone = true; clearTimeout(retryTimer);
       if (!ws) gpuEnded();   // waiting for the next try; a socket still open or opening says so when it drops (lost)
