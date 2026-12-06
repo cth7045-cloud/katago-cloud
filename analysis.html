@@ -1953,12 +1953,17 @@ function yieldModal(reason) {
   if (analyzing) setAnalyzing(false);
   lost(); clearTimeout(retryTimer);
   saveModalSession(null);
-  const stopReason = reason === "gpu" ? "유료 GPU 사용" : reason === "limit" ? "월 한도 도달"
-    : reason === "idle" ? "10분 미사용 자동 종료" : reason === "admin" ? "관리자 종료" : "회원 종료";
+  const stopReason = reason === "gpu" ? "유료 GPU 사용" : reason === "user_limit" ? "회원 할당 시간 도달"
+    : reason === "limit" ? "월 한도 도달" : reason === "idle" ? "10분 미사용 자동 종료" : reason === "admin" ? "관리자 종료" : "회원 종료";
   if (endModalRun) endModalRun(reason !== "admin", stopReason, reason === "admin");
   if (reason === "gpu") {
     $("conn").textContent = "무료 GPU · 유료 GPU 사용 중";
     $("err").textContent = "유료 GPU를 사용 중이라 무료 GPU 연결을 종료했습니다. GPU 대여의 '분석 화면 열기'로 분석하세요.";
+    return;
+  }
+  if (reason === "user_limit") {
+    $("conn").textContent = "무료 GPU · 할당 시간 도달";
+    $("err").textContent = "할당된 무료 GPU 시간을 모두 사용해 연결이 종료되었습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요.";
     return;
   }
   if (reason === "limit") {
@@ -2141,7 +2146,7 @@ function connect() {
       return;
     }
     if ("modalClosed" in msg) {
-      yieldModal(msg.modalClosed === "limit" ? "limit" : "idle");
+      yieldModal(msg.modalClosed === "user_limit" ? "user_limit" : msg.modalClosed === "limit" ? "limit" : "idle");
       return;
     }
     if ("hello" in msg) {
@@ -2183,9 +2188,9 @@ function connect() {
     if (binDec) binDec.close();
     if (modalMode && !modalYielded) {
       modalReady = false;
-      if (ev && (ev.code === 4000 || ev.code === 4003)) {
+      if (ev && (ev.code === 4000 || ev.code === 4003 || ev.code === 4004)) {
         if (ws === sock) ws = null;
-        yieldModal(ev.code === 4003 ? "limit" : "idle");
+        yieldModal(ev.code === 4004 ? "user_limit" : ev.code === 4003 ? "limit" : "idle");
         return;
       }
       if (ev && ev.code === 4401) { token = ""; remoteGpu = ""; }

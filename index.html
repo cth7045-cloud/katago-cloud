@@ -3915,7 +3915,11 @@ function showModalSession() {
   $("modalLiveCard").classList.toggle("hidden", !on);
   if (enabled && modalStatus) {
     const avail = modalStatus.available !== false;
-    $("modalErr").textContent = !avail ? "이번 달 무료 GPU 한도에 도달했습니다." : "";
+    $("modalErr").textContent = !avail
+      ? (modalStatus.userLimitPeriod === "month"
+        ? "이번 달 할당된 무료 GPU 시간을 모두 사용했습니다."
+        : "오늘 할당된 무료 GPU 시간을 모두 사용했습니다.")
+      : "";
     $("modalStart").disabled = !avail;
   }
   if (!on) return;
@@ -3937,7 +3941,12 @@ $("modalStart").onclick = async () => {
   try {
     await loadModalStatus(true);
     if (!modalStatus?.enabled) { $("modalErr").textContent = "무료 클라우드 GPU가 현재 꺼져 있습니다."; return; }
-    if (modalStatus.available === false) { $("modalErr").textContent = "이번 달 무료 GPU 시간을 모두 사용했습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요."; return; }
+    if (modalStatus.available === false) {
+      $("modalErr").textContent = modalStatus.userLimitPeriod === "month"
+        ? "이번 달 할당된 무료 GPU 시간을 모두 사용했습니다. '내 기기로 분석'이나 유료 GPU를 이용해 주세요."
+        : "오늘 할당된 무료 GPU 시간을 모두 사용했습니다. 내일 다시 이용하거나 '내 기기로 분석' · 유료 GPU를 이용해 주세요.";
+      return;
+    }
     endLocal(); endLocalSession(); showLocalSession();
     try { localStorage.setItem(MODAL_KEY, JSON.stringify({ m, at: Date.now() })); } catch { /* no storage */ }
     showModalSession(); updateAnalysisLinks();

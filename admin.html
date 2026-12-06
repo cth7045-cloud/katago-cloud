@@ -767,17 +767,13 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <div class="kpis" style="margin-bottom:12px">
         <div class="kpi" style="cursor:default"><span>남은 무료 크레딧</span><b id="mbCredRem">–</b><small id="mbCredSub">불러오는 중…</small></div>
         <div class="kpi" style="cursor:default"><span>남은 예상 T4 시간</span><b id="mbHoursRem">–</b><small id="mbHoursSub">T4 시간당 $0.54 기준</small></div>
-        <div class="kpi" style="cursor:default"><span>사이트 월 한도 잔여</span><b id="mbSiteRem">–</b><small id="mbSiteSub">불러오는 중…</small></div>
+        <div class="kpi" style="cursor:default"><span>회원당 할당 한도</span><b id="mbQuotaVal">–</b><small id="mbQuotaSub">불러오는 중…</small></div>
         <div class="kpi" style="cursor:default"><span>실제 카드 청구액</span><b id="mbBilled">–</b><small id="mbBilledSub">확인 중…</small></div>
       </div>
       <div style="display:grid;gap:10px;margin-bottom:10px">
         <div>
           <div class="row small"><span class="grow">Modal 무료 크레딧 사용률</span><span id="mbCredPct" class="muted">–</span></div>
           <div class="mbar"><i id="mbCredBar" style="width:0%"></i></div>
-        </div>
-        <div>
-          <div class="row small"><span class="grow">사이트 월 안전 한도 사용률</span><span id="mbSitePct" class="muted">–</span></div>
-          <div class="mbar"><i id="mbSiteBar" style="width:0%"></i></div>
         </div>
       </div>
       <p class="muted small" id="modalBillNote" style="margin:0">Modal 계정 잔여량은 '새로 확인'을 누르거나 탭을 열면 GPU를 깨우지 않고 조회합니다.</p>
@@ -788,7 +784,8 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <p class="small" id="modalUsageLine" style="margin:0 0 10px">이번 달 사용량 불러오는 중…</p>
       <form id="modalForm" class="inline-form" style="align-items:flex-end">
         <label class="field" style="flex:1;min-width:260px">Modal 서버 주소<input id="modalUrl" type="url" placeholder="https://계정명--kgv-free-gpu-katagofreeservice-web.modal.run"></label>
-        <label class="field">월 한도 (시간, 1~100)<input id="modalLimitHours" type="number" min="1" max="100" step="1" required></label>
+        <label class="field">할당 주기<select id="modalUserPeriod"><option value="day">하루 (매일 0시 초기화)</option><option value="month">한 달 (매달 1일 초기화)</option></select></label>
+        <label class="field">회원당 할당 시간 (분, 0 = 무제한)<input id="modalUserLimitMin" type="number" min="0" max="43200" step="10" required></label>
         <button class="primary" type="submit">저장</button>
         <button class="quiet" type="button" id="modalToggle">무료 클라우드 GPU 켜기</button>
       </form>
@@ -1678,27 +1675,27 @@ function setBar(id, pct) {
 function drawModalState() {
   const on = !!capSettings?.modal_enabled;
   const url = String(capSettings?.modal_url || "");
-  const limitMin = Math.max(60, Math.trunc(Number(capSettings?.modal_limit_minutes) || 2700));
-  const limitHours = Math.max(1, Math.round(limitMin / 60));
+  const uMin = Math.max(0, Math.trunc(Number(capSettings?.modal_user_limit_minutes) || 0));
+  const uPeriod = capSettings?.modal_user_limit_period === "month" ? "month" : "day";
+  const periodLabel = uPeriod === "month" ? "한 달" : "하루";
+  const resetNote = uPeriod === "month" ? "매달 1일 0시 초기화" : "매일 0시 초기화";
   if (document.activeElement !== $("modalUrl")) $("modalUrl").value = url;
-  if (document.activeElement !== $("modalLimitHours")) $("modalLimitHours").value = limitHours;
+  if (document.activeElement !== $("modalUserPeriod")) $("modalUserPeriod").value = uPeriod;
+  if (document.activeElement !== $("modalUserLimitMin")) $("modalUserLimitMin").value = uMin;
   const usedSec = Math.max(0, Math.trunc(Number(modalUsage?.active_seconds) || 0));
   const sessions = Math.max(0, Math.trunc(Number(modalUsage?.sessions) || 0));
   const mTxt = modalUsage?.month ? ` (${modalUsage.month})` : "";
-  $("modalUsageLine").textContent = `이번 달${mTxt} 사용: ${fmtHm(usedSec)} / ${limitHours}시간 (접속 ${sessions}회)`;
+  $("modalUsageLine").textContent = `이번 달${mTxt} 전체 사용: ${fmtHm(usedSec)} (접속 ${sessions}회)`;
   $("modalToggle").textContent = on ? "무료 클라우드 GPU 끄기" : "무료 클라우드 GPU 켜기";
   $("modalToggle").className = on ? "quiet" : "primary";
+  const qDesc = uMin > 0 ? `${periodLabel} ${fmtHm(uMin * 60)} 할당` : "회원당 사용 시간 제한 없음";
   $("modalState").textContent = on
-    ? `현재 켜짐 — 회원 GPU 목록에 무료 클라우드 GPU (T4)가 열려 있으며, 월 ${limitHours}시간(약 $30 무료 크레딧 보호 한도)에 도달하면 자동으로 중단됩니다.`
+    ? `현재 켜짐 — 회원당 ${qDesc}(${uMin > 0 ? `${resetNote} · ` : ""}운영 관리자 무제한)으로 열려 있으며, \$30 크레딧 소진 전까지 계속 사용할 수 있습니다.`
     : url
       ? "현재 꺼짐 — Modal 서버 주소가 저장되어 있습니다. 준비되면 '무료 클라우드 GPU 켜기'를 누르세요."
       : "현재 꺼짐 — Modal 가입·배포 뒤 생성된 서버 주소를 넣고 저장한 다음 켜 주세요.";
-  const limitSec = limitMin * 60, remMin = Math.max(0, Math.ceil((limitSec - usedSec) / 60));
-  const sitePct = limitSec > 0 ? (usedSec / limitSec) * 100 : 0;
-  $("mbSiteRem").textContent = remMin >= 60 ? `${Math.floor(remMin / 60)}시간 ${remMin % 60}분 남음` : `${remMin}분 남음`;
-  $("mbSiteSub").textContent = `사용 ${fmtHm(usedSec)} / 한도 ${limitHours}시간`;
-  $("mbSitePct").textContent = `${sitePct.toFixed(1)}% 사용`;
-  setBar("mbSiteBar", sitePct);
+  $("mbQuotaVal").textContent = uMin > 0 ? `${periodLabel} ${fmtHm(uMin * 60)}` : "제한 없음";
+  $("mbQuotaSub").textContent = uMin > 0 ? `${resetNote} · 관리자 무제한` : "회원당 시간 제한 없음 (크레딧 내 사용)";
 }
 function drawModalBilling() {
   const b = modalBilling?.billing, err = modalBilling?.billingError;
@@ -1789,13 +1786,14 @@ $("modalRunRows").onclick = (ev) => {
 $("modalForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
-  const hours = Math.trunc(Number($("modalLimitHours").value));
+  const period = $("modalUserPeriod").value === "month" ? "month" : "day";
+  const mins = Math.trunc(Number($("modalUserLimitMin").value));
   if (url && !/^https:\/\/[a-z0-9.-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
-  if (!Number.isFinite(hours) || hours < 1 || hours > 100) return toast("월 한도는 1~100시간 사이로 넣어 주세요.", true);
+  if (!Number.isFinite(mins) || mins < 0 || mins > 43200) return toast("회원당 할당 시간은 0~43,200분(0=무제한) 사이로 넣어 주세요.", true);
   try {
-    const r = await api("/admin/settings", { modal_url: url, modal_limit_minutes: hours * 60 });
+    const r = await api("/admin/settings", { modal_url: url, modal_user_limit_period: period, modal_user_limit_minutes: mins });
     capSettings = { ...capSettings, ...r };
-    $("modalUrl").blur(); $("modalLimitHours").blur();
+    $("modalUrl").blur(); $("modalUserLimitMin").blur();
     drawModalState(); load();
     toast("Modal 무료 GPU 설정을 저장했습니다.");
   } catch (e) { toast(e.message, true); }
@@ -1803,13 +1801,15 @@ $("modalForm").onsubmit = async (ev) => {
 $("modalToggle").onclick = async () => {
   const on = !capSettings?.modal_enabled;
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
-  const hours = Math.trunc(Number($("modalLimitHours").value) || 45);
+  const period = $("modalUserPeriod").value === "month" ? "month" : "day";
+  const mins = Math.trunc(Number($("modalUserLimitMin").value) || 0);
   if (on && !url) return toast("먼저 Modal 서버 주소를 입력해 주세요.", true);
   if (on && !/^https:\/\/[a-z0-9.-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
-  if (!Number.isFinite(hours) || hours < 1 || hours > 100) return toast("월 한도는 1~100시간 사이로 넣어 주세요.", true);
-  if (!confirm(on ? "회원에게 무료 클라우드 GPU (Modal T4)를 열까요?\n월 한도에 도달하면 자동으로 닫힙니다." : "무료 클라우드 GPU (Modal)를 끌까요?\n회원 화면에서 바로 숨겨집니다.")) return;
+  if (!Number.isFinite(mins) || mins < 0 || mins > 43200) return toast("회원당 할당 시간은 0~43,200분(0=무제한) 사이로 넣어 주세요.", true);
+  const qTxt = mins > 0 ? `${period === "month" ? "한 달" : "하루"} ${mins}분 제한(관리자 무제한)` : "회원당 제한 없음";
+  if (!confirm(on ? `회원에게 무료 클라우드 GPU (Modal T4)를 열까요?\n(${qTxt})` : "무료 클라우드 GPU (Modal)를 끌까요?\n회원 화면에서 바로 숨겨집니다.")) return;
   try {
-    const payload = on ? { modal_url: url, modal_limit_minutes: hours * 60, modal_enabled: true } : { modal_enabled: false };
+    const payload = on ? { modal_url: url, modal_user_limit_period: period, modal_user_limit_minutes: mins, modal_enabled: true } : { modal_enabled: false };
     const r = await api("/admin/settings", payload);
     capSettings = { ...capSettings, ...r };
     drawModalState(); load();
