@@ -1616,7 +1616,7 @@ $("modalForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
   const hours = Math.trunc(Number($("modalLimitHours").value));
-  if (url && !/^https:\/\/[a-z0-9-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
+  if (url && !/^https:\/\/[a-z0-9.-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
   if (!Number.isFinite(hours) || hours < 1 || hours > 100) return toast("월 한도는 1~100시간 사이로 넣어 주세요.", true);
   try {
     const r = await api("/admin/settings", { modal_url: url, modal_limit_minutes: hours * 60 });
@@ -1631,7 +1631,7 @@ $("modalToggle").onclick = async () => {
   const url = $("modalUrl").value.trim().replace(/\/+$/, "");
   const hours = Math.trunc(Number($("modalLimitHours").value) || 45);
   if (on && !url) return toast("먼저 Modal 서버 주소를 입력해 주세요.", true);
-  if (on && !/^https:\/\/[a-z0-9-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
+  if (on && !/^https:\/\/[a-z0-9.-]+\.modal\.run$/i.test(url)) return toast("Modal 서버 주소 형식이 올바르지 않습니다 (예: https://...modal.run).", true);
   if (!Number.isFinite(hours) || hours < 1 || hours > 100) return toast("월 한도는 1~100시간 사이로 넣어 주세요.", true);
   if (!confirm(on ? "회원에게 무료 클라우드 GPU (Modal T4)를 열까요?\n월 한도에 도달하면 자동으로 닫힙니다." : "무료 클라우드 GPU (Modal)를 끌까요?\n회원 화면에서 바로 숨겨집니다.")) return;
   try {
