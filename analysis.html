@@ -2836,8 +2836,15 @@ function queryFailed(id) {
 // read its evaluations from KataGo's neural-net cache, and visits/s jumped — 105,223 on an RTX 5090). Website only (the GPU's own page has no database access); an admin watching never reports.
 let speedAt = -Infinity;
 function reportSpeed(vps, ms, visits) {
-  if (!token || viewOnly || batchMode || modalMode || GPU_HOST.test(location.hostname) || N !== 19) return;
+  if (!token || viewOnly || batchMode || GPU_HOST.test(location.hostname) || N !== 19) return;
   if (ms < 5000 || visits < 500 || analysisRunning() || batchQ || performance.now() - speedAt < 10000) return;
+  if (modalMode) {
+    const runId = modalSession()?.run;
+    if (!runId || !/^[0-9a-f-]{36}$/.test(runId)) return;
+    speedAt = performance.now();
+    import("./app.js").then(({ sb }) => sb.rpc("report_modal_speed", { p_run_id: runId, p_vps: vps })).catch(() => {});
+    return;
+  }
   speedAt = performance.now();
   import("./app.js").then(({ sb }) => sb.rpc("report_speed", { p_token: token, p_vps: vps })).catch(() => {});
 }

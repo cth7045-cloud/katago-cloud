@@ -766,7 +766,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       </div>
       <div class="kpis" style="margin-bottom:12px">
         <div class="kpi" style="cursor:default"><span>남은 무료 크레딧</span><b id="mbCredRem">–</b><small id="mbCredSub">불러오는 중…</small></div>
-        <div class="kpi" style="cursor:default"><span>남은 예상 T4 시간</span><b id="mbHoursRem">–</b><small id="mbHoursSub">T4 시간당 $0.54 기준</small></div>
+        <div class="kpi" style="cursor:default"><span>남은 예상 사용 시간</span><b id="mbHoursRem">–</b><small id="mbHoursSub">T4·CPU·메모리·부가 비용 포함</small></div>
         <div class="kpi" style="cursor:default"><span>회원당 할당 한도</span><b id="mbQuotaVal">–</b><small id="mbQuotaSub">불러오는 중…</small></div>
         <div class="kpi" style="cursor:default"><span>실제 카드 청구액</span><b id="mbBilled">–</b><small id="mbBilledSub">확인 중…</small></div>
       </div>
@@ -1697,19 +1697,26 @@ function drawModalState() {
   $("mbQuotaVal").textContent = uMin > 0 ? `${periodLabel} ${fmtHm(uMin * 60)}` : "제한 없음";
   $("mbQuotaSub").textContent = uMin > 0 ? `${resetNote} · 관리자 무제한` : "회원당 시간 제한 없음 (크레딧 내 사용)";
 }
+let lastModalTabCtx = null;
+const modalRateUsd = () => Number(modalBilling?.billing?.effectiveRatePerHour) || Number(modalBilling?.billing?.containerRatePerHour) || 0.6335;
 function drawModalBilling() {
   const b = modalBilling?.billing, err = modalBilling?.billingError;
   const sessions = Math.max(0, Math.trunc(Number(modalUsage?.sessions) || 0));
   const onTxt = capSettings?.modal_enabled ? "켜짐" : "꺼짐";
   if (b) {
     const tot = Number(b.creditsTotalUsd) || 30, used = Number(b.creditsUsedUsd) || 0, rem = Number(b.creditsRemainingUsd) || 0;
-    const rate = Number(b.t4RatePerHour) || 0.54, estMin = Math.max(0, Math.round((Number(b.estRemainingHours) || 0) * 60));
+    const t4 = Number(b.t4RatePerHour) || 0.54;
+    const eff = modalRateUsd();
+    const extra = Math.max(0, eff - t4);
+    const estMin = Math.max(0, Math.round((Number(b.estRemainingHours) || 0) * 60));
     const hm = `${Math.floor(estMin / 60)}시간 ${estMin % 60}분`;
     const pct = tot > 0 ? Math.max(0, Math.min(100, (used / tot) * 100)) : 0;
     $("mbCredRem").textContent = `$${rem.toFixed(2)}`;
     $("mbCredSub").textContent = `월 $${tot.toFixed(2)} 중 $${used.toFixed(2)} 사용 (${(100 - pct).toFixed(1)}% 남음)`;
     $("mbHoursRem").textContent = `약 ${hm}`;
-    $("mbHoursSub").textContent = `T4 시간당 $${rate.toFixed(2)} 기준`;
+    $("mbHoursSub").textContent = b.rateSource === "actual"
+      ? `실측 시간당 $${eff.toFixed(2)} 기준 (T4 $${t4.toFixed(2)} + CPU·메모리·부가 $${extra.toFixed(2)})`
+      : `시간당 약 $${eff.toFixed(2)} 기준 (T4 $${t4.toFixed(2)} + CPU·메모리·부가 $${extra.toFixed(2)})`;
     $("mbBilled").textContent = `$${Number(b.billedCostUsd || 0).toFixed(2)}`;
     $("mbBilledSub").textContent = `접속 ${sessions}회 · 현재 ${onTxt}`;
     $("mbCredPct").textContent = `$${used.toFixed(2)} / $${tot.toFixed(2)} (${pct.toFixed(1)}%)`;
@@ -1729,9 +1736,11 @@ function drawModalBilling() {
 }
 function drawModalTab(admins, rate, span) {
   if (!admins) return;
+  lastModalTabCtx = { admins, rate, span };
+  const hrRate = modalRateUsd();
   $("modalHistRows").innerHTML = (modalHistory || []).map((h) => {
     const sec = Math.max(0, Math.trunc(Number(h.active_seconds) || 0));
-    const est = (sec / 3600) * 0.54;
+    const est = (sec / 3600) * hrRate;
     return `<tr><td>${esc(h.month)}</td><td class="num">${fmtHm(sec)}</td><td class="num">${Number(h.sessions || 0).toLocaleString()}회</td>` +
       `<td class="num">$${est.toFixed(2)}</td><td>${h.updated_at ? when(h.updated_at) : "–"}</td></tr>`;
   }).join("") || `<tr><td colspan="5" class="muted">아직 월별 기록이 없습니다.</td></tr>`;
@@ -1739,7 +1748,7 @@ function drawModalTab(admins, rate, span) {
     const open = x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 90_000, mineRun = admins.has(x.user_id);
     const endAt = open ? Date.now() : (x.ended_at || x.last_seen);
     const usedModal = x.status === "ready" ? span(x.created_at, endAt) : "";
-    const estKrw = x.status === "ready" ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * 0.54 * rate) : null;
+    const estKrw = x.status === "ready" ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * hrRate * rate) : null;
     return `<tr><td title="${esc(who(x.user_id))}">${esc(whoName(x.user_id))}</td>` +
       `<td><span class="pill ${x.status === "failed" ? "bad" : open ? "good" : ""}">${x.status === "failed" ? "실패" : open ? "사용 중" : "종료"}</span></td>` +
       `<td>${esc(x.model)}</td>` +
@@ -1763,7 +1772,9 @@ async function loadModalBilling(force = false) {
     if (modalBilling.usage) modalUsage = modalBilling.usage;
     if (modalBilling.history) modalHistory = modalBilling.history;
     if (modalBilling.settings) capSettings = modalBilling.settings;
-    drawModalState(); drawModalBilling();
+    drawModalState();
+    if (lastModalTabCtx) drawModalTab(lastModalTabCtx.admins, lastModalTabCtx.rate, lastModalTabCtx.span);
+    else drawModalBilling();
   } catch (e) {
     modalBilling = { billing: null, billingError: e.message };
     drawModalBilling();
