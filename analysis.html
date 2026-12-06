@@ -1942,6 +1942,91 @@ const MODAL_KEY = "kgv.modalSession", MODAL_IDLE = 10 * 60000;
 function modalSession() { try { return JSON.parse(localStorage.getItem(MODAL_KEY) || "null"); } catch { return null; } }
 function saveModalSession(s) { try { if (s) localStorage.setItem(MODAL_KEY, JSON.stringify(s)); else localStorage.removeItem(MODAL_KEY); } catch { /* no storage */ } }
 let modalUsedAt = 0, modalYielded = false, modalConnecting = false, modalReady = false, endModalRun = null;
+let modalApi = null, modalQuota = null;
+function fmtModalRem(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if (h > 0) return m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
+  if (m > 0) return `${m}분 ${String(r).padStart(2, "0")}초`;
+  return `${r}초`;
+}
+function modalWsOpen() { return !!(modalReady && !modalYielded && ws && ws.readyState === 1); }
+function modalLiveUsedSec() {
+  if (!modalQuota) return 0;
+  const extra = modalWsOpen() ? Math.max(0, Math.floor((Date.now() - modalQuota.syncedAt) / 1000)) : 0;
+  return modalQuota.usedSec + extra;
+}
+function broadcastModalQuota(live = modalWsOpen(), flush = false) {
+  if (!startModal.bc || !modalQuota) return;
+  const usedSec = modalLiveUsedSec();
+  const limSec = modalQuota.limitMin * 60;
+  const remSec = modalQuota.exempt || limSec <= 0 ? null : Math.max(0, limSec - usedSec);
+  try {
+    startModal.bc.postMessage({
+      quota: {
+        enabled: modalQuota.enabled !== false,
+        available: modalQuota.exempt || limSec <= 0 ? true : remSec > 0,
+        userUsedSeconds: usedSec,
+        userUsedMinutes: Math.floor(usedSec / 60),
+        userLimitMinutes: modalQuota.limitMin,
+        userLimitPeriod: modalQuota.period,
+        userRemainingMinutes: remSec == null ? null : Math.ceil(remSec / 60),
+        exempt: !!modalQuota.exempt,
+        live: !!live,
+        flush: !!flush,
+        at: Date.now(),
+      },
+    });
+  } catch { /* closed */ }
+}
+function renderModalMeter() {
+  if (!modalMode || modalYielded) return;
+  if (!modalQuota) { $("gpuUse").textContent = "무료 GPU · T4"; $("gpuUse").title = "무료 GPU (NVIDIA T4)"; return; }
+  if (modalQuota.exempt || !(modalQuota.limitMin > 0)) {
+    $("gpuUse").textContent = "남은 시간 무제한";
+    $("gpuUse").title = modalQuota.exempt ? "무료 GPU (NVIDIA T4) · 관리자 무제한" : "무료 GPU (NVIDIA T4) · 시간 제한 없음";
+    return;
+  }
+  const limSec = modalQuota.limitMin * 60;
+  const remSec = Math.max(0, limSec - modalLiveUsedSec());
+  const pWord = modalQuota.period === "month" ? "이번 달" : modalQuota.period === "week" ? "이번 주" : "오늘";
+  $("gpuUse").textContent = `${fmtModalRem(remSec)} 남음`;
+  $("gpuUse").title = `${pWord} 무료 GPU 남은 시간: ${fmtModalRem(remSec)} / ${fmtModalRem(limSec)} (NVIDIA T4)`;
+}
+function applyModalQuota(st, fromServer = false) {
+  if (!st || typeof st !== "object") return;
+  const limitMin = Math.max(0, Math.trunc(Number(st.userLimitMinutes) || 0));
+  const period = st.userLimitPeriod === "month" ? "month" : st.userLimitPeriod === "week" ? "week" : "day";
+  const exempt = !!st.exempt;
+  const srv = st.userUsedSeconds != null && Number.isFinite(Number(st.userUsedSeconds))
+    ? Math.max(0, Math.trunc(Number(st.userUsedSeconds)))
+    : Math.max(0, Math.trunc(Number(st.userUsedMinutes) || 0) * 60);
+  const now = Date.now();
+  let nextUsed = srv;
+  if (fromServer && modalQuota && modalWsOpen() && modalQuota.limitMin === limitMin && modalQuota.period === period) {
+    const cur = modalLiveUsedSec();
+    if (cur > srv && (cur - srv) <= 25) nextUsed = cur;
+  }
+  modalQuota = {
+    usedSec: nextUsed,
+    limitMin,
+    period,
+    exempt,
+    enabled: st.enabled !== false,
+    available: st.available !== false,
+    syncedAt: now,
+  };
+  renderModalMeter();
+  broadcastModalQuota(modalWsOpen(), false);
+}
+async function syncModalQuota() {
+  if (!modalMode || modalYielded) return;
+  try {
+    if (!modalApi) { const app = await import("./app.js"); site = app.sb; modalApi = app.api; }
+    const st = await modalApi("/modal/status");
+    if (!modalYielded) applyModalQuota(st, true);
+  } catch { /* ignore transient */ }
+}
 function modalUsed() {
   const now = Date.now(); if (now - modalUsedAt < 15000) return;
   const s = modalSession(); if (!s) return;
@@ -1950,9 +2035,13 @@ function modalUsed() {
 function yieldModal(reason) {
   if (modalYielded) return;
   modalYielded = true; modalReady = false; modalConnecting = false; $("gpuMeter").hidden = true;
+  clearInterval(startModal.tick); startModal.tick = 0;
+  clearInterval(startModal.sync); startModal.sync = 0;
+  clearInterval(startModal.idle); startModal.idle = 0;
   if (analyzing) setAnalyzing(false);
   lost(); clearTimeout(retryTimer);
   saveModalSession(null);
+  if (startModal.bc && reason !== "gpu") try { startModal.bc.postMessage({ end: 1, idle: reason === "idle", reason }); } catch {}
   const stopReason = reason === "gpu" ? "유료 GPU 사용" : reason === "user_limit" ? "회원 할당 시간 도달"
     : reason === "limit" ? "월 한도 도달" : reason === "idle" ? "10분 미사용 자동 종료" : reason === "admin" ? "관리자 종료" : "회원 종료";
   if (endModalRun) endModalRun(reason !== "admin", stopReason, reason === "admin");
@@ -2011,7 +2100,20 @@ async function startModal() {
       if (startModal.bc) startModal.bc.postMessage({ end: 1, idle: true });
     }
   }, 30000);
-  $("gpuUse").textContent = "무료 GPU · T4"; $("gpuUse").classList.add("sheet-only"); $("gpuStop").hidden = true; $("localStop").hidden = $("gpuMeter").hidden = false;
+  if (!startModal.tick) startModal.tick = setInterval(() => {
+    if (modalYielded || !modalQuota) return;
+    renderModalMeter();
+    if (modalWsOpen()) broadcastModalQuota(true, false);
+  }, 1000);
+  if (!startModal.sync) startModal.sync = setInterval(() => {
+    if (!modalYielded && document.visibilityState === "visible") syncModalQuota();
+  }, 15000);
+  if (!startModal.vis) {
+    startModal.vis = true;
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !modalYielded) syncModalQuota(); });
+    addEventListener("pagehide", () => { broadcastModalQuota(false, true); });
+  }
+  $("gpuUse").classList.remove("sheet-only"); renderModalMeter(); $("gpuStop").hidden = true; $("localStop").hidden = $("gpuMeter").hidden = false;
   $("localStop").onclick = () => {
     if (!confirm("무료 클라우드 GPU 사용을 종료할까요?")) return;
     saveModalSession(null);
@@ -2023,24 +2125,26 @@ async function startModal() {
   const cached = modalSession();
   if (cached && cached.m === modalModel && cached.token && cached.wsUrl && cached.exp && Date.now() < cached.exp) {
     try {
-      const { sb } = await import("./app.js");
-      site = sb;
+      const { sb, api } = await import("./app.js");
+      site = sb; modalApi = api;
       modalConnecting = false;
       if (modalYielded) return;
       token = cached.token; remoteGpu = cached.wsUrl;
       gpuName = cached.gpuName || "무료 GPU (T4)";
       if (cached.modelName) modelName = cached.modelName;
       updateEngineName();
+      syncModalQuota();
       connect();
       return;
     } catch { /* fall through to API mint */ }
   }
   try {
     const { sb, api } = await import("./app.js");
-    site = sb;
+    site = sb; modalApi = api;
     const r = await api("/modal/start", { model: modalModel });
     modalConnecting = false;
     if (modalYielded) return;
+    applyModalQuota(r, false);
     token = r.token; remoteGpu = r.wsUrl;
     gpuName = r.gpuName || "무료 GPU (T4)";
     if (r.modelName) modelName = r.modelName;
@@ -2155,6 +2259,7 @@ function connect() {
       if (msg.model) modelName = msg.model;
       updateEngineName();
       startModalRun();
+      renderModalMeter(); broadcastModalQuota(true, false); syncModalQuota();
       $("dot").classList.add("on"); $("conn").textContent = "무료 GPU 연결됨";
       if ($("err").textContent.startsWith("무료 GPU")) $("err").textContent = "";
       send({id: "ver", action: "query_version"});
@@ -2230,7 +2335,10 @@ function connect() {
 // The connection is gone, or silent: a phone waking up or switching Wi-Fi/LTE can leave a socket that looks open
 // but never delivers again, and the browser may take minutes to notice. Drop it and connect again.
 function lost() {
-  if (modalMode) modalReady = false;
+  if (modalMode) {
+    modalReady = false;
+    if (modalQuota) { modalQuota.usedSec = modalLiveUsedSec(); modalQuota.syncedAt = Date.now(); broadcastModalQuota(false, true); }
+  }
   const old = ws; ws = null;
   if (binDrop) { try { binDrop(); } catch {} binDrop = null; }
   if (old) { old.onopen = old.onclose = old.onmessage = null; try { old.close(); } catch { /* already closed */ } }
