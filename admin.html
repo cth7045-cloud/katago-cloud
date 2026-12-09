@@ -1276,15 +1276,18 @@ async function load() {
       }
       if (x.modal) {
         const open = x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 90_000, mineRun = admins.has(x.user_id);
-        const endAt = open ? Date.now() : (x.ended_at || x.last_seen);
-        const usedModal = x.status === "ready" ? span(x.created_at, endAt) : "";
-        const estKrw = x.status === "ready" ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * 0.54 * rate) : null;
+        const endAt = modalEndAt(x, open);
+        const ran = x.status !== "failed";
+        const hrRate = modalRateUsd();
+        const usedModal = ran ? span(x.created_at, endAt) : "";
+        const estKrw = ran ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * hrRate * rate) : null;
+        const endTitle = !open && ran && endAt ? (x.ended_at && endAt === x.ended_at ? "종료 " + when(x.ended_at) : "마지막 확인 " + when(endAt)) : "";
         return `<tr><td title="${esc(who(x.user_id))}">${esc(whoName(x.user_id))}</td>` +
           `<td><span class="pill ${x.status === "failed" ? "bad" : open ? "good" : ""}">${x.status === "failed" ? "실패" : open ? "사용 중" : "종료"}</span></td>` +
           `<td>${esc(x.gpu_name || "무료 GPU (T4)")} · Modal<span class="sub">${esc(x.model)}</span></td>` +
-          `<td class="num"><span class="pill good">무료</span><span class="sub">$0.540</span></td>` +
-          `<td title="${x.ended_at ? "종료 " + when(x.ended_at) : ""}">${when(x.created_at)}<span class="sub">${usedModal}${open ? " (사용 중)" : ""}</span></td>` +
-          `<td class="num">0원</td><td class="num" title="Modal T4 크레딧 추정 ($0.54/시간 기준)">${estKrw == null ? "" : won(estKrw)}</td>` +
+          `<td class="num"><span class="pill good">무료</span><span class="sub">$${hrRate.toFixed(3)}</span></td>` +
+          `<td title="${endTitle}">${when(x.created_at)}<span class="sub">${usedModal}${open ? " (사용 중)" : ""}</span></td>` +
+          `<td class="num">0원</td><td class="num" title="Modal 크레딧 추정 ($${hrRate.toFixed(2)}/시간 기준)">${estKrw == null ? "" : won(estKrw)}</td>` +
           `<td class="num"><span class="muted small">무료 크레딧</span></td>` +
           `<td class="note">${esc([x.platform, x.stop_reason, x.error].filter(Boolean).join(" · "))}</td>` +
           `<td style="white-space:nowrap">${open && x.watch_token && !mineRun
@@ -1698,7 +1701,14 @@ function drawModalState() {
   $("mbQuotaSub").textContent = uMin > 0 ? `${resetNote} · 관리자 무제한` : "회원당 시간 제한 없음 (크레딧 내 사용)";
 }
 let lastModalTabCtx = null;
-const modalRateUsd = () => Number(modalBilling?.billing?.effectiveRatePerHour) || Number(modalBilling?.billing?.containerRatePerHour) || 0.6335;
+function modalRateUsd() {
+  return Number(modalBilling?.billing?.effectiveRatePerHour) || Number(modalBilling?.billing?.containerRatePerHour) || 0.6335;
+}
+function modalEndAt(x, open) {
+  if (open) return Date.now();
+  if (x.ended_at && x.last_seen && (new Date(x.ended_at) - new Date(x.last_seen) > 120_000)) return x.last_seen;
+  return x.ended_at || x.last_seen || x.created_at;
+}
 function drawModalBilling() {
   const b = modalBilling?.billing, err = modalBilling?.billingError;
   const sessions = Math.max(0, Math.trunc(Number(modalUsage?.sessions) || 0));
@@ -1746,13 +1756,15 @@ function drawModalTab(admins, rate, span) {
   }).join("") || `<tr><td colspan="5" class="muted">아직 월별 기록이 없습니다.</td></tr>`;
   $("modalRunRows").innerHTML = (modalRuns || []).slice(0, 50).map((x) => {
     const open = x.status === "ready" && !x.ended_at && Date.now() - new Date(x.last_seen) < 90_000, mineRun = admins.has(x.user_id);
-    const endAt = open ? Date.now() : (x.ended_at || x.last_seen);
-    const usedModal = x.status === "ready" ? span(x.created_at, endAt) : "";
-    const estKrw = x.status === "ready" ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * hrRate * rate) : null;
+    const endAt = modalEndAt(x, open);
+    const ran = x.status !== "failed";
+    const usedModal = ran ? span(x.created_at, endAt) : "";
+    const estKrw = ran ? Math.round(Math.max(0, (new Date(endAt) - new Date(x.created_at)) / 3600_000) * hrRate * rate) : null;
+    const endTitle = !open && ran && endAt ? (x.ended_at && endAt === x.ended_at ? "종료 " + when(x.ended_at) : "마지막 확인 " + when(endAt)) : "";
     return `<tr><td title="${esc(who(x.user_id))}">${esc(whoName(x.user_id))}</td>` +
       `<td><span class="pill ${x.status === "failed" ? "bad" : open ? "good" : ""}">${x.status === "failed" ? "실패" : open ? "사용 중" : "종료"}</span></td>` +
       `<td>${esc(x.model)}</td>` +
-      `<td title="${x.ended_at ? "종료 " + when(x.ended_at) : ""}">${when(x.created_at)}<span class="sub">${usedModal}${open ? " (사용 중)" : ""}</span></td>` +
+      `<td title="${endTitle}">${when(x.created_at)}<span class="sub">${usedModal}${open ? " (사용 중)" : ""}</span></td>` +
       `<td class="num">${estKrw == null ? "" : won(estKrw)}</td>` +
       `<td class="note">${esc([x.platform, x.stop_reason, x.error].filter(Boolean).join(" · "))}</td>` +
       `<td style="white-space:nowrap">${open && x.watch_token && !mineRun
