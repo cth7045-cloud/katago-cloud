@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 이 파일은 katago-cloud 저장소의 review/ 에 있어 KataGo Cloud 주소(/review/)로도 열린다: 그쪽이면 바둑 복기 사이트로 -->
+<script>if (location.hostname === "katago-cloud.onrender.com") location.replace("https://baduk-review.onrender.com/" + location.hash);</script>
+<meta name="theme-color" content="#fafbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)">
+<title>바둑 복기 · 9단이 직접 쓰는 복기 리포트</title>
+<meta name="description" content="타이젬·한큐 9단이 내 기보를 한 수씩 직접 보고 복기 리포트를 써 드립니다. AI 자동 분석이 아닌 사람의 복기 — 간단 복기 2,000원, 상세 복기 5,000원.">
+<link rel="canonical" href="https://baduk-review.onrender.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="바둑 복기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="바둑 복기 · 9단이 직접 쓰는 복기 리포트">
+<meta property="og:description" content="타이젬·한큐 9단이 내 기보를 한 수씩 직접 보고 복기 리포트를 써 드립니다.">
+<meta property="og:url" content="https://baduk-review.onrender.com/">
+<meta property="og:image" content="https://baduk-review.onrender.com/icons/icon-light-512-maskable.png">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="icons/icon-light-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="바둑 복기">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="review.css">
+<script src="theme.js"></script>
+<script src="biz.js" defer></script>   <!-- 사업자 정보: 아래쪽 data-biz 칸 (KataGo Cloud와 같은 파일) -->
+</head>
+<body>
+<main>
+  <!-- 로그인 전: 소개 + 로그인·회원가입 (KataGo Cloud와 같은 계정 — 같은 Supabase) -->
+  <section id="authView" class="hidden">
+    <div class="wrap rv-hero">
+      <div>
+        <div class="hero-top"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>바둑 복기</a></div>
+        <h1>9단이 직접 쓰는<br>복기 리포트</h1>
+        <!-- 소개(2026-12-03 사용자 "타이젬9단,한큐9단,아마5단,바둑지도사3급 경력 … 카타고가 아닌 저 경력을 가진 사람이 직접 복기리포트를
+             작성해준다는 설명" · "합리적인 가격에 9단의 복기를 받아보세요 이런느낌"). '9단'만 쓰면 프로 9단으로 읽힐 수 있어 타이젬·한큐를 붙임 -->
+        <p class="lede">합리적인 가격으로 타이젬·한큐 9단의 복기를 받아 보세요. AI 자동 분석이 아니라, 기보를 한 수씩 직접 보고 써 드립니다.</p>
+        <ul class="rq-creds">
+          <li><span>타이젬</span><b>9단</b></li>
+          <li><span>한큐</span><b>9단</b></li>
+          <li><span>아마</span><b>5단</b></li>
+          <li><span>바둑지도사</span><b>3급 자격</b></li>
+        </ul>
+        <!-- 받는 기력(2026-12-04 사용자 "타이젬 기준 6단까지만 신청 받습니다. 이런식으로") — 막지는 않음, 7단 이상은 '진행 못 함'으로 전액 환불 -->
+        <p class="rq-limit">타이젬 기준 6단까지만 신청받습니다. 7단 이상은 요청을 받지 않습니다.</p>
+        <div class="rq-prices">
+          <div><b>간단 복기</b><span data-rq-price="simple">2,000원</span></div>
+          <div><b>상세 복기</b><span data-rq-price="detail">5,000원</span></div>
+        </div>
+      </div>
+      <div class="panel auth-card">
+        <div class="tabs" data-mode="login"><button id="tabLogin" class="on" type="button">로그인</button><button id="tabSignup" type="button">회원가입</button></div>
+        <form id="authForm" class="stack">
+          <label class="field hidden" id="nameField">이름<input id="realName" autocomplete="name" minlength="2" maxlength="30"></label>
+          <label class="field">이메일<input id="email" type="email" autocomplete="email" required></label>
+          <label class="field">비밀번호<input id="password" type="password" autocomplete="current-password" minlength="8" required></label>
+          <label class="check age-check hidden" id="ageField"><input type="checkbox" id="ageOk"> 만 14세 이상입니다</label>
+          <label class="check agree hidden" id="agreeField"><input type="checkbox" id="agreeOk"> 이용약관에 동의하고 개인정보 처리방침을 확인했습니다</label>
+          <p class="small agree-links hidden" id="agreeLinks" style="margin:0"><a data-kc="policy.html#terms" target="_blank" rel="noopener">이용약관</a> · <a data-kc="policy.html#privacy" target="_blank" rel="noopener">개인정보 처리방침</a></p>
+          <button class="primary" id="authButton" type="submit">로그인</button>
+          <div class="error" id="authError"></div>
+        </form>
+        <!-- Google 로그인: Supabase에서 Google이 켜져 있을 때만 (KataGo Cloud와 같게) -->
+        <div class="oauth hidden" id="oauthBox">
+          <div class="or"><span>또는</span></div>
+          <button type="button" class="g-btn" id="googleBtn"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Google로 계속</button>
+        </div>
+        <p class="auth-note">KataGo Cloud 계정으로 로그인할 수 있습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 로그인 뒤: 받는지 · 값 · 요청하기 · 내 요청 -->
+  <section id="appView" class="hidden">
+    <header class="bar rv-bar">
+      <div class="wrap">
+        <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>바둑 복기</a>
+        <a class="rv-bal" data-kc="#charge" target="_blank" rel="noopener" title="충전 (KataGo Cloud)"><span class="k">잔액</span><span id="balance">-</span></a>
+        <button type="button" class="quiet" id="logout">로그아웃</button>
+      </div>
+    </header>
+    <div class="wrap app narrow rv-app">
+      <h1 class="page-title">복기 요청</h1>
+      <section class="cardx rq-intro">
+        <h2>사람이 직접 쓰는 복기 리포트</h2>
+        <p>합리적인 가격으로 타이젬·한큐 9단의 복기를 받아 보세요. AI 자동 분석이 아니라, 기보를 한 수씩 직접 보고 써 드립니다.</p>
+        <ul class="rq-creds">
+          <li><span>타이젬</span><b>9단</b></li>
+          <li><span>한큐</span><b>9단</b></li>
+          <li><span>아마</span><b>5단</b></li>
+          <li><span>바둑지도사</span><b>3급 자격</b></li>
+        </ul>
+        <p class="rq-limit">타이젬 기준 6단까지만 신청받습니다. 7단 이상은 요청을 받지 않습니다.</p>
+      </section>
+      <section class="cardx rq-top">
+        <p class="rq-state hidden" id="rqState"></p>
+        <div class="rq-prices">
+          <div><b>간단 복기</b><span data-rq-price="simple">2,000원</span></div>
+          <div><b>상세 복기</b><span data-rq-price="detail">5,000원</span></div>
+        </div>
+        <button type="button" class="primary" id="rqNew" disabled>복기 요청하기</button>
+      </section>
+      <section class="cardx">
+        <div class="hd"><b>내 요청</b></div>
+        <p class="muted rq-empty hidden" id="rqErr">요청 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
+        <div class="rq-list" id="rqList"></div>
+      </section>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <a data-kc="policy.html#terms">이용약관</a>
+      <a data-kc="policy.html#privacy"><b>개인정보 처리방침</b></a>
+      <a data-kc="policy.html#refund">환불 규정</a>
+      <a data-kc="#support">1:1 문의</a>
+      <a data-kc="">KataGo Cloud</a>
+      <span class="grow"></span>
+      <span class="muted">© 2026 바둑 복기</span>
+      <p class="foot-note">바둑 복기는 KataGo Cloud가 운영하며, 같은 계정과 잔액을 씁니다.</p>
+      <p class="foot-biz" data-biz hidden></p>
+    </div>
+  </footer>
+</main>
+
+<!-- 복기 요청하기: 내 기보 한 판 또는 기보 파일(내 기보에도 저장) · 간단/상세 · 내 돌 · 내 기력 · 요청 내용 → 잔액에서 결제 -->
+<dialog id="rqDlg" class="sheet fox-dlg rq-dlg" aria-label="복기 요청">
+  <form class="stack" id="rqForm" novalidate>
+    <div class="row"><h2 class="grow" style="margin:0">복기 요청</h2><button type="button" class="quiet" id="rqClose">닫기</button></div>
+    <div class="seg rv-src" id="rqSrc" role="group" aria-label="기보"><button type="button" data-v="mine" aria-pressed="true">내 기보</button><button type="button" data-v="file" aria-pressed="false">파일 올리기</button></div>
+    <div class="stack" id="rqMinePart">
+      <input type="search" id="rqFind" placeholder="찾기: 제목·대국자·날짜·결과" autocomplete="off" enterkeyhint="search" aria-label="기보 찾기">
+      <div class="scroll-box fox-list rq-pick">
+        <table><thead><tr><th></th><th>기보</th><th class="num">수</th></tr></thead><tbody id="rqRows"></tbody></table>
+      </div>
+    </div>
+    <div class="rv-file hidden" id="rqFilePart">
+      <input type="file" id="rqFileIn" accept=".sgf,.gib,.ngf,.ugf,.ugi,.mgt" aria-label="기보 파일">
+      <div class="rv-picked hidden" id="rqPicked"></div>
+      <div class="rv-picked-meta hidden" id="rqPickedMeta"></div>
+      <button type="button" id="rqFileBtn">기보 파일 고르기</button>
+      <div class="error" id="rqFileErr"></div>
+    </div>
+    <div class="rq-field"><span class="lab">종류</span>
+      <div class="seg" id="rqKind" role="group" aria-label="종류"><button type="button" data-v="simple" aria-pressed="true"><span>간단 복기<i class="rq-dot"> · </i></span><span data-rq-price="simple">2,000원</span></button><button type="button" data-v="detail" aria-pressed="false"><span>상세 복기<i class="rq-dot"> · </i></span><span data-rq-price="detail">5,000원</span></button></div>
+    </div>
+    <div class="rq-field"><span class="lab">내 돌</span>
+      <div class="seg" id="rqSide" role="group" aria-label="내 돌"><button type="button" data-v="" aria-pressed="true">선택 안 함</button><button type="button" data-v="B" aria-pressed="false">흑</button><button type="button" data-v="W" aria-pressed="false">백</button></div>
+    </div>
+    <label class="rq-field"><span class="lab">내 기력 (선택)</span><input type="text" id="rqRank" maxlength="30" placeholder="예: 타이젬 5단, 한큐 3단" autocomplete="off"></label>
+    <label class="rq-field"><span class="lab">요청 내용 (선택)</span><textarea id="rqNote" rows="3" maxlength="1000" placeholder="봐 주었으면 하는 장면이나 궁금한 점"></textarea></label>
+    <p class="small rq-msg" id="rqMsg" style="margin:0"></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="rqCancel">취소</button><button type="submit" class="primary" id="rqPay" disabled>결제하고 요청</button></div>
+  </form>
+</dialog>
+
+<!-- 약관 동의: 동의한 판(profiles.terms_version)이 TERMS_VERSION보다 낮은 회원 (KataGo Cloud index.html과 같게) -->
+<dialog id="termsDlg" class="sheet" aria-label="약관 동의">
+  <div class="stack">
+    <h2 style="margin:0">약관 동의</h2>
+    <p class="muted small" style="margin:0">바둑 복기(KataGo Cloud)를 이용하려면 아래 내용에 동의해 주세요.</p>
+    <p class="small" style="margin:0"><a data-kc="policy.html#terms" target="_blank" rel="noopener">이용약관</a> · <a data-kc="policy.html#privacy" target="_blank" rel="noopener">개인정보 처리방침</a> · <a data-kc="policy.html#refund" target="_blank" rel="noopener">환불 규정</a></p>
+    <label class="check agree"><input type="checkbox" id="termsAge"> 만 14세 이상입니다</label>
+    <label class="check agree"><input type="checkbox" id="termsOk"> 이용약관에 동의하고 개인정보 처리방침을 확인했습니다</label>
+    <div class="error" id="termsError"></div>
+    <button class="primary" type="button" id="termsYes" disabled>동의하고 계속</button>
+    <button type="button" id="termsNo">동의하지 않음</button>
+  </div>
+</dialog>
+
+<!-- the page's code did not start (its library could not be downloaded, an old browser): say so instead of a blank page -->
+<script>
+setTimeout(function () {
+  if (window.__rvStarted) return;
+  var d = document.createElement("p"); d.id = "bootFail"; d.className = "wrap";
+  d.style.cssText = "padding-top:40px;color:var(--muted)";
+  d.textContent = "화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고침해 주세요.";
+  document.querySelector("main").prepend(d);
+}, 9000);
+</script>
+<script type="module">
+// 바둑 복기 (baduk-review.onrender.com, 2026-12-21 — 사용자 "저번에 만든 복기 요청 서비스를 사이트 별도로 렌더에 만들어서 분리해줘":
+// 계정·잔액은 KataGo Cloud와 같게, KataGo Cloud 메뉴에서는 완전히 뺌, 내 기보 + SGF 올리기, 주소 baduk-review).
+// The member's own requests (DB review_requests, RLS own), asked with request_review (paid from the balance as asked, 운영
+// 관리자 pay nothing) on a 내 기보 game or a file saved to 내 기보 first; cancelled before an admin opens it, or turned
+// down: the money comes back. The report opens on this site's copy of the analysis screen (analysis.html#rvview=, the
+// build copies it with data-site="review"). 충전·1:1 문의·약관 are KataGo Cloud's pages (KC).
+import { sb, $, esc, won, when, toast } from "./app.js";
+import { SUPABASE_KEY, SUPABASE_URL, TERMS_VERSION } from "./config.js";
+import { readKifuFile, gzip64, KIFU_ACCEPT } from "./kifu.js";
+window.__rvStarted = true;
+$("bootFail")?.remove();
+
+const KC = "https://katago-cloud.onrender.com/";
+for (const a of document.querySelectorAll("[data-kc]")) a.href = KC + a.dataset.kc;
+$("rqFileIn").accept = KIFU_ACCEPT;
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const opAdmin = (p) => !!p?.is_admin && !p?.admin_limited;   // = index.html: 운영 관리자 pay nothing
+
+// ------------------------------------------------------------------ 로그인·회원가입 (= KataGo Cloud index.html, 비밀번호 찾기는 메일 발송 전이라 없음)
+let mode = "login", profile = null, entered = false;
+function setMode(m) {
+  mode = m;
+  document.querySelector(".tabs").dataset.mode = m;
+  $("tabLogin").classList.toggle("on", m === "login"); $("tabSignup").classList.toggle("on", m === "signup");
+  $("nameField").classList.toggle("hidden", m === "login"); $("realName").required = m === "signup";
+  $("ageField").classList.toggle("hidden", m === "login"); $("ageOk").required = m === "signup";
+  $("agreeField").classList.toggle("hidden", m === "login"); $("agreeOk").required = m === "signup";
+  $("agreeLinks").classList.toggle("hidden", m === "login");
+  $("authButton").textContent = m === "login" ? "로그인" : "회원가입";
+  $("password").autocomplete = m === "login" ? "current-password" : "new-password";
+  $("authError").textContent = "";
+}
+$("tabLogin").onclick = () => setMode("login");
+$("tabSignup").onclick = () => setMode("signup");
+$("authForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("authButton").disabled = true; $("authError").textContent = "";
+  const email = $("email").value.trim().toLowerCase(), password = $("password").value;
+  try {
+    if (mode === "signup") {
+      if (!$("ageOk").checked) { $("authError").textContent = "만 14세 이상만 가입할 수 있습니다."; return; }
+      if (!$("agreeOk").checked) { $("authError").textContent = "이용약관에 동의해야 가입할 수 있습니다."; return; }
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name: $("realName").value.trim(), terms: TERMS_VERSION } } });
+      if (error) throw error;
+      if (!data.session) { $("authError").textContent = "가입 확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요."; return; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+  } catch (err) {
+    const msg = String(err.message || err);
+    $("authError").textContent = /Invalid login/i.test(msg) ? "이메일 또는 비밀번호가 맞지 않습니다."
+      : /already registered/i.test(msg) ? "이미 가입된 이메일입니다." : /Email not confirmed/i.test(msg) ? "가입 확인 메일의 링크를 먼저 눌러 주세요."
+      : /Password should be/i.test(msg) ? "비밀번호는 8자 이상으로 정해 주세요." : msg;
+  } finally { $("authButton").disabled = false; }
+};
+$("logout").onclick = () => sb.auth.signOut();
+// Google (shown once it is on in Supabase; the address must be in its allowed redirect list)
+fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } })
+  .then((r) => r.json()).then((st) => { $("oauthBox").classList.toggle("hidden", !st?.external?.google); }).catch(() => {});
+{
+  const q = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  if (q.get("error_description")) {
+    const code = q.get("error_code") || "", why = q.get("error_description");
+    const msg = /otp_expired|link is invalid|has expired/i.test(code + why) ? "메일의 링크가 만료되었거나 이미 쓰였습니다. 메일을 다시 받아 주세요."
+      : /access_denied/i.test(q.get("error") || "") ? "" : `로그인에 실패했습니다: ${why}`;
+    history.replaceState(null, "", location.pathname);
+    lsSet("kgv.gTerms", null);
+    if (msg) setTimeout(() => { $("authError").textContent = msg; }, 0);
+  }
+}
+$("googleBtn").onclick = async () => {
+  $("authError").textContent = "";
+  if (mode === "signup" && !$("ageOk").checked) { $("authError").textContent = "만 14세 이상만 가입할 수 있습니다."; return; }
+  if (mode === "signup" && !$("agreeOk").checked) { $("authError").textContent = "이용약관에 동의해야 가입할 수 있습니다."; return; }
+  lsSet("kgv.gTerms", mode === "signup" ? String(TERMS_VERSION) : null);
+  $("googleBtn").disabled = true;
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+  if (error) { $("googleBtn").disabled = false; $("authError").textContent = String(error.message || error); }
+};
+
+// ------------------------------------------------------------------ 약관 동의 (= index.html checkTerms)
+let termsNew = false;
+async function agreeTerms() {
+  const { data, error } = await sb.rpc("agree_terms", { p_version: TERMS_VERSION });
+  if (error) return false;
+  if (profile) profile.terms_version = Number(data) || TERMS_VERSION;
+  return true;
+}
+async function checkTerms() {
+  if (!profile || (Number(profile.terms_version) || 0) >= TERMS_VERSION) return;
+  if (lsGet("kgv.gTerms") === String(TERMS_VERSION)) { lsSet("kgv.gTerms", null); if (await agreeTerms()) return; }
+  const u = (await sb.auth.getUser()).data.user, ids = u?.identities || [];
+  termsNew = !!u && !ids.some((i) => i.provider === "email") && Date.now() - new Date(u.created_at).getTime() < 10 * 60e3;
+  $("termsAge").checked = $("termsOk").checked = false; $("termsYes").disabled = true; $("termsError").textContent = "";
+  if (!$("termsDlg").open) $("termsDlg").showModal();
+}
+$("termsDlg").addEventListener("cancel", (ev) => ev.preventDefault());
+for (const id of ["termsAge", "termsOk"]) $(id).onchange = () => { $("termsYes").disabled = !($("termsAge").checked && $("termsOk").checked); };
+$("termsYes").onclick = async () => {
+  $("termsYes").disabled = true;
+  if (await agreeTerms()) { $("termsDlg").close(); return; }
+  $("termsError").textContent = "동의를 저장하지 못했습니다. 다시 눌러 주세요.";
+  $("termsYes").disabled = false;
+};
+$("termsNo").onclick = async () => {
+  $("termsNo").disabled = true;
+  if (termsNew) { try { const { api } = await import("./app.js"); await api("/me/delete", {}); } catch {} }
+  $("termsDlg").close(); $("termsNo").disabled = false;
+  await sb.auth.signOut();
+  $("authError").textContent = termsNew ? "이용약관에 동의해야 가입할 수 있습니다."
+    : "이용약관에 동의해야 서비스를 이용할 수 있습니다. 탈퇴나 환불은 이용약관의 문의처로 요청해 주세요.";
+};
+
+sb.auth.onAuthStateChange((_event, s) => {
+  if (s && !entered) { entered = true; setTimeout(enter, 0); }
+  else if (!s) leave();
+});
+function leave() {
+  entered = false; profile = null; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-";
+  if ($("rqDlg").open) $("rqDlg").close();
+  $("appView").classList.add("hidden"); $("authView").classList.remove("hidden");
+}
+async function enter() {
+  $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
+  await loadProfile();
+  rqLoad();
+  checkTerms().catch(() => {});
+}
+async function loadProfile() {
+  const { data } = await sb.from("profiles").select("*").single();
+  if (!data) return;
+  profile = data;
+  $("balance").textContent = opAdmin(profile) ? "운영 관리자" : won(profile.balance_krw);
+  if ($("rqDlg").open) rqSum();
+}
+
+// ------------------------------------------------------------------ 내 기보 (KataGo Cloud에서 저장한 것 + 여기서 올린 것)
+let mine = [], mineAt = 0;
+async function loadMine() {
+  const uid = (await sb.auth.getSession()).data.session?.user?.id;
+  if (!uid) return;
+  const { data, error } = await sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,board_size,updated_at")
+    .eq("user_id", uid).is("study", null).order("updated_at", { ascending: false }).limit(1000);
+  if (!error) { mine = data || []; mineAt = Date.now(); }
+}
+const sizeTag = (k) => (k.board_size && k.board_size !== 19 ? `<span class="size-tag">${k.board_size}줄</span>` : "");
+function resultWords(re) {   // = index.html: "B+R" also found by 흑 불계승
+  const m = /^\s*([BW])\s*\+\s*(.*)$/i.exec(re || "");
+  if (!m) return /^(0|draw|jigo)$/i.test((re || "").trim()) ? "무승부" : (re || "");
+  const who = m[1].toUpperCase() === "B" ? "흑" : "백", how = m[2].trim();
+  const num = /^\d+(\.\d+)?$/.test(how) ? String(Number(how)) : how;
+  return `${re} ${who}승 ${who} 승 ` + (/^r/i.test(how) ? `${who}불계승 불계` : /^\d/.test(how) ? `${who}${num}집승 ${num}집` : how);
+}
+
+// ------------------------------------------------------------------ 복기 요청 (KataGo Cloud index.html #reviews에서 옮김, 2026-12-03~)
+const RQ_KIND = { simple: "간단 복기", detail: "상세 복기" };
+const RQ_STATUS = { requested: ["접수", ""], working: ["작성 중", "warn"], done: ["도착", "good"], canceled: ["취소함", ""], rejected: ["진행 못 함", "bad"] };
+let rqPrice = { simple: 2000, detail: 5000 }, rqRows = [], rqKind = "simple", rqSide = "", rqKifu = null, rqBusy = false;
+let rqSrc = "mine", rqUp = null;   // 파일 올리기: {file, k: readKifuFile's, id: once saved to 내 기보 (a retry asks with it, not a 2nd copy)}
+function showPrices() {
+  document.querySelectorAll("[data-rq-price]").forEach((el) => { el.textContent = won(rqPrice[el.dataset.rqPrice]); });
+}
+sb.rpc("review_prices").then(({ data }) => { if (data && data.simple) { rqPrice = data; showPrices(); } }, () => {});   // logged out too
+async function rqLoad() {
+  const [{ data, error }, pr] = await Promise.all([
+    sb.from("review_requests").select("id,kind,price_krw,paid_krw,refunded_krw,side,note,my_rank,title,kifu_id,status,reply,created_at,done_at")
+      .order("created_at", { ascending: false }).limit(100),
+    sb.rpc("review_prices")]);
+  if (pr.data && pr.data.simple) rqPrice = pr.data;
+  showPrices();
+  // taking requests or not (admin switch, app_settings.review_open — user 2026-12-03 "요청 받을 수 있는 상태다,아니다 표시되게")
+  const open = rqPrice.open === true, known = typeof rqPrice.open === "boolean";
+  $("rqState").classList.toggle("hidden", !known);
+  $("rqState").classList.toggle("on", open);
+  $("rqState").textContent = open ? "지금 요청을 받고 있습니다" : "지금은 요청을 받지 않습니다";
+  $("rqNew").disabled = !open;
+  $("rqErr").classList.toggle("hidden", !error);
+  if (error) { $("rqList").innerHTML = ""; return; }
+  rqRows = data || []; rqShow();
+  if ($("rqDlg").open) rqPickShow();
+}
+function rqShow() {
+  $("rqList").innerHTML = rqRows.map((q) => {
+    const [label, cls] = RQ_STATUS[q.status] || [q.status, ""];
+    const money = q.refunded_krw ? `${won(q.refunded_krw)} 환불` : q.paid_krw ? won(q.paid_krw) : "결제 없음";
+    const meta = [RQ_KIND[q.kind] || "복기", money, `${when(q.created_at)} 요청`].join(" · ");
+    const act = q.status === "done" ? `<a class="btn primary" href="analysis.html?v=${Date.now()}#rvview=${q.id}">리포트 보기</a>`
+      : q.status === "requested" ? `<button type="button" class="quiet" data-rq-cancel="${q.id}">취소</button>` : "";
+    return `<div class="rq-item"><div class="rq-main"><b>${esc(q.title)}</b><span class="rq-meta">${esc(meta)}</span>` +
+      (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") +
+      `</div><div class="rq-side"><span class="pill ${cls}">${label}</span>${act}</div></div>`;
+  }).join("") || `<p class="muted rq-empty">아직 요청한 복기가 없습니다.</p>`;
+}
+function rqPickShow() {   // 내 기보 (any with moves), one picked; a game asked for and not yet answered can't be again
+  const words = $("rqFind").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const busy = new Set(rqRows.filter((q) => q.status === "requested" || q.status === "working").map((q) => q.kifu_id));
+  if (busy.has(rqKifu)) rqKifu = null;
+  const games = mine.filter((k) => k.moves > 0 && words.every((w) => [k.title, k.black, k.white, k.game_date, resultWords(k.result)].join(" ").toLowerCase().includes(w)));
+  $("rqRows").innerHTML = games.map((k) => {
+    const on = busy.has(k.id);
+    return `<tr class="${on ? "muted" : "pick"}"><td><input type="radio" name="rqKifu" value="${k.id}"${on ? " disabled" : ""}${k.id === rqKifu ? " checked" : ""} aria-label="${esc(k.title)} 고르기"></td>` +
+      `<td>${sizeTag(k)}<b>${esc(k.title)}</b>${k.game_date ? `<span class="mine-meta">${esc(k.game_date)}</span>` : ""}</td><td class="num">${on ? "요청 중" : k.moves + "수"}</td></tr>`;
+  }).join("") || `<tr><td colspan="3" class="muted">${mine.some((k) => k.moves > 0) ? "찾는 기보가 없습니다." : "아직 저장한 기보가 없습니다."}</td></tr>`;
+  rqSum();
+}
+function rqSum() {   // the balance before and after, and the button
+  const price = rqPrice[rqKind] || 0, op = opAdmin(profile), bal = profile ? profile.balance_krw : 0, low = !op && bal < price;
+  $("rqMsg").innerHTML = op ? "운영 관리자는 결제하지 않습니다." : low ? `잔액 ${won(bal)} · 잔액이 부족합니다. <a href="${KC}#charge" target="_blank" rel="noopener">충전하기</a>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
+  $("rqMsg").classList.toggle("bad", low);
+  $("rqPay").textContent = rqBusy ? "요청하는 중…" : op ? "요청하기" : `${won(price)} 결제하고 요청`;
+  const picked = rqSrc === "file" ? !!(rqUp && rqUp.k) : !!rqKifu;
+  $("rqPay").disabled = rqBusy || !picked || low || rqPrice.open !== true;
+  if (rqPrice.open !== true) { $("rqMsg").textContent = "지금은 복기 요청을 받지 않습니다."; $("rqMsg").classList.add("bad"); }
+}
+function rqSrcShow() {
+  for (const x of $("rqSrc").children) x.setAttribute("aria-pressed", x.dataset.v === rqSrc);
+  $("rqMinePart").classList.toggle("hidden", rqSrc !== "mine");
+  $("rqFilePart").classList.toggle("hidden", rqSrc !== "file");
+  const k = rqUp && rqUp.k;
+  $("rqPicked").classList.toggle("hidden", !k); $("rqPickedMeta").classList.toggle("hidden", !k);
+  if (k) {
+    $("rqPicked").textContent = k.title;
+    $("rqPickedMeta").textContent = [rqUp.file.name, k.board_size !== 19 ? `${k.board_size}줄` : "", `${k.moves}수`].filter(Boolean).join(" · ");
+  }
+  $("rqFileBtn").textContent = k ? "다른 파일 고르기" : "기보 파일 고르기";
+  rqSum();
+}
+$("rqNew").onclick = async () => {
+  if (rqPrice.open !== true) return;
+  $("rqNew").disabled = true;
+  if (!mineAt || Date.now() - mineAt > 30e3) await loadMine();
+  $("rqNew").disabled = rqPrice.open !== true;
+  rqKifu = null; rqKind = "simple"; rqSide = ""; rqSrc = "mine"; rqUp = null; $("rqFind").value = ""; $("rqNote").value = ""; $("rqFileIn").value = ""; $("rqFileErr").textContent = "";
+  // 내 기력 (user 2026-12-04 "복기 요청할 때 본인의 기력 적는칸"): what they wrote last time
+  $("rqRank").value = (rqRows.find((q) => q.my_rank) || {}).my_rank || "";
+  for (const id of ["rqKind", "rqSide"]) for (const x of $(id).children) x.setAttribute("aria-pressed", x.dataset.v === (id === "rqKind" ? rqKind : rqSide));
+  rqPickShow(); rqSrcShow(); $("rqDlg").showModal();
+};
+for (const id of ["rqKind", "rqSide"]) $(id).onclick = (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  if (id === "rqKind") rqKind = b.dataset.v; else rqSide = b.dataset.v;
+  for (const x of $(id).children) x.setAttribute("aria-pressed", x === b);
+  rqSum();
+};
+$("rqSrc").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) { rqSrc = b.dataset.v; rqSrcShow(); } };
+$("rqFind").oninput = rqPickShow;
+$("rqRows").addEventListener("click", (e) => {   // the whole row picks it
+  const tr = e.target.closest("tr"), r = tr && tr.querySelector("input"); if (!r || r.disabled) return;
+  r.checked = true; rqKifu = r.value; rqSum();
+});
+// 파일 올리기: read here (SGF·타이젬 GIB·NGF·UGF → SGF), saved to 내 기보 only when the request is sent
+async function rqTakeFile(file) {
+  if (!file) return;
+  $("rqFileErr").textContent = "";
+  try { rqUp = { file, k: await readKifuFile(file), id: null }; }
+  catch (err) { rqUp = null; $("rqFileErr").textContent = err.message || "기보 파일을 읽지 못했습니다."; }
+  rqSrcShow();
+}
+$("rqFileBtn").onclick = () => $("rqFileIn").click();
+$("rqFileIn").onchange = () => rqTakeFile($("rqFileIn").files[0]);
+for (const ev of ["dragenter", "dragover"]) $("rqFilePart").addEventListener(ev, (e) => { e.preventDefault(); $("rqFilePart").classList.add("over"); });
+for (const ev of ["dragleave", "drop"]) $("rqFilePart").addEventListener(ev, () => $("rqFilePart").classList.remove("over"));
+$("rqFilePart").addEventListener("drop", (e) => { e.preventDefault(); rqTakeFile(e.dataTransfer.files[0]); });
+async function rqSaveUpload() {   // the file → a new 내 기보 game (its id), once
+  if (rqUp.id) return rqUp.id;
+  const k = rqUp.k, zip = typeof CompressionStream === "function";
+  const data = zip ? await gzip64(k.sgf) : k.sgf;
+  if (data.length > 2e6 && !profile?.is_admin) throw new Error("기보가 너무 큽니다(2MB 초과).");
+  const row = { title: k.title, black: k.black, white: k.white, result: k.result, game_date: k.game_date, moves: k.moves, analyzed: 0,
+                board_size: k.board_size, encoding: zip ? "gzip-b64" : "plain", data };
+  const { data: saved, error } = await sb.from("saved_kifu").insert(row).select("id,title,black,white,result,game_date,moves,board_size,updated_at").single();
+  if (error) throw new Error(/300|100(판|개)/.test(error.message) ? error.message : "내 기보에 저장하지 못했습니다: " + error.message);
+  rqUp.id = saved.id; mine.unshift(saved);
+  return saved.id;
+}
+$("rqClose").onclick = $("rqCancel").onclick = () => $("rqDlg").close();
+$("rqDlg").addEventListener("click", (e) => { if (e.target === $("rqDlg")) $("rqDlg").close(); });   // backdrop
+$("rqForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const fromFile = rqSrc === "file";
+  if (rqBusy || (fromFile ? !(rqUp && rqUp.k) : !rqKifu)) return;
+  const kind = rqKind;
+  rqBusy = true; rqSum();
+  let id = rqKifu, title = (mine.find((x) => x.id === rqKifu) || {}).title, error = null;
+  try {
+    if (fromFile) { id = await rqSaveUpload(); title = rqUp.k.title; }
+    ({ error } = await sb.rpc("request_review", { p_kifu: id, p_kind: kind, p_side: rqSide || null, p_note: $("rqNote").value.trim(), p_rank: $("rqRank").value.trim() }));
+  } catch (err) { error = err; }
+  rqBusy = false; rqSum();
+  if (error) { $("rqMsg").textContent = error.message || "요청하지 못했습니다."; $("rqMsg").classList.add("bad"); return; }
+  $("rqDlg").close();
+  toast(`'${title || "기보"}' ${RQ_KIND[kind]}를 요청했습니다` + (fromFile ? " · 기보는 내 기보에도 저장했습니다" : ""));
+  loadProfile(); rqLoad();
+};
+$("rqList").onclick = async (e) => {
+  const cancel = e.target.closest("[data-rq-cancel]");
+  const q = cancel && rqRows.find((x) => x.id === cancel.dataset.rqCancel); if (!q) return;
+  if (!confirm(`'${q.title}' 복기 요청을 취소할까요?` + (q.paid_krw ? `\n결제한 ${won(q.paid_krw)}은 잔액으로 돌려드립니다.` : ""))) return;
+  cancel.disabled = true;
+  const { error } = await sb.rpc("cancel_review_request", { p_req: q.id });
+  if (error) toast("취소하지 못했습니다: " + error.message, true);
+  else { toast("요청을 취소했습니다" + (q.paid_krw ? ` · ${won(q.paid_krw)} 환불` : "")); loadProfile(); }
+  rqLoad();
+};
+// back on the page (charged on KataGo Cloud, or the report came meanwhile)
+let backAt = 0;
+function back() { if (!profile || document.hidden || Date.now() - backAt < 3000) return; backAt = Date.now(); loadProfile(); rqLoad(); }
+addEventListener("focus", back);
+document.addEventListener("visibilitychange", back);
+setMode("login");
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+#!/bin/sh
+# 바둑 복기 사이트(https://baduk-review.onrender.com, Render 정적 사이트 baduk-review) 빌드 — 2026-12-21.
+# Render가 저장소 맨 위에서 `sh review/build.sh`를 돌리고 review/dist 를 올린다. 이 폴더의 파일 + KataGo Cloud와 함께 쓰는 파일
+# (로그인·DB 연결 app.js·config.js, 모양 style.css·theme.js, 사업자 정보 biz.js) + 리포트 보기용 분석 화면(analysis.html, 그 그림 assets/).
+# 분석 화면은 <html lang="ko">에 data-site="review"를 붙여 복사한다 — 그 표시가 있으면 복기 리포트 보기만 하는 화면이 된다(analysis.html REVIEW_SITE).
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(dirname "$here")
+out="$here/dist"
+rm -rf "$out"
+mkdir -p "$out/icons"
+cp "$here/index.html" "$here/review.css" "$here/kifu.js" "$here/i18n.js" "$here/sw.js" "$here/manifest.json" "$here/robots.txt" "$here/sitemap.xml" "$out/"
+cp "$here"/icons/*.png "$out/icons/"
+for f in app.js config.js style.css theme.js biz.js; do cp "$root/$f" "$out/"; done
+cp -R "$root/assets" "$out/assets"
+sed 's/^<html lang="ko">$/<html lang="ko" data-site="review">/' "$root/analysis.html" > "$out/analysis.html"
+grep -q '^<html lang="ko" data-site="review">$' "$out/analysis.html" || { echo 'build: analysis.html has no <html lang="ko"> line' >&2; exit 1; }
+echo "build: $(find "$out" -type f | wc -l) files in review/dist"

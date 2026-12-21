@@ -1721,6 +1721,10 @@ let scoring = null;   // 계가 on screen: {node, own, dead: Set of points, id, 
 
 // ------------------------------------------------------------------ engine connection
 const hashParams = new URLSearchParams(location.hash.slice(1));
+// 바둑 복기 사이트(baduk-review.onrender.com, 2026-12-21)의 복사본: 사이트 저장소 review/build.sh가 <html data-site="review">를 붙인다.
+// 회원이 받은 복기 리포트(#rvview=, rveView)만 보는 화면 — 이름은 '바둑 복기', 로고는 늘 그 사이트 처음 화면(요청 목록)으로, GPU는 찾지 않는다.
+const REVIEW_SITE = document.documentElement.dataset.site === "review";
+if (REVIEW_SITE && !/^[0-9a-f-]{36}$/.test(hashParams.get("rvview") || "")) location.replace("./");
 const pcPopup = !!window.opener && !matchMedia("(display-mode: standalone)").matches;
 function openPcWindow(url) {
   const x = screen.availLeft || 0, y = screen.availTop || 0;
@@ -7784,7 +7788,8 @@ async function rveView(reqId) {
   document.body.classList.remove("study-open"); document.body.classList.add("rve-on");
   rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: false, view: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null, req: null};
   rve.savedDoc = JSON.stringify(rve.doc);
-  document.title = `${r.title} · 복기 리포트 · KataGo Cloud`;
+  document.title = `${r.title} · 복기 리포트 · ${REVIEW_SITE ? "바둑 복기" : "KataGo Cloud"}`;
+  if (REVIEW_SITE) $("conn").textContent = "복기 리포트";
   $("err").textContent = `복기 리포트 '${r.title}'을(를) 열었습니다`;
   openReview();
   return true;
@@ -7888,7 +7893,8 @@ function rveCover(line, ok, edit) {
     (graded.length ? `<button type="button" class="rve-btn" data-act="ai-scenes">AI가 고른 실수·악수 넣기</button>` : "") + `</div>` : "";
   const summary = edit ? `<h2>총평</h2><textarea class="rve-in" data-f="summary" rows="4" placeholder="대국 전체의 총평">${escHtml(rve.doc.summary)}</textarea>`
     : rve.doc.summary.trim() ? `<h2>총평</h2>${rveParas(rve.doc.summary)}` : "";
-  return `<div class="rv-page rv-cover"><div class="rv-kicker">KataGo Cloud</div><h1>복기 리포트</h1>` +
+  // 관리자가 쓰는 복기 리포트 = 바둑 복기 사이트의 상품 (2026-12-21)
+  return `<div class="rv-page rv-cover"><div class="rv-kicker">바둑 복기</div><h1>복기 리포트</h1>` +
     `<div class="rv-players"><span><i class="rv-st b"></i>${escHtml(i.PB || "흑")}</span><em>vs</em><span><i class="rv-st w"></i>${escHtml(i.PW || "백")}</span></div>` +
     `<div class="rv-meta">${escHtml(meta.join(" · "))}</div>` +
     summary + `<h2>흐름</h2>${graph}<h2>요약</h2>${table}<h2>단계별</h2>${stageTable}<div class="rv-notes-sum">${notes}</div>` +
@@ -9527,9 +9533,10 @@ $("menuBody").addEventListener("click", ev => { const b = ev.target.closest("but
 // either): the logo, marked "‹", leads back to the start page. It was a separate '‹ 홈' button until 2026-10-16.
 // The service worker (sw.js, caches nothing) is the website's; the GPU's own page has none.
 if (!GPU_HOST.test(location.hostname)) {
-  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {
+  if (REVIEW_SITE) document.querySelector(".menubar .brand > span:last-child").textContent = "바둑 복기";
+  if (REVIEW_SITE || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {   // 바둑 복기: 늘 (요청 목록으로)
     const brand = document.querySelector(".menubar .brand");
-    brand.classList.add("home"); brand.title = "처음 화면으로"; brand.setAttribute("role", "link"); brand.tabIndex = 0;
+    brand.classList.add("home"); brand.title = REVIEW_SITE ? "복기 요청 목록으로" : "처음 화면으로"; brand.setAttribute("role", "link"); brand.tabIndex = 0;
     brand.onclick = () => { location.href = "./"; };
     brand.onkeydown = ev => { if (ev.key === "Enter") location.href = "./"; };
   }
@@ -9692,7 +9699,7 @@ function joinBootedGpu(url, t) {
 }
 const LIVE = ["creating", "booting", "setup", "ready", "stopping"];
 async function watchGpu() {
-  if (GPU_HOST.test(location.hostname)) return;
+  if (GPU_HOST.test(location.hostname) || REVIEW_SITE) return;
   let site; try { site = await import("./app.js"); } catch { return; }
   // Opened without a GPU (the top bar's 분석 화면, a saved game, 기보 추가) while the member has one running: show it
   // here, to join or stop it (user report 2026-09-28: a member closed the GPU's screen and found no way to stop it).

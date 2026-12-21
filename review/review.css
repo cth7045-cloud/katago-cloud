@@ -1,0 +1,88 @@
+/* 바둑 복기 (baduk-review.onrender.com, 2026-12-21 — 사용자 "복기 요청 서비스를 사이트 별도로 렌더에 만들어서 분리해줘").
+   KataGo Cloud의 style.css 위에 이 파일만 더한다. 아래 rq-* 는 KataGo Cloud 기보 › 복기 요청(2026-12-03~12-21)에서 옮겨 온 것. */
+
+/* ---------- 위 막대 */
+.rv-bar .wrap { min-height: 60px; }
+.rv-bar .brand { margin-right: auto; }
+.rv-bal { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--soft); color: var(--ink); font-weight: 700; white-space: nowrap; }
+.rv-bal .k { font-size: 13px; font-weight: 600; color: var(--muted); }
+.rv-bal:hover { text-decoration: none; background: var(--line); }
+.rv-bar button.quiet { min-height: 36px; padding: 6px 10px; }
+
+/* ---------- 로그인 전: 소개 | 로그인 칸 */
+.rv-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; padding-top: 28px; padding-bottom: 32px; }
+.rv-hero .hero-top { margin-bottom: 26px; }
+.rv-hero h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.08; font-weight: 800; letter-spacing: -.045em; margin: 0 0 18px; }
+.rv-hero .lede { margin-bottom: 22px; }
+.rv-hero .rq-creds { margin-top: 0; }
+.rv-hero .rq-limit { margin: 14px 0 0; font-size: 14.5px; font-weight: 700; }
+.rv-hero .rq-prices { margin-top: 18px; }
+.rv-hero .auth-card { grid-area: auto; max-width: 420px; width: 100%; justify-self: end; margin: 40px 0 0; }
+.auth-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.auth-card label.field input { box-sizing: border-box; }
+@media (max-width: 860px) {
+  .rv-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .rv-hero .auth-card { justify-self: stretch; max-width: none; margin-top: 0; }
+}
+
+/* ---------- 로그인 뒤 */
+.rv-app { padding-top: 24px; }
+.rv-app .page-title { margin: 4px 0 20px; }
+.seg.rv-src { display: grid; grid-template-columns: 1fr 1fr; }
+.rv-file { display: grid; justify-items: center; gap: 8px; padding: 22px 16px; border: 1.5px dashed var(--line); border-radius: 18px; text-align: center; }
+.rv-file.over { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 6%, transparent); }
+.rv-file input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.rv-file .rv-picked { font-weight: 700; overflow-wrap: anywhere; }
+.rv-file .rv-picked-meta { font-size: 13px; color: var(--muted); }
+.rv-file .error { min-height: 0; }
+
+.rq-intro h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.rq-intro p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
+.rq-creds { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rq-creds li { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.rq-creds span { font-size: 13px; font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
+.rq-creds b { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.rq-intro .rq-limit { margin: 12px 0 0; font-size: 14.5px; font-weight: 700; color: var(--ink); }
+.rq-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rq-prices { display: flex; gap: 10px; flex: 1 1 280px; min-width: 0; }
+.rq-prices > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-radius: 16px; background: var(--soft); }
+.rq-prices b { font-size: 14px; font-weight: 700; color: var(--muted); }
+.rq-prices span { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.rq-top #rqNew { flex: none; }
+.rq-state { flex: 1 0 100%; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; color: var(--muted); }
+.rq-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; flex: none; }
+.rq-state.on { color: var(--good); }
+.rq-state.on::before { opacity: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 18%, transparent); }
+.rq-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.rq-item:first-child { border-top: 0; padding-top: 2px; }
+.rq-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rq-main b { overflow-wrap: anywhere; }
+.rq-meta { font-size: 13px; color: var(--muted); }
+.rq-note, .rq-reply { margin: 4px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rq-note { color: var(--muted); }
+.rq-reply { padding: 8px 12px; border-radius: 12px; background: var(--soft); }
+.rq-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.rq-side .pill { white-space: nowrap; }
+.rq-empty { margin: 0; }
+.rq-dlg .rq-pick { max-height: min(34vh, 300px); }
+.rq-dlg .rq-pick td:first-child, .rq-dlg .rq-pick th:first-child { width: 28px; }
+.rq-dlg .mine-meta { display: block; font-size: 12.5px; color: var(--muted); }
+.rq-field { display: grid; gap: 6px; min-width: 0; }
+.rq-field .lab { font-size: 14px; font-weight: 700; }
+.rq-field .seg { justify-self: start; }
+.rq-field input[type="text"] { width: 100%; box-sizing: border-box; min-width: 0; }
+.rq-field textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; padding: 10px 12px; }
+.rq-dot { font-style: normal; }
+.rq-msg { color: var(--muted); } .rq-msg.bad { color: var(--bad); }
+@media (max-width: 640px) {
+  .rq-top #rqNew { width: 100%; }
+  .rq-creds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rq-prices > div { padding: 12px 12px; }
+  .rq-prices span { font-size: 19px; white-space: nowrap; }   /* "2,000ウォン" kept on one line */
+  .rq-field .seg { justify-self: stretch; }
+  #rqKind { grid-template-columns: 1fr 1fr; }
+  #rqKind button { flex-direction: column; gap: 0; line-height: 1.3; white-space: nowrap; }   /* 이름 / 값 두 줄 */
+  #rqKind .rq-dot { display: none; }
+  .rq-item { flex-wrap: wrap; }
+  .rq-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
+}

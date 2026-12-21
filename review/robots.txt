@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /analysis.html
+Sitemap: https://baduk-review.onrender.com/sitemap.xml
