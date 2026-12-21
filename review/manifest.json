@@ -1,7 +1,7 @@
 {
   "name": "바둑 복기",
   "short_name": "바둑 복기",
-  "description": "타이젬·한큐 9단이 직접 쓰는 복기 리포트",
+  "description": "타이젬·한큐 8~9단이 직접 쓰는 복기 리포트",
   "lang": "ko",
   "id": "./",
   "start_url": "./",
