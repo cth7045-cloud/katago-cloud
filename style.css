@@ -1154,6 +1154,62 @@ html:not([lang="ko"]) [data-ko-only] { display: none !important; }
   .rq-item { flex-wrap: wrap; }
   .rq-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
 }
+/* ---------- 1:1 문의 (#support, 2026-12-21) */
+.tabnav .tn.unread .tn-ico::after { content: ""; position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--panel); }
+.pill.new { background: color-mix(in srgb, var(--blue) 14%, var(--panel)); color: var(--blue); }
+.sp-head { display: flex; align-items: center; gap: 0 12px; flex-wrap: wrap; }
+.sp-head .page-title { flex: 1 1 auto; overflow-wrap: break-word; }
+.sp-head #spNew { flex: none; margin-bottom: 16px; }
+.sp-empty { margin: 0; }
+.sp-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.sp-row:hover { text-decoration: none; }
+.sp-row:first-child { border-top: 0; padding-top: 2px; }
+.sp-row:last-child { padding-bottom: 2px; }
+.sp-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sp-row-main b { overflow-wrap: anywhere; }
+.sp-row.new b { color: var(--blue); }
+.sp-row-meta { font-size: 13px; color: var(--muted); }
+.sp-row-side { flex: none; display: flex; align-items: center; gap: 8px; }
+.sp-row-side .pill { white-space: nowrap; }
+.sp-row-side .chev { color: var(--muted); font-size: 20px; line-height: 1; }
+.page-title.sp-title { font-size: clamp(24px, 3.4vw, 34px); margin-bottom: 6px; overflow-wrap: anywhere; }
+.sp-meta { margin: 0 0 18px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sp-msgs { display: flex; flex-direction: column; gap: 16px; }
+.sp-m { display: flex; flex-direction: column; gap: 4px; max-width: min(86%, 560px); min-width: 0; }
+.sp-m.me { align-self: flex-end; align-items: flex-end; }
+.sp-m.op { align-self: flex-start; align-items: flex-start; }
+.sp-who { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.sp-bubble { padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; }
+.sp-m.me .sp-bubble { background: color-mix(in srgb, var(--blue) 13%, var(--panel)); border-bottom-right-radius: 6px; }
+.sp-m.op .sp-bubble { background: var(--soft); border-bottom-left-radius: 6px; }
+.sp-time { font-size: 12px; color: var(--muted); }
+.sp-imgs { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-m.me .sp-imgs { justify-content: flex-end; }
+.sp-img { display: block; width: 104px; height: 104px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--soft); cursor: zoom-in; }
+.sp-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-img.gone { cursor: default; }
+.sp-compose { display: grid; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sp-compose textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; padding: 10px 12px; min-width: 0; }
+.sp-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sp-msg { flex: 1 1 120px; min-width: 0; font-size: 13.5px; color: var(--muted); }
+.sp-msg.bad { color: var(--bad); }
+.sp-msg:empty { flex-basis: 0; }
+.sp-thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+.sp-thumb { position: relative; width: 72px; height: 72px; }
+.sp-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
+.sp-thumb button { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--panel); background: var(--ink); color: var(--panel); font-size: 14px; line-height: 1; display: grid; place-items: center; }
+.sp-dlg .sp-add { justify-self: start; }
+.sp-dlg select { width: 100%; min-width: 0; }
+.sp-dlg textarea { min-height: 120px; }
+dialog.sp-view { border: 0; padding: 0; background: transparent; max-width: 100vw; max-height: 100vh; overflow: visible; }
+dialog.sp-view::backdrop { background: rgba(10, 12, 18, .82); }
+dialog.sp-view img { display: block; max-width: 94vw; max-height: 88vh; border-radius: 10px; }
+.sp-view-x { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font-size: 24px; line-height: 1; }
+@media (max-width: 640px) {
+  .sp-m { max-width: 92%; }
+  .sp-img { width: 88px; height: 88px; }
+  .sp-actions #spSend { margin-left: auto; }
+}
 @media (prefers-color-scheme: dark) {
   .hub-icon.review { background: #3d1a29; color: #ff8fb6; }
 }

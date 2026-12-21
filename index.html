@@ -113,7 +113,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <a class="tn" href="#gpu" data-tab="gpu"><span class="tn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span>GPU</span></a>
       <a class="tn" href="#mine" data-tab="kifu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span>기보</span></a>
       <a class="tn" href="#study" data-tab="study"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8l2 2 4-4"/></svg><span>학습</span></a>
-      <a class="tn" href="#me" data-tab="me" id="meLink"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>내 정보</span></a>
+      <a class="tn" href="#me" data-tab="me" id="meLink"><span class="tn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span>내 정보</span></a>
       <div class="tn-more">
         <a class="tn sub" href="analysis.html" id="analysisLink" target="_blank" rel="noopener" data-analysis-link><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>분석 화면</span></a>
         <a class="tn sub" href="#charge" id="chargeLink" data-tab="charge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg><span>충전</span></a>
@@ -649,9 +649,11 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
 
       <div class="group-t">도움말</div>
       <div class="list">
-        <!-- 문의: moved here from under the charge page (user 2026-10-15) -->
+        <!-- 1:1 문의 (#support, 2026-12-21 — 사용자 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어"): 새 답변이 오면 숫자 -->
+        <a class="item" href="#support" id="supportRow"><span class="ic" style="background:#e6f0fd;color:#2c5cf6" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg></span><span class="grow">1:1 문의<span class="item-note hidden" id="supportNote"></span></span><span class="nbadge hidden" id="supportBadge"></span><span class="chev" aria-hidden="true">›</span></a>
+        <!-- 카카오톡 오픈채팅: moved here from under the charge page (user 2026-10-15); kept beside 1:1 문의 (2026-12-21) -->
         <details class="item-d" id="askBox">
-          <summary class="item"><span class="ic" style="background:#fff6bf;color:#8a7300" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="grow">문의<span class="item-note">카카오톡 오픈채팅</span></span><span class="chev" aria-hidden="true">›</span></summary>
+          <summary class="item"><span class="ic" style="background:#fff6bf;color:#8a7300" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="grow">카카오톡 오픈채팅</span><span class="chev" aria-hidden="true">›</span></summary>
           <div class="item-body">
             <div class="charge-ask-body">
               <img class="charge-qr" src="charge/kakao-openchat-qr.png" width="800" height="800" alt="카카오톡 오픈채팅방 QR 코드" loading="lazy">
@@ -744,6 +746,35 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
         <p class="muted rq-empty hidden" id="rqErr">요청 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
         <div class="rq-list" id="rqList"></div>
       </section>
+    </div>
+
+    <!-- 1:1 문의 (#support 목록 · #support/<id> 대화, 2026-12-21 — 사용자 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어",
+         사진 첨부 · 모든 화면 언어 · 운영 관리자만 답함): 회원이 남긴 문의(DB 20261221a support_ask / support_write, 사진은 이 기기에서
+         줄여 Storage 'support'의 <회원 id>/ 폴더에)에 운영 관리자가 admin.html › 1:1 문의에서 답함(알림, 내 정보에 새 답변 숫자) -->
+    <div class="wrap app narrow hidden" id="supportView">
+      <div id="spListPart">
+        <a class="back" href="#me">‹ 내 정보</a>
+        <div class="sp-head"><h1 class="page-title">1:1 문의</h1><button type="button" class="primary" id="spNew">새 문의</button></div>
+        <section class="cardx">
+          <p class="muted sp-empty hidden" id="spErr">문의를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
+          <div class="sp-list" id="spList"></div>
+        </section>
+      </div>
+      <div id="spThreadPart" class="hidden">
+        <a class="back" href="#support">‹ 1:1 문의</a>
+        <h1 class="page-title sp-title" id="spTitle"></h1>
+        <p class="sp-meta" id="spMeta"></p>
+        <section class="cardx sp-chat">
+          <p class="muted sp-empty hidden" id="spThreadErr">문의를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
+          <div class="sp-msgs" id="spMsgs"></div>
+          <form class="sp-compose" id="spForm" novalidate>
+            <textarea id="spText" rows="3" maxlength="3000" aria-label="내용"></textarea>
+            <div class="sp-thumbs" id="spThumbs"></div>
+            <div class="sp-actions"><button type="button" class="quiet" id="spAddPhoto">사진 추가</button><span class="sp-msg" id="spMsg"></span><button type="submit" class="primary" id="spSend">보내기</button></div>
+          </form>
+        </section>
+      </div>
+      <input type="file" id="spFile" accept="image/*" multiple hidden>
     </div>
 
     <!-- 내 정보 › 사용량 (#me/usage, 2026-12-03 — 사용자 "사용량 칸에다가 몰아넣자", 예시안 katagovast research/personal-usage-2026-11-23
@@ -858,6 +889,22 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <div class="row" style="justify-content:flex-end"><button type="button" id="rqCancel">취소</button><button type="submit" class="primary" id="rqPay" disabled>결제하고 요청</button></div>
     </form>
   </dialog>
+
+  <!-- 새 문의 (#support): 분류 · 제목 · 내용 · 사진 3장까지 -->
+  <dialog id="spDlg" class="sheet sp-dlg" aria-label="새 문의">
+    <form class="stack" id="spAskForm" novalidate>
+      <div class="row"><h2 class="grow" style="margin:0">새 문의</h2><button type="button" class="quiet" id="spClose">닫기</button></div>
+      <label class="rq-field"><span class="lab">문의 종류</span>
+        <select id="spCat"><option value="" selected disabled>고르세요</option><option value="use">이용 방법</option><option value="gpu">GPU·분석</option><option value="charge">충전·환불</option><option value="bug">오류 신고</option><option value="account">계정</option><option value="etc">기타</option></select></label>
+      <label class="rq-field"><span class="lab">제목</span><input type="text" id="spAskTitle" maxlength="80" autocomplete="off"></label>
+      <label class="rq-field"><span class="lab">내용</span><textarea id="spAskBody" rows="6" maxlength="3000"></textarea></label>
+      <div class="rq-field"><span class="lab">사진 (3장까지)</span><div class="sp-thumbs" id="spAskThumbs"></div><button type="button" class="quiet sp-add" id="spAskPhoto">사진 추가</button></div>
+      <p class="small rq-msg" id="spAskMsg" style="margin:0"></p>
+      <div class="row" style="justify-content:flex-end"><button type="button" id="spCancel">취소</button><button type="submit" class="primary" id="spAskSend">보내기</button></div>
+    </form>
+  </dialog>
+  <!-- 1:1 문의의 사진 크게 보기 -->
+  <dialog id="spView" class="sp-view" aria-label="사진"><img id="spViewImg" alt=""><button type="button" class="sp-view-x" id="spViewClose" aria-label="닫기">×</button></dialog>
 
   <!-- 앱 설치 방법 (2026-11-17, 회원 "홈 화면에 추가 어떻게 하나요? … 안 떠요 아이폰15"): 아이폰은 사이트가 설치 창을 띄울 수 없어
        '방법 보기'로 Safari 메뉴 순서를 보여 줌 — iOS 26 Safari는 공유 버튼이 아래 주소창의 ··· 안에 있음 -->
@@ -1273,6 +1320,7 @@ async function enter() {
   if (curPage === "libraryView" && !libLoaded) libShow();   // opened at #library: showPage ran before the profile
   if (curPage === "usageView") showUsage(); else if (curPage === "meView") usRowVal();   // the same for #me/usage and #me
   if (curPage === "reviewView") rqLoad();   // opened at #reviews: showPage ran before the profile
+  if (curPage === "supportView") spRoute();   // the same for #support
   if (location.hash.startsWith("#study/bank")) loadBank();
   else if (location.hash === "#study") bankData().catch(() => {});
   // every 4 s while the page is in front; in the background only while a GPU is on or a 기보 분석 waits for one (its
@@ -1401,6 +1449,7 @@ async function refreshNow(light) {
     `<td class="num" style="color:${r.amount_krw < 0 ? "var(--bad)" : "var(--good)"}">${r.amount_krw > 0 ? "+" : ""}${won(r.amount_krw)}</td></tr>`).join("")
     || `<tr><td colspan="3" class="muted">아직 내역이 없습니다.</td></tr>`;
   loadNotices().catch(() => {});
+  spBadge().catch(() => {});
 }
 // ------------------------------------------------------------------ 복기 요청 (#reviews, 2026-12-03 — 운영 관리자가 켜야 요청을 받음, app_settings.review_open)
 // user 2026-12-03 "회원이 복기 요청할 수 있는란을 만들어줘. 유료신청으로 할건데 간단복기는 2000원 상세복기는 5000원 … 요청하면
@@ -1509,6 +1558,199 @@ $("rqList").onclick = async (e) => {
 };
 addEventListener("focus", () => { if (curPage === "reviewView" && profile) rqLoad(); });   // the report may have come meanwhile
 
+// ------------------------------------------------------------------ 1:1 문의 (#support · #support/<id>, 2026-12-21)
+// user 2026-12-21 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어" (사진 첨부 · 모든 화면 언어 · 운영 관리자만 답함 ·
+// 카카오톡 오픈채팅은 그대로). Threads are read with RLS (own only — an 운영 관리자 could read everyone's, so always by user_id),
+// written with DB 20261221a support_ask / support_write; the photos are shrunk here (≤ 2000 px JPEG) and go to Storage
+// 'support' under <my id>/ just before the message; /support/notify then tells the 운영 관리자 (the sweep does it if this fails).
+const SP_CAT = { use: "이용 방법", gpu: "GPU·분석", charge: "충전·환불", bug: "오류 신고", account: "계정", etc: "기타" };
+const SP_STATUS = { open: ["답변 대기", "warn"], answered: ["답변 완료", "good"], closed: ["문의 종료", ""] };
+const SP_SIDE = 2000, SP_MAX = 3;
+let spThreads = [], spCur = null, spBusy = false, spBadgeAt = 0, spPhotos = { ask: [], reply: [] }, spPickFor = "ask";
+const spUnread = (t) => !!t.last_admin_at && new Date(t.last_admin_at) > new Date(t.member_read_at);
+const spId = () => (crypto.randomUUID ? crypto.randomUUID()
+  : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+function spRoute() {
+  const id = location.hash.startsWith("#support/") ? location.hash.slice(9) : "";
+  $("spListPart").classList.toggle("hidden", !!id);
+  $("spThreadPart").classList.toggle("hidden", !id);
+  if (id) spOpen(id); else spLoad();
+}
+// 새 답변: the 내 정보 row and the menu's 내 정보 (read with the 공지, once a minute at most, and whenever a thread opens)
+async function spBadge(force) {
+  if (!profile || (!force && Date.now() - spBadgeAt < 60_000)) return;
+  spBadgeAt = Date.now();
+  const { data, error } = await sb.from("support_threads").select("id,last_admin_at,member_read_at").eq("user_id", profile.id)
+    .not("last_admin_at", "is", null).order("updated_at", { ascending: false }).limit(100);
+  if (error || !data) return;   // e.g. a site newer than the database
+  spShowBadge(data.filter(spUnread).length);
+}
+function spShowBadge(n) {
+  $("supportBadge").textContent = n; $("supportBadge").classList.toggle("hidden", !n);
+  $("supportNote").textContent = n ? `새 답변 ${n}개` : ""; $("supportNote").classList.toggle("hidden", !n);
+  $("meLink").classList.toggle("unread", !!n);
+}
+async function spLoad() {
+  const { data, error } = await sb.from("support_threads").select("id,category,title,status,created_at,updated_at,last_admin_at,member_read_at")
+    .eq("user_id", profile.id).order("updated_at", { ascending: false }).limit(100);
+  $("spErr").classList.toggle("hidden", !error);
+  if (error) { $("spList").innerHTML = ""; return; }
+  spThreads = data || [];
+  spShowBadge(spThreads.filter(spUnread).length);
+  $("spList").innerHTML = spThreads.map((t) => {
+    const [label, cls] = SP_STATUS[t.status] || [t.status, ""], fresh = spUnread(t);
+    return `<a class="sp-row${fresh ? " new" : ""}" href="#support/${t.id}"><span class="sp-row-main"><b>${esc(t.title)}</b>` +
+      `<span class="sp-row-meta">${esc(SP_CAT[t.category] || "")} · ${when(t.updated_at)}</span></span>` +
+      `<span class="sp-row-side">${fresh ? '<span class="pill new">새 답변</span>' : `<span class="pill ${cls}">${label}</span>`}<span class="chev" aria-hidden="true">›</span></span></a>`;
+  }).join("") || (error ? "" : `<p class="muted sp-empty">아직 남긴 문의가 없습니다.</p>`);
+}
+async function spOpen(id) {
+  if (!/^[0-9a-f-]{36}$/.test(id)) { location.replace("#support"); return; }
+  const same = spCur && spCur.id === id;
+  if (!same) { $("spTitle").textContent = ""; $("spMeta").textContent = ""; $("spMsgs").innerHTML = ""; spPhotos.reply = []; spThumbs("reply"); $("spText").value = ""; $("spMsg").textContent = ""; }
+  const [th, ms] = await Promise.all([
+    sb.from("support_threads").select("id,category,title,status,created_at,last_admin_at,member_read_at").eq("id", id).eq("user_id", profile.id).maybeSingle(),
+    sb.from("support_messages").select("id,from_admin,body,images,created_at").eq("thread_id", id).order("id").limit(300)]);
+  if (location.hash !== `#support/${id}`) return;   // moved on meanwhile
+  $("spThreadErr").classList.toggle("hidden", !(th.error || ms.error));
+  if (th.error || ms.error) return;
+  if (!th.data) { location.replace("#support"); return; }
+  const t = th.data, msgs = ms.data || [], had = spCur && spCur.id === id ? spCur.count : -1;
+  spCur = { id, count: msgs.length, status: t.status };
+  const [label, cls] = SP_STATUS[t.status] || [t.status, ""];
+  $("spTitle").textContent = t.title;
+  $("spMeta").innerHTML = `${esc(SP_CAT[t.category] || "")} · ${when(t.created_at)} <span class="pill ${cls}">${label}</span>`;
+  const names = [...new Set(msgs.flatMap((m) => m.images || []))];
+  const urls = new Map();
+  if (names.length) {
+    const { data } = await sb.storage.from("support").createSignedUrls(names, 3600);
+    for (const u of data || []) if (u.signedUrl) urls.set(u.path, u.signedUrl);
+  }
+  $("spMsgs").innerHTML = msgs.map((m) => `<div class="sp-m ${m.from_admin ? "op" : "me"}">` +
+    (m.from_admin ? `<span class="sp-who" translate="no">KataGo Cloud</span>` : "") +
+    (m.body ? `<div class="sp-bubble">${esc(m.body)}</div>` : "") +
+    ((m.images || []).length ? `<div class="sp-imgs">${m.images.map((n) => urls.has(n)
+      ? `<button type="button" class="sp-img" data-src="${esc(urls.get(n))}"><img src="${esc(urls.get(n))}" alt="" loading="lazy"></button>`
+      : `<span class="sp-img gone"></span>`).join("")}</div>` : "") +
+    `<span class="sp-time">${when(m.created_at)}</span></div>`).join("");
+  if (had !== msgs.length && msgs.length > 2) $("spForm").scrollIntoView({ block: "end" });
+  if (spUnread(t)) { await sb.rpc("support_seen", { p_thread: id }); spBadge(true).catch(() => {}); }
+}
+// photos: shrunk to a JPEG of at most 2000 px a side (a phone photo of 4 MB comes to about 300 KB)
+async function spShrink(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { throw new Error("이 사진은 열 수 없습니다. 다른 사진을 골라 주세요."); }
+  const k = Math.min(1, SP_SIDE / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  if (bmp.close) bmp.close();
+  for (const q of [0.85, 0.7, 0.55]) {
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size <= 2_900_000) return blob;
+  }
+  throw new Error("이 사진은 열 수 없습니다. 다른 사진을 골라 주세요.");
+}
+function spThumbs(which) {
+  const box = $(which === "ask" ? "spAskThumbs" : "spThumbs"), list = spPhotos[which];
+  box.innerHTML = list.map((p, i) => `<span class="sp-thumb"><img src="${p.url}" alt=""><button type="button" data-sp-del="${i}" aria-label="사진 빼기">×</button></span>`).join("");
+  box.classList.toggle("hidden", !list.length);
+  $(which === "ask" ? "spAskPhoto" : "spAddPhoto").disabled = list.length >= SP_MAX || spBusy;
+}
+for (const which of ["ask", "reply"]) $(which === "ask" ? "spAskThumbs" : "spThumbs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sp-del]"); if (!b || spBusy) return;
+  const [p] = spPhotos[which].splice(Number(b.dataset.spDel), 1); if (p) URL.revokeObjectURL(p.url);
+  spThumbs(which);
+});
+$("spAskPhoto").onclick = () => { spPickFor = "ask"; $("spFile").value = ""; $("spFile").click(); };
+$("spAddPhoto").onclick = () => { spPickFor = "reply"; $("spFile").value = ""; $("spFile").click(); };
+$("spFile").onchange = async () => {
+  const which = spPickFor, msg = $(which === "ask" ? "spAskMsg" : "spMsg");
+  const files = [...$("spFile").files].slice(0, SP_MAX - spPhotos[which].length);
+  msg.textContent = ""; msg.classList.remove("bad");
+  for (const f of files) {
+    try { const blob = await spShrink(f); spPhotos[which].push({ blob, url: URL.createObjectURL(blob) }); }
+    catch (err) { msg.textContent = err.message; msg.classList.add("bad"); }
+  }
+  if ($("spFile").files.length > files.length) { msg.textContent = "사진은 3장까지 붙일 수 있습니다."; msg.classList.add("bad"); }
+  spThumbs(which);
+};
+async function spUpload(list) {
+  const names = [];
+  for (const p of list) {
+    const name = `${profile.id}/${spId()}.jpg`;
+    const { error } = await sb.storage.from("support").upload(name, p.blob, { contentType: "image/jpeg", upsert: false });
+    if (error) throw new Error("사진을 올리지 못했습니다. 잠시 뒤 다시 보내 주세요.");
+    names.push(name);
+  }
+  return names;
+}
+function spClear(which) { for (const p of spPhotos[which]) URL.revokeObjectURL(p.url); spPhotos[which] = []; spThumbs(which); }
+const spClient = () => [navigator.userAgent, `${innerWidth}x${innerHeight}@${devicePixelRatio || 1}`, (window.kgvLang && kgvLang.lang) || "ko",
+  typeof window.kgcAppSync === "function" ? "PC 앱" : standalone ? "설치 앱" : "브라우저"].join(" · ").slice(0, 400);
+$("spNew").onclick = () => {
+  $("spCat").value = ""; $("spAskTitle").value = ""; $("spAskBody").value = ""; spClear("ask");
+  $("spAskMsg").textContent = ""; $("spAskMsg").classList.remove("bad");
+  $("spDlg").showModal();
+};
+$("spClose").onclick = $("spCancel").onclick = () => { if (!spBusy) $("spDlg").close(); };
+$("spDlg").addEventListener("click", (e) => { if (e.target === $("spDlg") && !spBusy) $("spDlg").close(); });   // backdrop
+$("spDlg").addEventListener("cancel", (e) => { if (spBusy) e.preventDefault(); });
+function spBusyShow(on, which) {
+  spBusy = on;
+  $("spAskSend").disabled = $("spSend").disabled = on;
+  $("spAskSend").textContent = on && which === "ask" ? "보내는 중…" : "보내기";
+  $("spSend").textContent = on && which === "reply" ? "보내는 중…" : "보내기";
+  spThumbs("ask"); spThumbs("reply");
+}
+$("spAskForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (spBusy) return;
+  const msg = $("spAskMsg"), bad = (text) => { msg.textContent = text; msg.classList.add("bad"); };
+  msg.textContent = ""; msg.classList.remove("bad");
+  if (!$("spCat").value) return bad("문의 종류를 고르세요.");
+  if (!$("spAskTitle").value.trim()) return bad("제목을 적어 주세요.");
+  if (!$("spAskBody").value.trim()) return bad("내용을 적어 주세요.");
+  spBusyShow(true, "ask");
+  try {
+    const images = await spUpload(spPhotos.ask);
+    const { data: id, error } = await sb.rpc("support_ask", { p_category: $("spCat").value, p_title: $("spAskTitle").value.trim(),
+      p_body: $("spAskBody").value.trim(), p_images: images, p_client: spClient() });
+    if (error) throw new Error(error.message || "보내지 못했습니다.");
+    api("/support/notify", {}).catch(() => {});
+    spClear("ask"); spBusyShow(false); $("spDlg").close();
+    toast("문의를 보냈습니다");
+    location.hash = `#support/${id}`;
+  } catch (err) {
+    spBusyShow(false); bad(err.message || "보내지 못했습니다.");
+  }
+};
+$("spForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (spBusy || !spCur) return;
+  const msg = $("spMsg"), text = $("spText").value.trim(), id = spCur.id;
+  msg.textContent = ""; msg.classList.remove("bad");
+  if (!text && !spPhotos.reply.length) { msg.textContent = "내용을 적어 주세요."; msg.classList.add("bad"); return; }
+  spBusyShow(true, "reply");
+  try {
+    const images = await spUpload(spPhotos.reply);
+    const { error } = await sb.rpc("support_write", { p_thread: id, p_body: text, p_images: images });
+    if (error) throw new Error(error.message || "보내지 못했습니다.");
+    api("/support/notify", {}).catch(() => {});
+    $("spText").value = ""; spClear("reply"); spBusyShow(false);
+    spCur.count = -1; await spOpen(id);
+  } catch (err) {
+    spBusyShow(false); msg.textContent = err.message || "보내지 못했습니다."; msg.classList.add("bad");
+  }
+};
+$("spMsgs").addEventListener("click", (e) => {
+  const b = e.target.closest(".sp-img[data-src]"); if (!b) return;
+  $("spViewImg").src = b.dataset.src; $("spView").showModal();
+});
+$("spViewClose").onclick = () => $("spView").close();
+$("spView").addEventListener("click", (e) => { if (e.target === $("spView")) $("spView").close(); });
+addEventListener("focus", () => { if (curPage === "supportView" && profile && !spBusy) spRoute(); });   // an answer may have come meanwhile
+
 // ------------------------------------------------------------------ 공지 (2026-10-15)
 // The admin's notices to everyone (user_id null) or to this member (RLS), read again at most once a minute. Unread:
 // no notice_reads row; a notice to everyone from before the member joined is not shown as new.
@@ -1582,7 +1824,7 @@ function dashShow() {
     $("dashStop").classList.toggle("hidden", s.status === "stopping");
   }
   // the pill: on the pages without a GPU card of their own
-  const pill = live && ["mineView", "libraryView", "studyView", "meView", "usageView", "chargeView", "reviewView"].includes(curPage);
+  const pill = live && ["mineView", "libraryView", "studyView", "meView", "usageView", "chargeView", "reviewView", "supportView"].includes(curPage);
   $("livePill").classList.toggle("hidden", !pill);
   if (pill) {
     $("livePillText").innerHTML = `${esc(s.gpu_name || "GPU")} · ${ready ? `${min}분 <span>· ${free ? "무료" : won(s.charged_krw)}</span>` : esc(gpuState)}`;
@@ -3241,7 +3483,7 @@ new IntersectionObserver((entries, io) => {
 }, { threshold: .2 }).observe($("how"));
 
 // ------------------------------------------------------------------ pages: start page (three tiles) / GPU 대여 / 내 기보 / 학습방 / 내 정보
-const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView", "#reviews": "reviewView" };
+const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView", "#reviews": "reviewView", "#support": "supportView" };
 function showStudyPart() {   // 학습방 (#study): 오답노트 · 내 연구 · 문제 은행, or one of them (#study/notes, …; #study/bank/<책장>)
   $("bankEntry").classList.toggle("hidden", memberHides("bank"));
   $("researchEntry").classList.toggle("hidden", memberHides("research"));
@@ -3263,7 +3505,7 @@ function showPage() {
   // 복기 요청 = 한국어 화면에서만 (리포트를 한국어로만 씀, 2026-12-03)
   if (location.hash === "#reviews" && window.kgvLang && kgvLang.lang !== "ko") { location.replace("#mine"); return; }
   const page = PAGES[location.hash] || (location.hash.startsWith("#mine/") ? "mineView" : location.hash.startsWith("#study/") ? "studyView"
-    : location.hash.startsWith("#library/") ? "libraryView" : "hubView");
+    : location.hash.startsWith("#library/") ? "libraryView" : location.hash.startsWith("#support/") ? "supportView" : "hubView");
   // left 기보실: its search is not kept for the next time (사용자 2026-10-24 "나갔다 들어오면 검색했던게 그대로 남아 있던데")
   if (curPage === "libraryView" && page !== "libraryView" && $("libFind").value) { $("libFind").value = ""; libLoaded = false; }
   // one set of GPU parts (balance, my GPU, choosing one): on the 기보 분석 page while it shows, else on GPU 대여
@@ -3272,7 +3514,7 @@ function showPage() {
   for (const v of ["hubView", ...Object.values(PAGES)]) $(v).classList.toggle("hidden", v !== page);
   curPage = page; document.body.dataset.page = page;
   $("startCard").classList.toggle("hidden", !!session && curPage === "analyzeView");
-  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge", reviewView: "kifu" }[page];
+  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge", reviewView: "kifu", supportView: "me" }[page];
   document.querySelectorAll("#tabnav [data-tab]").forEach((a) => { a.classList.toggle("on", a.dataset.tab === tab); a.toggleAttribute("aria-current", a.dataset.tab === tab); });
   if (profile) dashShow();
   if (page === "mineView") showMineFolder();
@@ -3287,6 +3529,7 @@ function showPage() {
   if (profile && page === "studyView") loadNotesCard();
   if (profile && page === "meView") usRowVal();
   if (profile && page === "usageView") showUsage();
+  if (profile && page === "supportView") spRoute();
   if (profile && page === "homeView") loadModalStatus().catch(() => {});
   window.scrollTo(0, 0);
   if (page === "homeView" && jumpTo === "device") $($("localCard").classList.contains("hidden") ? "deviceCard" : "localCard").scrollIntoView({ block: "center" });

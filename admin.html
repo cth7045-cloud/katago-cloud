@@ -102,6 +102,17 @@ tr.jobrow > td { background: var(--soft); padding: 6px 8px 10px; }
 .rqa-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rqa-head h2 { flex: 1; margin: 0; }
 .rqa-head label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+/* 1:1 문의 (2026-12-21) */
+#spaRows tr.pick { cursor: pointer; }
+#spaRows tr.pick:hover td { background: var(--soft); }
+#spaRows tr.spa-new b { color: var(--blue); }
+#spaRows .spa-last { max-width: 340px; font-size: 13.5px; overflow-wrap: anywhere; }
+dialog.spa-dlg { width: min(720px, calc(100vw - 32px)); }
+.spa-msgs { display: flex; flex-direction: column; gap: 14px; max-height: min(52vh, 560px); overflow-y: auto; padding: 4px 2px; }
+.spa-client summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.spa-client p { margin: 6px 0 0; overflow-wrap: anywhere; color: var(--muted); }
+#spaText { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; padding: 10px 12px; }
+.spa-acts { align-items: center; }
 @media (max-width: 720px) { #rvNewForm { grid-template-columns: 1fr; } }
 .bk-top { gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
 .bk-pick { flex: 1 1 260px; min-width: 0; }
@@ -435,6 +446,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <button data-tab="gpu" role="tab">GPU</button>
       <button data-tab="modal" role="tab">모달 GPU</button>
       <button data-tab="charges" role="tab">충전<span class="n" id="chargeCount" hidden></span></button>
+      <button data-tab="support" role="tab">1:1 문의<span class="n" id="supportCount" hidden></span></button>
       <button data-tab="members" role="tab">회원·잔액</button>
       <button data-tab="engine" role="tab">엔진·모델<span class="n" id="updCount" hidden></span></button>
       <button data-tab="price" role="tab">요금 설정</button>
@@ -819,7 +831,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 
     <div class="panel">
       <h2>이 기기에서 알림 받기</h2>
-      <p class="muted small lead" id="pushNote">새 충전 요청이 오면 이 기기에 알림이 뜹니다.</p>
+      <p class="muted small lead" id="pushNote">새 충전 요청과 1:1 문의가 오면 이 기기에 알림이 뜹니다.</p>
       <div class="row wrap-row">
         <button class="primary" type="button" id="pushOn">이 기기에서 알림 받기</button>
         <button type="button" id="pushTest" hidden>시험 알림 보내기</button>
@@ -841,6 +853,19 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <div class="table-wrap"><table>
         <thead><tr><th>요청</th><th>회원</th><th>입금자명</th><th class="num">금액</th><th>결과</th><th>메모</th></tr></thead>
         <tbody id="chargeDone"></tbody>
+      </table></div>
+    </div>
+    </section>
+
+    <!-- 1:1 문의 (2026-12-21 — 사용자 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어", 운영 관리자만 답함): 회원이
+         내 정보 › 1:1 문의에 남긴 것(DB 20261221a). 답하면 그 회원에게 알림, 새 문의는 이 기기 알림(충전 탭에서 켬)으로 -->
+    <section class="tab" data-tab="support" hidden>
+    <div class="panel">
+      <div class="rqa-head"><h2>1:1 문의</h2>
+        <div class="seg" id="spaFilter" role="group" aria-label="보기"><button type="button" data-all="0" aria-pressed="true">답변 대기</button><button type="button" data-all="1" aria-pressed="false">전체</button></div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>마지막 글</th><th>회원</th><th>분류</th><th>제목</th><th>마지막 내용</th><th class="num">글</th><th>상태</th></tr></thead>
+        <tbody id="spaRows"><tr><td colspan="7" class="muted">불러오는 중…</td></tr></tbody>
       </table></div>
     </div>
     </section>
@@ -1078,6 +1103,21 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 
   </div>
 </main>
+<!-- 1:1 문의 한 건 (관리자 › 1:1 문의) -->
+<dialog id="spaDlg" class="sheet spa-dlg" aria-label="1:1 문의">
+  <div class="stack">
+    <div class="row"><h2 class="grow" style="margin:0" id="spaTitle"></h2><button type="button" class="quiet" id="spaClose">닫기</button></div>
+    <p class="muted small" id="spaMeta" style="margin:0"></p>
+    <div class="spa-msgs" id="spaMsgs"></div>
+    <details class="spa-client"><summary>기기 정보</summary><p class="small" id="spaClient"></p></details>
+    <form id="spaForm" class="stack" novalidate>
+      <textarea id="spaText" rows="4" maxlength="3000" placeholder="답변"></textarea>
+      <div class="sp-thumbs hidden" id="spaThumbs"></div>
+      <div class="row wrap-row spa-acts"><button type="button" class="quiet" id="spaPhoto">사진 추가</button><button type="button" class="quiet" id="spaState">답변 없이 닫기</button><span class="grow small error" id="spaMsg"></span><button type="submit" class="primary" id="spaSend">답변 보내기</button></div>
+    </form>
+    <input type="file" id="spaFile" accept="image/*" multiple hidden>
+  </div>
+</dialog>
 <script type="module">
 import { $, api, esc, sb, toast, won } from "./app.js";
 
@@ -1093,18 +1133,20 @@ const STATE = { creating: ["준비 중", "warn"], booting: ["준비 중", "warn"
 
 // tabs (remembered in the address: admin.html#engine)
 let adminReady = false;   // signed in as an admin (the start below): tabs opened before it load nothing yet
-const TABS = ["gpu", "modal", "charges", "members", "engine", "price", "notice", "bank", "review", "stats"];
+const TABS = ["gpu", "modal", "charges", "support", "members", "engine", "price", "notice", "bank", "review", "stats"];
 // 제한 관리자 (profiles.admin_limited, user 2026-11-04): no 충전·회원·잔액·요금 설정 — the server refuses those too.
 // The sections stay in the page, hidden (load() still fills their fields), only their tabs and cards go.
 let money = true;
 function limitMoney() {
   money = false;
-  for (const t of ["modal", "charges", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
+  for (const t of ["modal", "charges", "support", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
   document.querySelectorAll('.kpis [data-go="members"]').forEach((el) => { el.style.display = "none"; });
   document.querySelector(".kpis").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
   showTab(location.hash.slice(1));
 }
+let spaPending = null;   // admin.html#support/<id> (a 1:1 문의 notification): that thread opens once the tab has read the list
 function showTab(name) {
+  if (String(name).startsWith("support/")) { spaPending = name.slice(8); name = "support"; }
   if (!TABS.includes(name)) name = "gpu";
   for (const sec of document.querySelectorAll("section.tab")) sec.hidden = sec.dataset.tab !== name;
   for (const b of $("tabs").children) { const on = b.dataset.tab === name; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }
@@ -1116,6 +1158,7 @@ function showTab(name) {
   if (name === "price" && adminReady) countKorea();   // the member list's search too, each time the tab opens
   if (name === "stats" && adminReady) loadStats();   // 통계 (2026-11-02): read again each time the tab opens
   if (name === "review" && adminReady) loadReviews();
+  if (name === "support" && adminReady && money) loadSupport();
 }
 $("tabs").onclick = (ev) => { const b = ev.target.closest("button"); if (b) showTab(b.dataset.tab); };
 document.querySelector(".kpis").onclick = (ev) => { const b = ev.target.closest("[data-go]"); if (b) { showTab(b.dataset.go); $("tabs").scrollIntoView({ block: "start", behavior: "smooth" }); } };
@@ -2512,7 +2555,7 @@ async function showPush() {
   $("pushNote").textContent = Notification.permission === "denied"
     ? "이 기기에서 알림이 차단되어 있습니다. 휴대폰 설정(또는 브라우저 사이트 설정)에서 KataGo Cloud 알림을 허용한 뒤 다시 누르세요."
     : on ? "이 기기에서 충전 요청 알림을 받고 있습니다."
-    : "새 충전 요청이 오면 이 기기에 알림이 뜹니다. 휴대폰은 설치한 앱(홈 화면의 KataGo Cloud)에서 켜 두는 것이 가장 확실합니다.";
+    : "새 충전 요청과 1:1 문의가 오면 이 기기에 알림이 뜹니다. 휴대폰은 설치한 앱(홈 화면의 KataGo Cloud)에서 켜 두는 것이 가장 확실합니다.";
 }
 $("pushOn").onclick = async () => {
   $("pushOn").disabled = true;
@@ -3448,7 +3491,124 @@ $("stMemberTable").querySelector("thead").onclick = (ev) => {
   drawStatMembers();
 };
 
-$("reload").onclick = () => { load(); if (money) loadCharges(); if (location.hash === "#stats") loadStats(); };
+// ------------------------------------------------------------------ 1:1 문의 (2026-12-21)
+// user 2026-12-21 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어" — 운영 관리자만 (DB 20261221a admin_support_*; a 제한
+// 관리자 has no tab and the DB refuses them). The list is read with the 충전 요청 every 15 s (the tab's number = 답변 대기);
+// a thread opens in a dialog: the member's messages left, ours right. Photos we add are shrunk like the member's and go to
+// that member's folder (support/<member id>/), so they can read them; /admin/support-replied then tells them.
+const SPA_CAT = { use: "이용 방법", gpu: "GPU·분석", charge: "충전·환불", bug: "오류 신고", account: "계정", etc: "기타" };
+const SPA_STATUS = { open: ["답변 대기", "warn"], answered: ["답변 완료", "good"], closed: ["종료", ""] };
+let spaAll = false, spaList = [], spaCur = null, spaPhotos = [], spaBusy = false;
+async function loadSupport() {
+  const { data, error } = await sb.rpc("admin_support_list", { p_all: spaAll });
+  if (error) { $("spaRows").innerHTML = `<tr><td colspan="7" class="error">${esc(error.message)}</td></tr>`; return; }
+  spaList = data || [];
+  const open = spaAll ? spaList.filter((t) => t.status === "open").length : spaList.length;
+  $("supportCount").hidden = !open; $("supportCount").textContent = open;
+  $("spaRows").innerHTML = spaList.map((t) => {
+    const [label, tone] = SPA_STATUS[t.status] || [t.status, ""], fresh = t.status === "open" && (!t.admin_read_at || t.admin_read_at < t.last_member_at);
+    return `<tr class="pick${fresh ? " spa-new" : ""}" data-spa="${t.id}"><td>${when(t.updated_at)}</td>` +
+      `<td>${esc(t.member || t.email)}${t.left_member ? ' <span class="pill">탈퇴</span>' : ""}</td><td>${esc(SPA_CAT[t.category] || t.category)}</td>` +
+      `<td><b>${esc(t.title)}</b></td><td class="spa-last">${t.last_from_admin ? '<span class="muted">답변: </span>' : ""}${esc(t.last_body || "(사진)")}</td>` +
+      `<td class="num">${t.messages}</td><td><span class="pill ${tone}">${label}</span></td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">${spaAll ? "문의가 없습니다." : "답변을 기다리는 문의가 없습니다."}</td></tr>`;
+  if (spaPending) { const id = spaPending; spaPending = null; spaOpen(id); }
+  else if (spaCur && $("spaDlg").open && !spaBusy && !$("spaText").value) spaOpen(spaCur.id, true);   // the member may have written meanwhile
+}
+$("spaFilter").onclick = (e) => {
+  const b = e.target.closest("button[data-all]"); if (!b) return;
+  spaAll = b.dataset.all === "1";
+  for (const x of $("spaFilter").children) x.setAttribute("aria-pressed", x === b);
+  loadSupport();
+};
+$("spaRows").onclick = (e) => { const tr = e.target.closest("tr[data-spa]"); if (tr) spaOpen(tr.dataset.spa); };
+async function spaOpen(id, quiet) {
+  const { data: t, error } = await sb.rpc("admin_support_thread", { p_thread: id });
+  if (error) { if (!quiet) toast(error.message, true); return; }
+  const had = spaCur && spaCur.id === id ? spaCur.messages.length : -1;
+  spaCur = t;
+  if (quiet && had === t.messages.length) return;
+  const [label, tone] = SPA_STATUS[t.status] || [t.status, ""];
+  $("spaTitle").textContent = t.title;
+  $("spaMeta").innerHTML = `${esc(t.member || "")} · ${esc(t.email || "")}${t.left_member ? ' <span class="pill">탈퇴</span>' : t.balance_krw != null ? ` · 잔액 ${won(t.balance_krw)}` : ""}` +
+    ` · ${esc(SPA_CAT[t.category] || t.category)} · ${when(t.created_at)} <span class="pill ${tone}">${label}</span>`;
+  $("spaClient").textContent = t.client || "기록 없음";
+  const names = [...new Set(t.messages.flatMap((m) => m.images || []))], urls = new Map();
+  if (names.length) {
+    const { data } = await sb.storage.from("support").createSignedUrls(names, 3600);
+    for (const u of data || []) if (u.signedUrl) urls.set(u.path, u.signedUrl);
+  }
+  $("spaMsgs").innerHTML = t.messages.map((m) => `<div class="sp-m ${m.from_admin ? "me" : "op"}">` +
+    `<span class="sp-who">${m.from_admin ? "운영자" : esc(t.member || "회원")}</span>` +
+    (m.body ? `<div class="sp-bubble">${esc(m.body)}</div>` : "") +
+    ((m.images || []).length ? `<div class="sp-imgs">${m.images.map((n) => urls.has(n)
+      ? `<a class="sp-img" href="${esc(urls.get(n))}" target="_blank" rel="noopener"><img src="${esc(urls.get(n))}" alt=""></a>` : `<span class="sp-img gone"></span>`).join("")}</div>` : "") +
+    `<span class="sp-time">${when(m.created_at)}</span></div>`).join("");
+  $("spaState").textContent = t.status === "closed" ? "다시 열기" : "답변 없이 닫기";
+  $("spaText").disabled = $("spaSend").disabled = $("spaPhoto").disabled = t.left_member;
+  if (!$("spaDlg").open) { $("spaText").value = ""; spaPhotos = []; spaThumbs(); $("spaMsg").textContent = ""; $("spaDlg").showModal(); }
+  requestAnimationFrame(() => { $("spaMsgs").scrollTop = $("spaMsgs").scrollHeight; });
+}
+async function spaShrink(file) {   // = index.html spShrink (≤ 2000 px JPEG)
+  const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  for (const q of [0.85, 0.7, 0.55]) { const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", q)); if (blob && blob.size <= 2_900_000) return blob; }
+  throw new Error("사진이 너무 큽니다.");
+}
+function spaThumbs() {
+  $("spaThumbs").innerHTML = spaPhotos.map((p, i) => `<span class="sp-thumb"><img src="${p.url}" alt=""><button type="button" data-del="${i}" aria-label="사진 빼기">×</button></span>`).join("");
+  $("spaThumbs").classList.toggle("hidden", !spaPhotos.length);
+  $("spaPhoto").disabled = spaPhotos.length >= 3 || spaBusy || !!spaCur?.left_member;
+}
+$("spaThumbs").onclick = (e) => { const b = e.target.closest("[data-del]"); if (!b || spaBusy) return; const [p] = spaPhotos.splice(Number(b.dataset.del), 1); if (p) URL.revokeObjectURL(p.url); spaThumbs(); };
+$("spaPhoto").onclick = () => { $("spaFile").value = ""; $("spaFile").click(); };
+$("spaFile").onchange = async () => {
+  for (const f of [...$("spaFile").files].slice(0, 3 - spaPhotos.length)) {
+    try { const blob = await spaShrink(f); spaPhotos.push({ blob, url: URL.createObjectURL(blob) }); } catch (err) { toast(`사진을 열지 못했습니다: ${err.message}`, true); }
+  }
+  spaThumbs();
+};
+$("spaClose").onclick = () => { if (!spaBusy) $("spaDlg").close(); };
+$("spaDlg").addEventListener("cancel", (e) => { if (spaBusy) e.preventDefault(); });
+$("spaDlg").addEventListener("close", () => { for (const p of spaPhotos) URL.revokeObjectURL(p.url); spaPhotos = []; spaCur = null; });
+$("spaForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (spaBusy || !spaCur) return;
+  const text = $("spaText").value.trim(), t = spaCur;
+  if (!text && !spaPhotos.length) { $("spaMsg").textContent = "답변을 적어 주세요."; return; }
+  spaBusy = true; $("spaSend").disabled = true; $("spaSend").textContent = "보내는 중…"; $("spaMsg").textContent = "";
+  try {
+    const images = [];
+    for (const p of spaPhotos) {
+      const name = `${t.user_id}/${crypto.randomUUID()}.jpg`;
+      const { error } = await sb.storage.from("support").upload(name, p.blob, { contentType: "image/jpeg", upsert: false });
+      if (error) throw new Error(`사진을 올리지 못했습니다: ${error.message}`);
+      images.push(name);
+    }
+    const { error } = await sb.rpc("admin_support_reply", { p_thread: t.id, p_body: text, p_images: images });
+    if (error) throw new Error(error.message);
+    api("/admin/support-replied", { id: t.id }).catch((err) => toast(`답변은 저장했지만 알림을 보내지 못했습니다: ${err.message}`, true));
+    $("spaText").value = ""; for (const p of spaPhotos) URL.revokeObjectURL(p.url); spaPhotos = []; spaThumbs();
+    toast("답변을 보냈습니다.");
+    spaBusy = false; await spaOpen(t.id); loadSupport();
+  } catch (err) {
+    $("spaMsg").textContent = err.message || "보내지 못했습니다.";
+  } finally {
+    spaBusy = false; $("spaSend").disabled = !!spaCur?.left_member; $("spaSend").textContent = "답변 보내기";
+  }
+};
+$("spaState").onclick = async () => {
+  if (!spaCur || spaBusy) return;
+  const to = spaCur.status === "closed" ? "open" : "closed";
+  const { error } = await sb.rpc("admin_support_set", { p_thread: spaCur.id, p_status: to });
+  if (error) { toast(error.message, true); return; }
+  toast(to === "closed" ? "문의를 닫았습니다." : "문의를 다시 열었습니다.");
+  if (to === "closed") $("spaDlg").close(); else await spaOpen(spaCur.id);
+  loadSupport();
+};
+
+$("reload").onclick = () => { load(); if (money) { loadCharges(); loadSupport(); } if (location.hash === "#stats") loadStats(); };
 
 const { data } = await sb.auth.getSession();
 if (!data.session) location.href = "index.html";
@@ -3460,7 +3620,7 @@ else {
   // 제한 관리자: the money tabs go before the first read (admin_ledger and 충전 요청 are refused for them)
   const { data: me } = await sb.from("profiles").select("admin_limited").single();
   if (me?.admin_limited) limitMoney();
-  const poll = once(load), pollCharges = once(() => (money ? loadCharges() : null));
+  const poll = once(load), pollCharges = once(() => (money ? Promise.all([loadCharges(), loadSupport()]) : null));
   const pollEngine = once(() => { if (!engDirty && !$("enginePanel").contains(document.activeElement)) return loadEngine(); });
   poll(); setInterval(() => { if (front()) poll(); }, 15000);
   pollCharges(); setInterval(() => { if (front()) pollCharges(); }, 15000); showPush().catch(() => {});
