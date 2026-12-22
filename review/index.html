@@ -82,6 +82,7 @@
     <header class="bar rv-bar">
       <div class="wrap">
         <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>바둑 복기</a>
+        <a class="hidden" id="workLink" href="admin.html">복기 작업</a>   <!-- 관리자만 (admin.html, 2026-12-22) -->
         <a class="rv-bal" data-kc="#charge" target="_blank" rel="noopener" title="충전 (KataGo Cloud)"><span class="k">잔액</span><span id="balance">-</span></a>
         <button type="button" class="quiet" id="logout">로그아웃</button>
       </div>
@@ -306,13 +307,17 @@ sb.auth.onAuthStateChange((_event, s) => {
   else if (!s) leave();
 });
 function leave() {
-  entered = false; profile = null; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-";
+  entered = false; profile = null; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-"; $("workLink").classList.add("hidden");
   if ($("rqDlg").open) $("rqDlg").close();
   $("appView").classList.add("hidden"); $("authView").classList.remove("hidden");
 }
 async function enter() {
   $("authView").classList.add("hidden"); $("appView").classList.remove("hidden");
   await loadProfile();
+  if (location.hash === "#admin") {   // admin.html·리포트 편집에서 로그인하러 온 관리자
+    if (profile?.is_admin) { location.replace("admin.html"); return; }
+    history.replaceState(null, "", location.pathname);
+  }
   rqLoad();
   checkTerms().catch(() => {});
 }
@@ -320,6 +325,7 @@ async function loadProfile() {
   const { data } = await sb.from("profiles").select("*").single();
   if (!data) return;
   profile = data;
+  $("workLink").classList.toggle("hidden", !profile.is_admin);
   $("balance").textContent = opAdmin(profile) ? "운영 관리자" : won(profile.balance_krw);
   if ($("rqDlg").open) rqSum();
 }

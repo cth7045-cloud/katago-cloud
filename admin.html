@@ -86,19 +86,6 @@ tr.jobrow > td { background: var(--soft); padding: 6px 8px 10px; }
 .atabs button { white-space: nowrap; }
 #bkBookForm { grid-template-columns: 180px 1.4fr 1fr auto; }
 #bkBookForm select, .bk-pick select { width: 100%; }
-/* 복기 리포트 (2026-12-03) */
-#rvNewForm { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-#rvNewForm select, #rvNewForm input { width: 100%; min-width: 0; }
-#rvRows td { vertical-align: middle; }
-#rvRows .rv-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-#rvRows .rv-acts button { min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
-#rvRows .pill { white-space: nowrap; }
-/* 복기 요청 (2026-12-03) */
-#rqaRows td { vertical-align: middle; }
-#rqaRows .rv-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-#rqaRows .rv-acts button { min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
-#rqaRows .pill { white-space: nowrap; }
-#rqaRows .rqa-note { max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
 .rqa-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rqa-head h2 { flex: 1; margin: 0; }
 .rqa-head label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
@@ -113,7 +100,6 @@ dialog.spa-dlg { width: min(720px, calc(100vw - 32px)); }
 .spa-client p { margin: 6px 0 0; overflow-wrap: anywhere; color: var(--muted); }
 #spaText { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; padding: 10px 12px; }
 .spa-acts { align-items: center; }
-@media (max-width: 720px) { #rvNewForm { grid-template-columns: 1fr; } }
 .bk-top { gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
 .bk-pick { flex: 1 1 260px; min-width: 0; }
 .bk-no { flex: 0 1 140px; }
@@ -451,7 +437,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <button data-tab="engine" role="tab">엔진·모델<span class="n" id="updCount" hidden></span></button>
       <button data-tab="price" role="tab">요금 설정</button>
       <button data-tab="notice" role="tab">공지</button>
-      <button data-tab="bank" role="tab">문제 은행</button><button data-tab="review" role="tab">복기 리포트</button><button data-tab="stats" role="tab">통계</button>
+      <button data-tab="bank" role="tab">문제 은행</button><button data-tab="stats" role="tab">통계</button>
     </nav>
 
     <!-- 통계 v2 (2026-11-23): DB 함수 admin_stats 한 번으로 다 읽는다. 회원 = 운영 관리자 제외(탈퇴 회원·제한 관리자 포함), GPU 대여 = 실패 뺀 횟수 -->
@@ -1017,40 +1003,6 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </div>
     </section>
 
-    <!-- 복기 리포트 (user 2026-12-03 "복기리포트 틀만 가지고 처음부터 작업 … 관리자 탭에 편집하는 기능만"): a report written
-         by hand on the 복기 리포트's layout, kept in review_reports (admins only). The list and 새로 만들기 are here; the
-         editing is on the analysis screen (#rvedit=<id>), where the board and the report are. Members see nothing yet.
-         복기 요청 (2026-12-03, DB 20261203b — 아직 회원에게 안 열림): what members asked for and paid; each has its report
-         (a copy of their game) to write, then 전달 (a notice goes to them); 반려·환불 (운영 관리자) gives the money back. -->
-    <section class="tab" data-tab="review" hidden>
-    <div class="panel">
-      <div class="rqa-head"><h2>복기 요청</h2><span class="pill hidden" id="rqaOpenState"></span>
-        <button class="quiet hidden" type="button" id="rqaOpen"></button>
-        <label class="check"><input type="checkbox" id="rqaAll"> 끝난 요청도 보기</label></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>요청한 때</th><th>회원</th><th>종류</th><th>기보</th><th>요청 내용</th><th class="num">장면</th><th>상태</th><th></th></tr></thead>
-        <tbody id="rqaRows"><tr><td colspan="8" class="muted">불러오는 중…</td></tr></tbody>
-      </table></div>
-    </div>
-    <div class="panel">
-      <h2>새 복기 리포트</h2>
-      <form id="rvNewForm" class="admin-form rv-new">
-        <label class="field">내 기보<select id="rvKifu"><option value="">불러오는 중…</option></select></label>
-        <label class="field">또는 기보 파일<input type="file" id="rvFile" accept=".sgf,.gib,.ngf,.ugf,.ugi,.txt"></label>
-        <label class="field">제목<input id="rvTitle" maxlength="100" placeholder="비우면 기보 제목"></label>
-        <button class="primary" type="submit" id="rvNewBtn">만들고 편집</button>
-      </form>
-      <p class="muted small">편집은 분석 화면에서 하고, 내 GPU가 켜져 있으면 그 GPU로 열려 참고도의 형세도 AI가 셉니다.</p>
-    </div>
-    <div class="panel">
-      <h2>리포트</h2>
-      <div class="table-wrap"><table>
-        <thead><tr><th>고친 때</th><th>제목</th><th>대국자</th><th class="num">수</th><th class="num">장면</th><th>상태</th><th></th></tr></thead>
-        <tbody id="rvRows"><tr><td colspan="7" class="muted">불러오는 중…</td></tr></tbody>
-      </table></div>
-    </div>
-    </section>
-
     <section class="tab" data-tab="price" hidden>
     <div class="panel">
       <h2>요금 설정</h2>
@@ -1132,8 +1084,11 @@ const STATE = { creating: ["준비 중", "warn"], booting: ["준비 중", "warn"
                 stopping: ["끄는 중", "warn"], stopped: ["종료", ""], failed: ["실패", "bad"] };
 
 // tabs (remembered in the address: admin.html#engine)
+// 복기 리포트 작업은 바둑 복기 사이트로 (2026-12-22 사용자 "복기 리포트 작업하는 것도 … 복기사이트로 옮겨줘"): 예전 주소 #review
+const toReviewSite = location.hash === "#review";
+if (toReviewSite) location.replace("https://baduk-review.onrender.com/admin.html");
 let adminReady = false;   // signed in as an admin (the start below): tabs opened before it load nothing yet
-const TABS = ["gpu", "modal", "charges", "support", "members", "engine", "price", "notice", "bank", "review", "stats"];
+const TABS = ["gpu", "modal", "charges", "support", "members", "engine", "price", "notice", "bank", "stats"];
 // 제한 관리자 (profiles.admin_limited, user 2026-11-04): no 충전·회원·잔액·요금 설정 — the server refuses those too.
 // The sections stay in the page, hidden (load() still fills their fields), only their tabs and cards go.
 let money = true;
@@ -1157,7 +1112,6 @@ function showTab(name) {
   if (name === "engine" && adminReady && !tuneLoaded) loadTune();   // once, on first view: it runs the member list's search
   if (name === "price" && adminReady) countKorea();   // the member list's search too, each time the tab opens
   if (name === "stats" && adminReady) loadStats();   // 통계 (2026-11-02): read again each time the tab opens
-  if (name === "review" && adminReady) loadReviews();
   if (name === "support" && adminReady && money) loadSupport();
 }
 $("tabs").onclick = (ev) => { const b = ev.target.closest("button"); if (b) showTab(b.dataset.tab); };
@@ -2172,168 +2126,6 @@ $("bkBookForm").onsubmit = async (ev) => {
 };
 window.addEventListener("focus", () => {   // back from the analysis screen (unsaved shelf / book changes are kept)
   if (adminReady && !document.querySelector('section.tab[data-tab="bank"]').hidden && (!bkModel || bkState() === bkSnap)) loadBankAdmin();
-});
-// 복기 리포트 (user 2026-12-03 "복기리포트 틀만 가지고 처음부터 작업 … 관리자 탭에 편집하는 기능만"): the list and 새로
-// 만들기; the editor is the analysis screen's (#rvedit=<id>, webui.html rve*). A new report copies a 내 기보 (its record and
-// analysis as stored) or a game file; the editor rewrites the record (with the analysis made there) as it saves.
-let rvList = [], rvKifus = [];
-async function rvGpuHash() {   // my own ready GPU: the editor opens on it (the AI then reads the 참고도 too)
-  const { data: { session } } = await sb.auth.getSession();
-  const { data: g } = await sb.from("gpu_sessions").select("web_url,web_token").eq("user_id", session.user.id).eq("status", "ready")
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  return g && /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|katago\.dpdns\.org)$/.test(g.web_url || "") && g.web_token
-    ? `u=${encodeURIComponent(g.web_url)}&t=${encodeURIComponent(g.web_token)}&` : "";
-}
-async function openReviewEdit(id) { openAnalysis(`${await rvGpuHash().catch(() => "")}rvedit=${id}`); }
-async function loadReviews() {
-  const { data: { session } } = await sb.auth.getSession();
-  const [r, k, q] = await Promise.all([
-    sb.from("review_reports").select("id,title,black,white,result,game_date,moves,scenes,status,updated_at").order("updated_at", { ascending: false }).limit(200),
-    rvKifus.length ? null : sb.from("saved_kifu").select("id,title,black,white,game_date,moves,analyzed").eq("user_id", session.user.id).is("study", null)
-      .order("updated_at", { ascending: false }).limit(300),
-    sb.rpc("admin_review_requests", { p_all: $("rqaAll").checked }), rqaOpenLoad()]);
-  rqaShow(q);
-  if (r.error) { $("rvRows").innerHTML = `<tr><td colspan="7" class="error">${esc(r.error.message)}</td></tr>`; return; }
-  rvList = r.data || [];
-  const asked = new Set(rqaList.map((x) => x.report_id).filter(Boolean));   // a member's report: no 삭제, its 완료 is 전달
-  if (k && !k.error) {
-    rvKifus = k.data || [];
-    $("rvKifu").innerHTML = `<option value="">${rvKifus.length ? "기보 고르기" : "내 기보가 없습니다"}</option>` + rvKifus.map((x) =>
-      `<option value="${x.id}">${esc([x.title, x.black || x.white ? `${x.black || "?"} vs ${x.white || "?"}` : "", x.game_date || "",
-        `${x.moves}수`, x.analyzed ? `분석 ${Math.min(x.analyzed, x.moves + 1)}/${x.moves + 1}` : "분석 없음"].filter(Boolean).join(" · "))}</option>`).join("");
-  }
-  $("rvRows").innerHTML = rvList.map((x) => `<tr><td>${when(x.updated_at)}</td><td><b>${esc(x.title)}</b>${x.game_date ? `<div class="muted small">${esc(x.game_date)}${x.result ? " · " + esc(x.result) : ""}</div>` : ""}</td>` +
-    `<td>${esc(x.black || x.white ? `${x.black || "?"} vs ${x.white || "?"}` : "—")}</td><td class="num">${x.moves}</td><td class="num">${x.scenes}</td>` +
-    `<td><span class="pill ${x.status === "done" ? "good" : "warn"}">${x.status === "done" ? "완료" : "작성 중"}</span>${asked.has(x.id) ? ` <span class="pill">회원 요청</span>` : ""}</td>` +
-    `<td><div class="rv-acts"><button class="primary" data-rv-edit="${x.id}">편집</button>` +
-    (asked.has(x.id) ? "" : `<button class="quiet" data-rv-status="${x.id}">${x.status === "done" ? "작성 중으로" : "완료로"}</button>` +
-    `<button class="quiet" data-rv-del="${x.id}">삭제</button>`) + `</div></td></tr>`).join("")
-    || `<tr><td colspan="7" class="muted">만든 리포트가 없습니다.</td></tr>`;
-}
-async function rvGzip(text) {   // = webui.html gzip64
-  const buf = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
-  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-function rvFileText(buf) {   // UTF-8, else a Korean/Chinese/Japanese file's own code (Tygem GIB is often EUC-KR): webui decodeKifu does it fully
-  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { /* not UTF-8 */ }
-  for (const enc of ["euc-kr", "gb18030", "big5", "shift_jis"]) { try { return new TextDecoder(enc, { fatal: true }).decode(buf); } catch { /* next */ } }
-  return new TextDecoder("utf-8").decode(buf);
-}
-$("rvKifu").onchange = () => { if ($("rvKifu").value) $("rvFile").value = ""; };
-$("rvFile").onchange = () => { if ($("rvFile").files.length) $("rvKifu").value = ""; };
-$("rvNewForm").onsubmit = async (ev) => {
-  ev.preventDefault();
-  const kid = $("rvKifu").value, file = $("rvFile").files[0];
-  if (!kid && !file) { toast("내 기보를 고르거나 기보 파일을 넣으세요.", true); return; }
-  $("rvNewBtn").disabled = true;
-  try {
-    let row;
-    if (kid) {
-      const { data: k, error } = await sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,encoding,data").eq("id", kid).single();
-      if (error) throw error;
-      row = { source_kifu: k.id, title: k.title, black: k.black, white: k.white, result: k.result, game_date: k.game_date, moves: k.moves, encoding: k.encoding, data: k.data };
-    } else {
-      if (file.size > 2000000) throw new Error("기보 파일이 너무 큽니다 (2MB까지)");
-      const text = rvFileText(await file.arrayBuffer()), tag = (t) => ((new RegExp(`\\b${t}\\[((?:\\\\.|[^\\]])*)\\]`).exec(text) || [])[1] || "").slice(0, 100) || null;
-      row = { title: file.name.replace(/\.[^.]+$/, "").slice(0, 100) || "기보", black: tag("PB"), white: tag("PW"), result: tag("RE")?.slice(0, 60) || null,
-              game_date: tag("DT")?.slice(0, 40) || null, moves: Math.min(2000, (text.match(/;\s*[BW]\[/g) || []).length), encoding: "gzip-b64", data: await rvGzip(text) };
-    }
-    const title = $("rvTitle").value.trim(); if (title) row.title = title;
-    const { data: r, error } = await sb.from("review_reports").insert(row).select("id").single();
-    if (error) throw error;
-    $("rvTitle").value = ""; $("rvFile").value = ""; $("rvKifu").value = "";
-    toast("리포트를 만들었습니다. 분석 화면에서 편집하세요.");
-    loadReviews(); openReviewEdit(r.id);
-  } catch (e) { toast("만들지 못했습니다: " + (e.message || e), true); }
-  finally { $("rvNewBtn").disabled = false; }
-};
-$("rvRows").onclick = async (ev) => {
-  const b = ev.target.closest("button"); if (!b) return;
-  if (b.dataset.rvEdit) openReviewEdit(b.dataset.rvEdit);
-  else if (b.dataset.rvStatus) {
-    const x = rvList.find((r) => r.id === b.dataset.rvStatus); if (!x) return;
-    const { error } = await sb.from("review_reports").update({ status: x.status === "done" ? "draft" : "done" }).eq("id", x.id);
-    if (error) toast("바꾸지 못했습니다: " + error.message, true); else loadReviews();
-  } else if (b.dataset.rvDel) {
-    const x = rvList.find((r) => r.id === b.dataset.rvDel); if (!x) return;
-    if (!confirm(`'${x.title}' 리포트를 지울까요? 되돌릴 수 없습니다.`)) return;
-    const { error } = await sb.from("review_reports").delete().eq("id", x.id);
-    if (error) toast("지우지 못했습니다: " + error.message, true); else { toast("지웠습니다."); loadReviews(); }
-  }
-};
-// 복기 요청 (DB 20261203b, 2026-12-03 — 아직 회원에게 안 열림): the open ones (or all). 편집 opens the member's report
-// (the editor marks it 작성 중: they can no longer cancel); 전달 sends it (a notice to them); 반려·환불 (운영 관리자) gives the
-// money back with a word why. Before the DB is in, the panel says so and the rest of the tab works as before.
-const RQA_KIND = { simple: "간단 복기", detail: "상세 복기" };
-const RQA_STATUS = { requested: ["접수", "warn"], working: ["작성 중", "warn"], done: ["전달함", "good"], canceled: ["회원 취소", ""], rejected: ["반려·환불", "bad"] };
-let rqaList = [];
-function rqaShow(q) {
-  if (!q || q.error) {
-    rqaList = [];
-    $("rqaRows").innerHTML = `<tr><td colspan="8" class="muted">${q && /admin_review_requests|function/.test(q.error.message || "") ? "복기 요청 DB가 아직 없습니다." : esc(q?.error?.message || "불러오지 못했습니다.")}</td></tr>`;
-    return;
-  }
-  rqaList = q.data || [];
-  $("rqaRows").innerHTML = rqaList.map((x) => {
-    const [label, cls] = RQA_STATUS[x.status] || [x.status, ""], live = x.status === "requested" || x.status === "working";
-    const who = `${esc(x.member || "회원")}${x.my_rank ? `<div class="small">기력 ${esc(x.my_rank)}</div>` : ""}${x.email ? `<div class="muted small">${esc(x.email)}</div>` : ""}`;
-    const side = { B: "흑", W: "백" }[x.side];
-    const pay = x.refunded_krw ? `${won(x.refunded_krw)} 환불` : x.paid_krw ? won(x.paid_krw) : "결제 없음";
-    const acts = (x.report_id && x.status !== "canceled" ? `<button class="${live ? "primary" : "quiet"}" data-rqa-edit="${x.report_id}">편집</button>` : "") +
-      (live ? `<button class="quiet" data-rqa-send="${x.id}">전달</button>` : "") +
-      (live && money ? `<button class="quiet" data-rqa-reject="${x.id}">반려·환불</button>` : "");
-    return `<tr><td>${when(x.created_at)}</td><td>${who}</td><td>${RQA_KIND[x.kind] || "복기"}<div class="muted small">${pay}${side ? ` · 내 돌 ${side}` : ""}</div></td>` +
-      `<td><b>${esc(x.title)}</b><div class="muted small">${esc([x.game_date, `${x.moves}수`].filter(Boolean).join(" · "))}</div></td>` +
-      `<td><div class="rqa-note">${esc(x.note || "")}${x.status === "rejected" && x.reply ? `<div class="muted">사유: ${esc(x.reply)}</div>` : ""}</div></td>` +
-      `<td class="num">${x.scenes ?? "—"}</td><td><span class="pill ${cls}">${label}</span>${x.done_at ? `<div class="muted small">${when(x.done_at)}</div>` : ""}</td>` +
-      `<td><div class="rv-acts">${acts}</div></td></tr>`;
-  }).join("") || `<tr><td colspan="8" class="muted">${$("rqaAll").checked ? "복기 요청이 없습니다." : "진행 중인 복기 요청이 없습니다."}</td></tr>`;
-}
-// taking requests or not (app_settings.review_open, user 2026-12-03 "관리자가 복기요청 기능을 키고 끄고 할 수 있게 하자"):
-// members see the same on the 바둑 복기 site (review/, 2026-12-21; #reviews until then); only an operator admin switches it (a paid service), the others see it
-let rqaOpen = null;
-async function rqaOpenLoad() {
-  const { data, error } = await sb.rpc("review_prices");
-  rqaOpen = !error && data && typeof data.open === "boolean" ? data.open : null;
-  $("rqaOpenState").className = `pill ${rqaOpen ? "good" : ""}${rqaOpen === null ? " hidden" : ""}`;
-  $("rqaOpenState").textContent = rqaOpen ? "요청 받는 중" : "요청 안 받음";
-  $("rqaOpen").className = `${rqaOpen ? "quiet" : "primary"}${rqaOpen === null || !money ? " hidden" : ""}`;
-  $("rqaOpen").textContent = rqaOpen ? "요청 받기 끄기" : "요청 받기 켜기";
-}
-$("rqaOpen").onclick = async () => {
-  if (rqaOpen === null) return;
-  const on = !rqaOpen;
-  if (!confirm(on ? "복기 요청을 받기 시작할까요?\n회원이 바둑 복기 사이트(baduk-review.onrender.com)에서 결제하고 요청할 수 있게 됩니다."
-                  : "복기 요청을 그만 받을까요?\n새 요청만 막고, 이미 받은 요청은 그대로 작성·전달할 수 있습니다.")) return;
-  $("rqaOpen").disabled = true;
-  const { error } = await sb.rpc("admin_review_set_open", { p_open: on });
-  $("rqaOpen").disabled = false;
-  if (error) { toast("바꾸지 못했습니다: " + error.message, true); return; }
-  toast(on ? "복기 요청을 받기 시작했습니다." : "복기 요청을 그만 받습니다.");
-  rqaOpenLoad();
-};
-$("rqaAll").onchange = loadReviews;
-$("rqaRows").onclick = async (ev) => {
-  const b = ev.target.closest("button"); if (!b) return;
-  if (b.dataset.rqaEdit) { openReviewEdit(b.dataset.rqaEdit); return; }
-  const x = rqaList.find((r) => r.id === (b.dataset.rqaSend || b.dataset.rqaReject)); if (!x) return;
-  let reply = "";
-  if (b.dataset.rqaSend) {
-    if (!confirm(`'${x.title}' 복기 리포트를 ${x.member || "회원"}님에게 전달할까요?` + (x.scenes ? `\n장면 ${x.scenes}개` : "\n아직 장면이 없습니다.") + "\n전달하면 회원이 바로 볼 수 있고, 그 뒤에 고친 것도 회원에게 보입니다.")) return;
-  } else {
-    reply = prompt(`'${x.title}' 요청을 진행하지 못한 이유 (회원에게 보냄, 비워도 됨)`, "");
-    if (reply === null) return;
-    if (!confirm(`반려하고 ${x.paid_krw ? won(x.paid_krw) + "을 잔액으로 돌려줄까요?" : "끝낼까요? (결제 없음)"}`)) return;
-  }
-  b.disabled = true;
-  const { error } = await sb.rpc("admin_review_request_set", { p_req: x.id, p_action: b.dataset.rqaSend ? "deliver" : "reject", p_reply: reply.trim().slice(0, 500) });
-  if (error) toast((b.dataset.rqaSend ? "전달하지 못했습니다: " : "반려하지 못했습니다: ") + error.message, true);
-  else toast(b.dataset.rqaSend ? "전달했습니다. 회원에게 공지가 갔습니다." : "반려하고 돌려주었습니다.");
-  loadReviews();
-};
-window.addEventListener("focus", () => {   // back from the editor: its saves show
-  if (adminReady && !document.querySelector('section.tab[data-tab="review"]').hidden) loadReviews();
 });
 function bkThumb(p) {   // = index.html bankThumb
   const N = p.s, pts = (t) => (t.match(/../g) || []).map((m) => [m.charCodeAt(0) - 97, m.charCodeAt(1) - 97]);
@@ -3611,8 +3403,8 @@ $("spaState").onclick = async () => {
 $("reload").onclick = () => { load(); if (money) { loadCharges(); loadSupport(); } if (location.hash === "#stats") loadStats(); };
 
 const { data } = await sb.auth.getSession();
-if (!data.session) location.href = "index.html";
-else {
+if (!data.session) { if (!toReviewSite) location.href = "index.html"; }
+else if (!toReviewSite) {
   // the polls run while this page is in front (each read once at a time) and catch up the moment it is back: a hidden
   // admin tab no longer asks Vast every 15 s all day; new 충전 요청 still come as push notifications (2026-10-10)
   const once = (fn) => { let busy = false; return () => { if (busy) return; busy = true; Promise.resolve(fn()).finally(() => { busy = false; }); }; };
@@ -3625,7 +3417,7 @@ else {
   poll(); setInterval(() => { if (front()) poll(); }, 15000);
   pollCharges(); setInterval(() => { if (front()) pollCharges(); }, 15000); showPush().catch(() => {});
   loadEngine(); setInterval(() => { if (front()) pollEngine(); }, 30000);
-  adminReady = true; if (location.hash === "#engine") loadTune(); if (location.hash === "#price" && money) countKorea(); if (location.hash === "#bank") loadBankAdmin(); if (location.hash === "#stats") loadStats(); if (location.hash === "#review") loadReviews();
+  adminReady = true; if (location.hash === "#engine") loadTune(); if (location.hash === "#price" && money) countKorea(); if (location.hash === "#bank") loadBankAdmin(); if (location.hash === "#stats") loadStats();
   document.addEventListener("visibilitychange", () => { if (front()) { poll(); pollCharges(); pollEngine(); } });
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.href = "index.html"; });   // signed out in another tab
 }

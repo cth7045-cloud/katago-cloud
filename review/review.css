@@ -86,3 +86,16 @@
   .rq-item { flex-wrap: wrap; }
   .rq-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; }
 }
+
+/* ---------- 복기 작업 (admin.html, 관리자만 — 2026-12-22 KataGo Cloud 관리자 › 복기 리포트에서 옮김) */
+#rvNewForm { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+#rvNewForm select, #rvNewForm input { width: 100%; min-width: 0; }
+.rva-table td { vertical-align: middle; }
+.rva-table .rv-acts { display: flex; gap: 6px; justify-content: flex-end; }
+.rva-table .rv-acts button { white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
+.rva-table .pill { white-space: nowrap; }
+.rva-table .rqa-note { max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.rqa-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rqa-head h2 { flex: 1 0 auto; margin: 0; }
+.rqa-head label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+@media (max-width: 720px) { #rvNewForm { grid-template-columns: 1fr; } }
