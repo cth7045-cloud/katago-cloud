@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>if (location.hostname === "katago-cloud.onrender.com") location.replace("https://baduk-review.onrender.com/admin.html");</script>
-<meta name="theme-color" content="#fafbfd" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)">
+<script>if (/^(www\.)?katago-cloud\.(onrender\.)?com$/.test(location.hostname)) location.replace("https://baduk-review.onrender.com/admin.html");</script>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
 <title>복기 작업 · 바둑 복기</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.json">
@@ -19,7 +19,7 @@
 <body>
 <!-- 복기 리포트 작업 (2026-12-22 사용자 "복기 리포트 작업하는 것도 카타고 클라우드에서 복기사이트로 옮겨줘"): KataGo Cloud 관리자 ›
      복기 리포트 탭(2026-12-03~)을 그대로 옮김. 관리자(is_admin)만 — 아니면 처음 화면으로, 서버(RLS·admin_review_*)도 관리자만 받는다. -->
-<main>
+<main id="appView">
   <header class="bar rv-bar">
     <div class="wrap">
       <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>바둑 복기</a>

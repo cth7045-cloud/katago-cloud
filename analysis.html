@@ -1729,7 +1729,7 @@ const REVIEW_SITE = document.documentElement.dataset.site === "review";
 const RV_EDIT = /^[0-9a-f-]{36}$/.test(hashParams.get("rvedit") || "") ? hashParams.get("rvedit") : "";
 const RV_HOME = RV_EDIT ? "./admin.html" : "./";   // 바둑 복기: where the logo leads
 if (REVIEW_SITE && !RV_EDIT && !/^[0-9a-f-]{36}$/.test(hashParams.get("rvview") || "")) location.replace("./");
-const RV_MOVED = RV_EDIT && location.hostname === "katago-cloud.onrender.com" ? `https://baduk-review.onrender.com/analysis.html#rvedit=${RV_EDIT}` : "";
+const RV_MOVED = RV_EDIT && /^(www\.)?katago-cloud\.(onrender\.)?com$/.test(location.hostname) ? `https://baduk-review.onrender.com/analysis.html#rvedit=${RV_EDIT}` : "";
 if (RV_MOVED) location.replace(RV_MOVED);
 const pcPopup = !!window.opener && !matchMedia("(display-mode: standalone)").matches;
 function openPcWindow(url) {
