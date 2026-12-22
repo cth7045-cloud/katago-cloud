@@ -7800,7 +7800,7 @@ async function rveOpen(id) {
   // member can no longer cancel). Before that DB (or a report nobody asked for) there is nothing to show.
   c.rpc("admin_review_open", {p_report: r.id}).then(({data}) => {
     if (!data || !rve || rve.id !== r.id) return;
-    rve.req = data; if (rvState) rveRender();
+    rve.req = data; rve.side = data.side; if (rvState) rveRender();
   }, () => {});
   return true;
 }
@@ -7817,7 +7817,7 @@ async function rveView(reqId) {
   catch (err) { $("err").textContent = "기보를 열지 못했습니다: " + err.message; return false; }
   mineId = null; mineRoot = null; mineStudy = null; mineBranch = null; minePub = false; mineDirtyAt = 0;
   document.body.classList.remove("study-open"); document.body.classList.add("rve-on");
-  rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: false, view: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null, req: null};
+  rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: false, view: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null, req: null, side: r.side};
   rve.savedDoc = JSON.stringify(rve.doc);
   if (r.analysis) await rveAttach(r.analysis);
   document.title = `${r.title} · 복기 리포트 · ${REVIEW_SITE ? "바둑 복기" : "KataGo Cloud"}`;
@@ -7917,7 +7917,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && rve
 
 // The report: the cover (총평, 흐름, 요약, 단계별, 장면 cards), the scenes, the game record — editable or as members would get it
 // 흐름 (피드백 2026-12-22: "흐름이 조금 더 한 눈에 보일 수 있는 그래프 형태면 · '00수' 표기가 되어 있으면"; the same day the user: "그래프는
-// 인공 승률 그래프로 하자"): black's 승률 through the game from the saved analysis (rveWinrate), every scene a stone of the side that
+// 인공 승률 그래프로 하자", "신청자가 선택한 자신의 돌을 기준으로 하자"): the 승률 of the side the member asked as (내 돌; black's in
+// a report nobody asked for) through the game from the saved analysis (rveWinrate), every scene a stone of the side that
 // played it, in its grade's colour, with 'NN수'. A record without analysis: the scenes alone, as high as their grade, over where they
 // are in the game (rveTimeline). The stones are spread so the labels stay clear of each other and of the lines from below.
 const RVE_BANDS = [["blunder", "악수"], ["mistake", "실수"], ["good", "좋은 수"], ["ref", "참고도"]];
@@ -7954,14 +7955,15 @@ function rveTimeline(line, ok, W) {
   return `<svg class="rv-graph" viewBox="0 0 ${W} ${rows * H}" role="img" aria-label="흐름">${g}</svg>`;
 }
 const rveAnalysed = line => line.length > 2 && line.filter(n => n.analysis && n.analysis.rootInfo).length >= line.length * .9;
+const rveOwn = () => rve && rve.side === "W" ? "W" : "B";   // whose 승률 the graph shows
 function rveWinrate(line, ok, W) {   // the scenes over the graph, in as many levels as their labels need, each with a line down to its place on it
   const moves = line.length - 1, l = 40, r = 12, use = W - l - r, LH = 38, SL = 33, PH = W > 500 ? 176 : 150, top = 4, f = v => v.toFixed(1);
   const room = use - SL + 4, n = ok.length;
   let levels = 1; while (levels < 5 && (n - 1) * SL / levels > room) levels++;
   const zone = n ? top + levels * LH : top, pt = zone + (n ? 14 : 8), pb = pt + PH, H = pb + 34;
   const X = k => l + k / moves * use, Y = wr => pb - wr / 100 * PH, st = line.map(x => x.analysis && x.analysis.rootInfo ? nodeStats(x) : null);
-  const near = k => st[k] || st[k - 1] || st[k + 1] || null;
-  const curve = st.map((s, k) => s ? `${f(X(k))},${f(Y(s.blackWr))}` : "").filter(Boolean), ks = st.map((s, k) => s ? k : -1).filter(k => k >= 0);
+  const near = k => st[k] || st[k - 1] || st[k + 1] || null, own = rveOwn(), wrOf = s => own === "W" ? 100 - s.blackWr : s.blackWr;
+  const curve = st.map((s, k) => s ? `${f(X(k))},${f(Y(wrOf(s)))}` : "").filter(Boolean), ks = st.map((s, k) => s ? k : -1).filter(k => k >= 0);
   let g = `<path d="M${curve.join("L")}L${f(X(ks[ks.length - 1]))},${pb}L${f(X(ks[0]))},${pb}Z" class="rv-wa"/>`;
   for (const v of [100, 50, 0]) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}"${v === 50 ? ' class="mid"' : ""}/><text x="${l - 6}" y="${Y(v)}" class="rv-yl">${v}%</text>`;
   PHASES.forEach(([, label, upTo], j) => {
@@ -7972,11 +7974,11 @@ function rveWinrate(line, ok, W) {   // the scenes over the graph, in as many le
   for (let k = 0; k <= moves; k += 50) if (X(k) < W - 8) g += `<text x="${f(X(k))}" y="${pb + 11}" class="rv-xl">${k}</text>`;
   g += `<path d="M${curve.join("L")}" class="rv-wl"/>`;
   const cx = rveSpread(ok.map(x => X(x.n.depth)), Math.min(SL / levels, room / Math.max(1, n - 1)), l + SL / 2, W - r - SL / 2 + 4);
-  const spots = ok.map((x, k) => { const s = near(x.n.depth); return {x, k, cx: cx[k], cy: top + (k % levels) * LH + 26, y: s ? Y(s.blackWr) : pb}; });
+  const spots = ok.map((x, k) => { const s = near(x.n.depth); return {x, k, cx: cx[k], cy: top + (k % levels) * LH + 26, y: s ? Y(wrOf(s)) : pb}; });
   for (const {x, cx, cy, y} of spots) g += `<path d="M${f(cx)} ${cy}V${zone + 2}L${f(X(x.n.depth))} ${pt}V${f(y)}" class="rv-stem rv-drop"/>`;
   for (const {x, y} of [...spots].sort((a, b) => (b.x.s.alt ? 1 : 0) - (a.x.s.alt ? 1 : 0))) g += `<circle cx="${f(X(x.n.depth))}" cy="${f(y)}" r="4" class="rv-dot ${x.s.grade}"/>`;   // a 참고도 장면 under the move played there
   for (const {x, k, cx, cy} of spots) g += rveSpot(x, k, cx, cy);
-  return `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="흑 승률 그래프">${g}</svg>`;
+  return `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${colorName(own)} 승률 그래프">${g}</svg>`;
 }
 const rveSpot = (x, k, cx, cy) => `<g data-to="${k + 1}"><title>${escHtml(`장면 ${k + 1} · ${colorName(x.n.move.c)} ${x.s.move}수 · ${rveGradeLabel(x.s.grade)}`)}</title>` +
   `<circle cx="${cx.toFixed(1)}" cy="${cy}" r="9.5" class="rv-dot ${x.s.grade}"/><circle cx="${cx.toFixed(1)}" cy="${cy}" r="6" class="rv-ts ${x.n.move.c === "B" ? "b" : "w"}"/><text x="${cx.toFixed(1)}" y="${cy - 17}" class="rv-xl rv-tn">${x.s.move}수</text></g>`;
@@ -8012,7 +8014,7 @@ function rveCover(line, ok, edit) {
   }).join("");
   const wr = rveAnalysed(line), draw = wr ? rveWinrate : rveTimeline, there = g => ok.some(x => x.s.grade === g);
   const graph = (wr || ok.length ? `<div class="rv-flow"><div class="w">${draw(line, ok, 720)}</div><div class="s">${draw(line, ok, 350)}</div>` +   // .s = 폰
-      (wr ? `<div class="rv-legend"><span class="a">흑 승률</span>${[["mistake", "m"], ["blunder", "k"], ["good", "g"], ["ref", "r"]].filter(([g]) => there(g)).map(([g, c]) => `<span class="${c}">${rveGradeLabel(g)}</span>`).join("")}</div>` : "") + `</div>`
+      (wr ? `<div class="rv-legend"><span class="a">${colorName(rveOwn())} 승률</span>${[["mistake", "m"], ["blunder", "k"], ["good", "g"], ["ref", "r"]].filter(([g]) => there(g)).map(([g, c]) => `<span class="${c}">${rveGradeLabel(g)}</span>`).join("")}</div>` : "") + `</div>`
     : `<p class="rv-none">장면이 없습니다.</p>`) + (edit ? `<p class="rve-an">${escHtml(rveAnText())}</p>` : "");
   const played = x => parseGtp(noteMove(x.n));
   const alt = x => { if (x.s.grade === "good") return null;   // the green point: the first 참고도 that plays elsewhere than the game
