@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 이 파일은 katago-cloud 저장소의 review/ 에 있어 KataGo Cloud 주소(/review/)로도 열린다: 그쪽이면 바둑 복기 사이트로 -->
-<script>if (location.hostname === "katago-cloud.onrender.com") location.replace("https://baduk-review.onrender.com/" + location.hash);</script>
+<script>if (/^(www\.)?katago-cloud\.(onrender\.)?com$/.test(location.hostname)) location.replace("https://baduk-review.onrender.com/" + location.hash);</script>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
 <title>바둑 복기 · 타이젬·한큐 8~9단의 복기 리포트</title>
@@ -251,7 +251,7 @@ import { SAMPLE } from "./sample.js";
 window.__rvStarted = true;
 $("bootFail")?.remove();
 
-const KC = "https://katago-cloud.onrender.com/";
+const KC = "https://katago-cloud.com/";
 for (const a of document.querySelectorAll("[data-kc]")) a.href = KC + a.dataset.kc;
 $("rqFileIn").accept = KIFU_ACCEPT;
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
