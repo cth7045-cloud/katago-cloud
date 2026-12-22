@@ -84,17 +84,18 @@
     </div>
   </section>
 
-  <!-- 로그인 뒤: 요청하기(받는지 · 값) · 내 요청 · 소개 -->
+  <!-- 로그인 뒤. 회원 = memberView: 요청하기(받는지 · 값) · 내 요청 · 소개. 운영 관리자 = workView: 같은 모양의 작업장(2026-12-22 사용자
+       "운영관리자는 복기 요청할 일이 없으니 메인화면에 작업장을 만들어놔 … 디자인은 메인화면 디자인으로"). 제한 관리자는 둘 다(#work) -->
   <section id="appView" class="hidden">
     <header class="bar rv-bar">
       <div class="wrap">
         <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>바둑 복기</a>
-        <a class="hidden" id="workLink" href="admin.html">복기 작업</a>   <!-- 관리자만 (admin.html, 2026-12-22) -->
-        <a class="rv-bal" data-kc="#charge" target="_blank" rel="noopener" title="충전 (KataGo Cloud)"><span class="k">잔액</span><span id="balance">-</span></a>
+        <a class="hidden" id="workLink" href="#work">복기 작업</a>   <!-- 제한 관리자만 -->
+        <a class="rv-bal" id="balBox" data-kc="#charge" target="_blank" rel="noopener" title="충전 (KataGo Cloud)"><span class="k">잔액</span><span id="balance">-</span></a>
         <button type="button" class="quiet" id="logout">로그아웃</button>
       </div>
     </header>
-    <div class="wrap rv-app">
+    <div class="wrap rv-app" id="memberView">
       <h1 class="page-title">복기 요청</h1>
       <div class="rv-cols">
         <div class="rv-aside">
@@ -122,6 +123,22 @@
           <h2>내 요청</h2>
           <p class="muted rq-empty hidden" id="rqErr">요청 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>
           <div class="rq-list" id="rqList"></div>
+        </section>
+      </div>
+    </div>
+    <div class="wrap rv-app hidden" id="workView">
+      <h1 class="page-title">복기 작업</h1>
+      <div class="rv-cols">
+        <div class="rv-aside">
+          <section class="rv-ask">
+            <div class="rv-take"><p class="rq-state hidden" id="wkState" data-rq-state></p><button type="button" class="switch hidden" id="wkOpen" role="switch" aria-checked="false" aria-label="복기 요청 받기"><span></span></button></div>
+            <button type="button" class="primary" id="wkNew">새 복기 리포트</button>
+          </section>
+        </div>
+        <section class="rv-mine" aria-label="복기 작업 목록">
+          <h2>작업 목록</h2>
+          <p class="error hidden" id="wkErr"></p>
+          <div class="rq-list" id="wkList"></div>
         </section>
       </div>
     </div>
@@ -164,10 +181,11 @@
   <p class="auth-note">KataGo Cloud 계정으로 로그인할 수 있습니다.</p>
 </dialog>
 
-<!-- 복기 요청하기: 왼쪽 기보(내 기보 한 판 또는 기보 파일 — 내 기보에도 저장, 고르면 판으로 보여 줌) · 오른쪽 간단/상세 · 내 돌 · 내 기력 · 요청 내용 → 잔액에서 결제 -->
+<!-- 복기 요청하기: 왼쪽 기보(내 기보 한 판 또는 기보 파일 — 내 기보에도 저장, 고르면 판으로 보여 줌) · 오른쪽 간단/상세 · 내 돌 · 내 기력 · 요청 내용 → 잔액에서 결제.
+     작업장의 '새 복기 리포트'도 같은 창: data-only="make"인 칸(제목 · 대국 정보)이 "ask"인 칸 대신 나온다 -->
 <dialog id="rqDlg" class="sheet rv-req" aria-label="복기 요청">
   <form id="rqForm" novalidate>
-    <div class="rv-dlg-head"><h2>복기 요청</h2><button type="button" class="quiet" id="rqClose">닫기</button></div>
+    <div class="rv-dlg-head"><h2 id="rqHead">복기 요청</h2><button type="button" class="quiet" id="rqClose">닫기</button></div>
     <div class="rv-req-body">
       <div class="rv-pick">
         <div class="seg rv-src" id="rqSrc" role="group" aria-label="기보"><button type="button" data-v="mine" aria-pressed="true">내 기보</button><button type="button" data-v="file" aria-pressed="false">파일 올리기</button></div>
@@ -188,30 +206,33 @@
           <div class="rv-game-view hidden" id="rqView">
             <div class="rv-goban" id="rqBoard"></div>
             <div class="rv-scrub" id="rqScrub"><button type="button" aria-label="이전 수">‹</button><span class="rv-range"><input type="range" min="0" max="1" value="0" aria-label="몇 수째"></span><button type="button" aria-label="다음 수">›</button></div>
-            <button type="button" class="rv-mark" id="rqMark"></button>
+            <button type="button" class="rv-mark" id="rqMark" data-only="ask"></button>
           </div>
         </div>
       </div>
       <div class="rv-opts">
-        <div class="rq-field"><span class="lab">종류</span>
+        <label class="rq-field hidden" data-only="make"><span class="lab">제목 <i>선택</i></span><input type="text" id="mkTitle" maxlength="100" autocomplete="off"></label>
+        <div class="rq-field hidden" data-only="make"><ul class="rq-creds" id="mkInfo"></ul></div>
+        <div class="rq-field" data-only="ask"><span class="lab">종류</span>
           <div class="rv-kinds" id="rqKind" role="group" aria-label="종류"><button type="button" data-v="simple" aria-pressed="true"><b>간단 복기</b><span data-rq-price="simple">2,000원</span></button><button type="button" data-v="detail" aria-pressed="false"><b>상세 복기</b><span data-rq-price="detail">5,000원</span></button></div>
         </div>
-        <div class="rq-field"><span class="lab">내 돌</span>
+        <div class="rq-field" data-only="ask"><span class="lab">내 돌</span>
           <div class="seg rv-side" id="rqSide" role="group" aria-label="내 돌"><button type="button" data-v="" aria-pressed="true">선택 안 함</button><button type="button" data-v="B" aria-pressed="false"><i class="rv-stone b" aria-hidden="true"></i>흑</button><button type="button" data-v="W" aria-pressed="false"><i class="rv-stone w" aria-hidden="true"></i>백</button></div>
         </div>
-        <label class="rq-field"><span class="lab">내 기력 <i>선택</i></span><input type="text" id="rqRank" maxlength="30" placeholder="예: 타이젬 5단, 한큐 3단" autocomplete="off"></label>
-        <label class="rq-field"><span class="lab">요청 내용 <i>선택</i></span><textarea id="rqNote" rows="4" maxlength="1000" placeholder="봐 주었으면 하는 장면이나 궁금한 점"></textarea></label>
+        <label class="rq-field" data-only="ask"><span class="lab">내 기력 <i>선택</i></span><input type="text" id="rqRank" maxlength="30" placeholder="예: 타이젬 5단, 한큐 3단" autocomplete="off"></label>
+        <label class="rq-field" data-only="ask"><span class="lab">요청 내용 <i>선택</i></span><textarea id="rqNote" rows="4" maxlength="1000" placeholder="봐 주었으면 하는 장면이나 궁금한 점"></textarea></label>
       </div>
     </div>
     <div class="rv-pay"><p class="rq-msg" id="rqMsg" role="status"></p><button type="button" id="rqCancel">취소</button><button type="submit" class="primary" id="rqPay" disabled>결제하고 요청</button></div>
   </form>
 </dialog>
 
-<!-- 요청 취소 확인 -->
+<!-- 확인: 요청 취소, 작업장의 전달 · 반려(회원에게 보낼 이유) · 받기 켜기/끄기 · 삭제 -->
 <dialog id="askDlg" class="sheet rv-askdlg" aria-labelledby="askTitle">
-  <h2 id="askTitle">복기 요청을 취소할까요?</h2>
+  <h2 id="askTitle"></h2>
   <p id="askText"></p>
-  <div class="rv-ask-btns"><button type="button" id="askNo">그대로 두기</button><button type="button" class="danger" id="askYes">요청 취소</button></div>
+  <label class="rq-field hidden" id="askReasonBox"><span class="lab">회원에게 보낼 이유 <i>선택</i></span><textarea id="askReason" rows="3" maxlength="500"></textarea></label>
+  <div class="rv-ask-btns"><button type="button" id="askNo">그대로 두기</button><button type="button" id="askYes"></button></div>
 </dialog>
 
 <!-- 약관 동의: 동의한 판(profiles.terms_version)이 TERMS_VERSION보다 낮은 회원 (KataGo Cloud index.html과 같게) -->
@@ -259,6 +280,7 @@ $("rqFileIn").accept = KIFU_ACCEPT;
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const opAdmin = (p) => !!p?.is_admin && !p?.admin_limited;   // = index.html: 운영 관리자 pay nothing
+if (location.hash === "#admin") history.replaceState(null, "", "#work");   // 리포트 편집(analysis.html)이 로그인하라고 보낸 관리자
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const backdropCloses = (d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
 
@@ -358,7 +380,7 @@ $("authForm").onsubmit = async (ev) => {
       : /Password should be/i.test(msg) ? "비밀번호는 8자 이상으로 정해 주세요." : msg;
   } finally { $("authButton").disabled = false; }
 };
-$("logout").onclick = () => sb.auth.signOut();
+$("logout").onclick = () => { if (location.hash) history.replaceState(null, "", location.pathname); sb.auth.signOut(); };
 // Google (shown once it is on in Supabase; the address must be in its allowed redirect list)
 fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } })
   .then((r) => r.json()).then((st) => { $("oauthBox").classList.toggle("hidden", !st?.external?.google); }).catch(() => {});
@@ -422,11 +444,12 @@ sb.auth.onAuthStateChange((_event, s) => {
   else if (!s) leave();
 });
 function leave() {
-  entered = false; profile = null; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-"; $("workLink").classList.add("hidden");
+  entered = false; profile = null; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-";
+  wkReqs = []; wkReports = []; $("wkList").innerHTML = ""; $("wkList").classList.remove("still"); lsSet("rv.op", null);
   for (const id of ["rqDlg", "askDlg"]) if ($(id).open) $(id).close();
   $("appView").classList.add("hidden");
   if ($("authView").classList.contains("hidden")) { $("authView").classList.remove("hidden"); demo.play(); }
-  if (location.hash === "#admin") openAuth();   // admin.html·리포트 편집에서 로그인하러 온 관리자 (enter)
+  if (location.hash === "#work") openAuth();   // 작업장으로 가려던 관리자 (admin.html, 리포트 편집)
 }
 async function enter() {
   demo.stop();
@@ -435,22 +458,33 @@ async function enter() {
   scrollTo(0, 0);
   const kind = wantTake();
   if (kind) rvKind(kind);
+  if (lsGet("rv.op") === "1") showView(true);   // 운영 관리자였던 기기: 프로필을 읽는 동안 요청 화면이 비치지 않게
   await loadProfile();
-  if (location.hash === "#admin") {   // admin.html·리포트 편집에서 로그인하러 온 관리자
-    if (profile?.is_admin) { location.replace("admin.html"); return; }
-    history.replaceState(null, "", location.pathname);
-  }
-  const loaded = rqLoad();
+  const loaded = load();
   await checkTerms().catch(() => {});
   await loaded;
-  if (kind && profile && !$("termsDlg").open) $("rqNew").click();
+  if (kind && profile && !working() && !$("termsDlg").open) $("rqNew").click();
 }
+// 메인 화면: 운영 관리자는 늘 작업장, 제한 관리자는 #work일 때만 (자기 잔액으로 요청도 하므로), 회원은 요청 화면
+const working = () => opAdmin(profile) || (!!profile?.is_admin && location.hash === "#work");
+function showView(work = working()) {
+  const op = profile ? opAdmin(profile) : work, both = !!profile?.is_admin && !op;
+  $("memberView").classList.toggle("hidden", work); $("workView").classList.toggle("hidden", !work);
+  $("balBox").classList.toggle("hidden", op); $("wkOpen").classList.toggle("hidden", !op);
+  $("workLink").classList.toggle("hidden", !both);
+  $("workLink").textContent = work ? "복기 요청" : "복기 작업"; $("workLink").href = work ? "#" : "#work";
+  if (!profile) return;
+  if (location.hash === "#work" && !both) history.replaceState(null, "", location.pathname);
+  lsSet("rv.op", op ? "1" : null);
+}
+const load = () => (working() ? wkLoad() : rqLoad());
+addEventListener("hashchange", () => { if (profile) { showView(); load(); scrollTo(0, 0); } });
 async function loadProfile() {
   const { data } = await sb.from("profiles").select("*").single();
   if (!data) return;
   profile = data;
-  $("workLink").classList.toggle("hidden", !profile.is_admin);
-  $("balance").textContent = opAdmin(profile) ? "운영 관리자" : won(profile.balance_krw);
+  $("balance").textContent = won(profile.balance_krw);
+  showView();
   if ($("rqDlg").open) rqSum();
 }
 
@@ -459,7 +493,7 @@ let mine = [], mineAt = 0;
 async function loadMine() {
   const uid = (await sb.auth.getSession()).data.session?.user?.id;
   if (!uid) return;
-  const { data, error } = await sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,board_size,updated_at")
+  const { data, error } = await sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,analyzed,board_size,updated_at")
     .eq("user_id", uid).is("study", null).order("updated_at", { ascending: false }).limit(1000);
   if (!error) { mine = data || []; mineAt = Date.now(); }
 }
@@ -494,6 +528,7 @@ function showOpen() {
     el.textContent = open ? "지금 요청을 받고 있습니다" : "지금은 요청을 받지 않습니다";
   }
   $("rqNew").disabled = !open;
+  $("wkOpen").setAttribute("aria-checked", open); $("wkOpen").disabled = !known;
 }
 sb.rpc("review_prices").then(({ data }) => { if (data && data.simple) { rqPrice = data; showPrices(); showOpen(); } }, () => {});   // logged out too
 async function rqLoad() {
@@ -555,25 +590,31 @@ function rvKind(v) {   // 로그인 뒤 화면에서 고른 종류 → 요청 �
   rqKind = v;
   for (const id of ["rvKinds", "rqKind"]) for (const x of $(id).children) x.setAttribute("aria-pressed", x.dataset.v === v);
 }
+const analyzedSay = (k) => `분석 ${Math.min(k.analyzed, k.moves + 1)}/${k.moves + 1}`;   // 새 리포트에는 저장된 분석도 함께 들어간다
 function rqPickShow() {   // 내 기보 (any with moves), one picked; a game asked for and not yet answered can't be again
   const words = $("rqFind").value.toLowerCase().split(/\s+/).filter(Boolean);
-  const busy = new Set(rqRows.filter((q) => q.status === "requested" || q.status === "working").map((q) => q.kifu_id));
+  const busy = new Set(making ? [] : rqRows.filter((q) => q.status === "requested" || q.status === "working").map((q) => q.kifu_id));
   if (busy.has(rqKifu)) { rqKifu = null; if (rqSrc === "mine") rqGameShow(); }
   const games = mine.filter((k) => k.moves > 0 && words.every((w) => [k.title, k.black, k.white, k.game_date, resultWords(k.result)].join(" ").toLowerCase().includes(w)));
   $("rqRows").innerHTML = games.map((k) => {
     const on = busy.has(k.id);
-    const date = k.game_date && !String(k.title).includes(k.game_date) ? k.game_date : "", meta = [date, resultSay(k.result)].filter(Boolean).join(" · ");
+    const date = k.game_date && !String(k.title).includes(k.game_date) ? k.game_date : "", meta = [date, resultSay(k.result), making && k.analyzed ? analyzedSay(k) : ""].filter(Boolean).join(" · ");
     return `<tr class="${on ? "muted" : "pick"}"><td><input type="radio" name="rqKifu" value="${k.id}"${on ? " disabled" : ""}${k.id === rqKifu ? " checked" : ""} aria-label="${esc(k.title)} 고르기"></td>` +
       `<td>${sizeTag(k)}<b>${esc(k.title)}</b>${meta ? `<span class="mine-meta">${esc(meta)}</span>` : ""}</td><td class="num">${on ? "요청 중" : k.moves + "수"}</td></tr>`;
   }).join("") || `<tr><td colspan="3" class="muted">${mine.some((k) => k.moves > 0) ? "찾는 기보가 없습니다." : "아직 저장한 기보가 없습니다."}</td></tr>`;
   rqSum();
 }
 function rqSum() {   // the balance before and after, and the button
-  const price = rqPrice[rqKind] || 0, op = opAdmin(profile), bal = profile ? profile.balance_krw : 0, low = !op && bal < price;
-  $("rqMsg").innerHTML = op ? "운영 관리자는 결제하지 않습니다." : low ? `잔액 ${won(bal)} · 잔액이 부족합니다. <a href="${KC}#charge" target="_blank" rel="noopener">충전하기</a>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
-  $("rqMsg").classList.toggle("bad", low);
-  $("rqPay").textContent = rqBusy ? "요청하는 중…" : op ? "요청하기" : `${won(price)} 결제하고 요청`;
   const picked = rqSrc === "file" ? !!(rqUp && rqUp.k) : !!rqKifu;
+  if (making) {
+    $("rqMsg").textContent = ""; $("rqMsg").classList.remove("bad");
+    $("rqPay").textContent = rqBusy ? "만드는 중…" : "만들고 편집"; $("rqPay").disabled = rqBusy || !picked;
+    return;
+  }
+  const price = rqPrice[rqKind] || 0, bal = profile ? profile.balance_krw : 0, low = bal < price;
+  $("rqMsg").innerHTML = low ? `잔액 ${won(bal)} · 잔액이 부족합니다. <a href="${KC}#charge" target="_blank" rel="noopener">충전하기</a>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
+  $("rqMsg").classList.toggle("bad", low);
+  $("rqPay").textContent = rqBusy ? "요청하는 중…" : `${won(price)} 결제하고 요청`;
   $("rqPay").disabled = rqBusy || !picked || low || rqPrice.open !== true;
   if (rqPrice.open !== true) { $("rqMsg").textContent = "지금은 복기 요청을 받지 않습니다."; $("rqMsg").classList.add("bad"); }
 }
@@ -588,6 +629,7 @@ async function rqGameShow() {
   $("rqMinePart").classList.toggle("hidden", rqSrc !== "mine" || !!k);
   $("rqFilePart").classList.toggle("hidden", rqSrc !== "file" || !!k);
   $("rqGame").classList.toggle("hidden", !k);
+  if (making) mkInfo(k);
   if (!k) { rqViewOf = ""; return; }
   $("rqPicked").textContent = k.title;
   $("rqPickedMeta").textContent = [rqSrc === "file" ? rqUp.file.name : "", k.board_size !== 19 ? `${k.board_size}줄` : "", `${k.moves}수`].filter(Boolean).join(" · ");
@@ -624,18 +666,26 @@ $("rqOther").onclick = () => {
   rqKifu = null; rqPickShow(); rqSrcShow();
   $("rqRows").querySelector("input:not(:disabled)")?.focus();
 };
+let making = false;   // 작업장의 '새 복기 리포트'로 연 창
 $("rqNew").onclick = async () => {
   if (rqPrice.open !== true) return;
   $("rqNew").disabled = true;
-  if (!mineAt || Date.now() - mineAt > 30e3) await loadMine();
+  await rqOpenDlg(false);
   $("rqNew").disabled = rqPrice.open !== true;
+};
+async function rqOpenDlg(make) {
+  if (!mineAt || Date.now() - mineAt > 30e3) await loadMine();
+  making = make;
+  $("rqHead").textContent = make ? "새 복기 리포트" : "복기 요청"; $("rqDlg").setAttribute("aria-label", $("rqHead").textContent);
+  for (const el of $("rqDlg").querySelectorAll("[data-only]")) el.classList.toggle("hidden", el.dataset.only !== (make ? "make" : "ask"));
+  $("mkTitle").value = "";
   rqKifu = null; rqSide = ""; rqViewOf = ""; rqSrc = "mine"; rqUp = null; $("rqFind").value = ""; $("rqNote").value = ""; $("rqFileIn").value = ""; $("rqFileErr").textContent = "";
   // 내 기력 (user 2026-12-04 "복기 요청할 때 본인의 기력 적는칸"): what they wrote last time
   $("rqRank").value = (rqRows.find((q) => q.my_rank) || {}).my_rank || "";
   rvKind(rqKind);
   for (const x of $("rqSide").children) x.setAttribute("aria-pressed", x.dataset.v === rqSide);
   rqPickShow(); rqSrcShow(); $("rqDlg").showModal();
-};
+}
 for (const id of ["rvKinds", "rqKind"]) $(id).onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) { rvKind(b.dataset.v); rqSum(); } };
 $("rqSide").onclick = (e) => {
   const b = e.target.closest("button[data-v]"); if (!b) return;
@@ -679,6 +729,7 @@ $("rqForm").onsubmit = async (e) => {
   e.preventDefault();
   const fromFile = rqSrc === "file";
   if (rqBusy || (fromFile ? !(rqUp && rqUp.k) : !rqKifu)) return;
+  if (making) { mkSend(fromFile); return; }
   const kind = rqKind;
   rqBusy = true; rqSum();
   let id = rqKifu, title = (mine.find((x) => x.id === rqKifu) || {}).title, error = null;
@@ -694,14 +745,19 @@ $("rqForm").onsubmit = async (e) => {
   toast(`'${title || "기보"}' ${RQ_KIND[kind]}를 요청했습니다` + (fromFile ? " · 기보는 내 기보에도 저장했습니다" : ""));
   loadProfile(); rqLoad();
 };
-const askCancel = (q) => new Promise((done) => {
-  $("askText").textContent = `'${q.title}'` + (q.paid_krw ? ` · 결제한 ${won(q.paid_krw)}은 잔액으로 돌려드립니다.` : "");
-  let yes = false;
-  $("askYes").onclick = () => { yes = true; $("askDlg").close(); };
+// 확인 창 → 누르면 {reason}, 그만두면 null
+const ask = ({ title, text, yes, no = "그대로 두기", danger = false, reason = false }) => new Promise((done) => {
+  $("askTitle").textContent = title; $("askText").textContent = text; $("askNo").textContent = no;
+  $("askYes").textContent = yes; $("askYes").className = danger ? "danger" : "primary";
+  $("askReason").value = ""; $("askReasonBox").classList.toggle("hidden", !reason);
+  let out = null;
+  $("askYes").onclick = () => { out = { reason: $("askReason").value.trim() }; $("askDlg").close(); };
   $("askNo").onclick = () => $("askDlg").close();
-  $("askDlg").onclose = () => done(yes);
+  $("askDlg").onclose = () => done(out);
   $("askDlg").showModal();
 });
+const askCancel = (q) => ask({ title: "복기 요청을 취소할까요?", yes: "요청 취소", danger: true,
+  text: `'${q.title}'` + (q.paid_krw ? ` · 결제한 ${won(q.paid_krw)}은 잔액으로 돌려드립니다.` : "") });
 backdropCloses($("askDlg"));
 $("rqList").onclick = async (e) => {
   const open = e.target.closest("[data-rq-open]");
@@ -715,9 +771,142 @@ $("rqList").onclick = async (e) => {
   else { toast("요청을 취소했습니다" + (q.paid_krw ? ` · ${won(q.paid_krw)} 환불` : "")); loadProfile(); }
   rqLoad();
 };
-// back on the page (charged on KataGo Cloud, or the report came meanwhile)
+// ------------------------------------------------------------------ 작업장: 받은 요청 · 내가 만든 리포트 · 전달한 리포트 · 지난 요청
+// (KataGo Cloud 관리자 › 복기 리포트에서 옮김 → 2026-12-22 메인 화면으로, 줄 모양은 회원의 '내 요청'과 같게.) 서버(RLS·admin_review_*)도 관리자만 받는다.
+// 리포트는 분석 화면(#rvedit=)에서 쓴다: 받은 요청을 열면 '작성 중'이 되어 회원이 취소할 수 없고, 전달하면 회원에게 공지가 간다.
+// 반려·환불과 요청 받기 켜기/끄기는 운영 관리자만.
+let wkReqs = [], wkReports = [], wkGpu = "";
+const wkAll = new Set(), WK_FEW = 5;   // 끝난 묶음은 5개까지, '모두 보기'를 누른 묶음은 전부
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const wkUrl = (id) => `analysis.html?v=${Date.now()}#${wkGpu}rvedit=${id}`;
+async function wkMyGpu() {   // KataGo Cloud에서 켠 내 GPU가 준비되어 있으면 편집 화면이 거기에 붙어 열린다
+  const uid = (await sb.auth.getSession()).data.session?.user?.id;
+  const { data: g } = await sb.from("gpu_sessions").select("web_url,web_token").eq("user_id", uid).eq("status", "ready")
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return g && /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|katago\.dpdns\.org)$/.test(g.web_url || "") && g.web_token
+    ? `u=${encodeURIComponent(g.web_url)}&t=${encodeURIComponent(g.web_token)}&` : "";
+}
+async function wkLoad() {
+  const [q, r, pr, gpu] = await Promise.all([
+    sb.rpc("admin_review_requests", { p_all: true }),
+    sb.from("review_reports").select("id,title,black,white,result,game_date,moves,scenes,status,updated_at").is("for_user", null)
+      .order("updated_at", { ascending: false }).limit(200),
+    sb.rpc("review_prices"), wkMyGpu().catch(() => "")]);
+  if (pr.data && pr.data.simple) { rqPrice = pr.data; showPrices(); }
+  showOpen(); wkGpu = gpu;
+  const error = q.error || r.error;
+  $("wkErr").textContent = error ? "작업 목록을 불러오지 못했습니다: " + error.message : ""; $("wkErr").classList.toggle("hidden", !error);
+  if (!q.error) wkReqs = q.data || [];
+  if (!r.error) wkReports = (r.data || []).filter((x) => !wkReqs.some((w) => w.report_id === x.id));   // 탈퇴한 회원의 리포트도 for_user가 빈다
+  if (profile && !(error && !wkReqs.length && !wkReports.length)) wkShow();
+}
+const isLive = (q) => q.status === "requested" || q.status === "working";
+const wkEdit = (id, primary) => `<a class="btn${primary ? " primary" : ""}" data-wk-edit="${id}" href="${esc(wkUrl(id))}"${standalone ? "" : ` target="_blank" rel="noopener"`}>편집</a>`;
+function wkRequest(q) {
+  const live = isLive(q), step = q.status === "working" ? 1 : 0;
+  const money = q.refunded_krw ? `${won(q.refunded_krw)} 환불` : q.paid_krw ? won(q.paid_krw) : "결제 없음";
+  const meta = [RQ_KIND[q.kind] || "복기", money, `${q.moves}수`, q.scenes ? `장면 ${q.scenes}개` : "", q.status === "done" && q.done_at ? `${when(q.done_at)} 전달` : `${when(q.created_at)} 요청`].filter(Boolean).join(" · ");
+  const side = q.side === "B" ? `<i class="rv-stone b" role="img" aria-label="회원의 돌 흑"></i>` : q.side === "W" ? `<i class="rv-stone w" role="img" aria-label="회원의 돌 백"></i>` : "";
+  const due = live ? dueWords(q) || "완성 예정일 지남" : "", pill = { canceled: ["회원 취소", ""], rejected: ["반려·환불", "bad"] }[q.status];
+  return `<article class="rq-item" data-s="${esc(q.status)}">${sheetArt(q.status)}<div class="rq-main"><b>${side}${esc(q.title)}</b>` +
+    `<span class="rv-who2"><b>${esc(q.member || "회원")}</b>${q.my_rank ? ` ${esc(q.my_rank)}` : ""}${q.email ? ` <span>${esc(q.email)}</span>` : ""}</span><span class="rq-meta">${esc(meta)}</span>` +
+    (live ? `<div class="rv-prog"><ol class="rv-track" aria-label="진행: ${step ? "작성 중" : "접수"}">${["접수", "작성 중", "전달"].map((x, i) => `<li class="${i < step ? "past" : i === step ? "now" : ""}">${x}</li>`).join("")}</ol><span class="rv-due${dueWords(q) ? "" : " late"}">${due}</span></div>` : "") +
+    (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") +
+    `</div><div class="rq-side">${pill ? `<span class="pill ${pill[1]}">${pill[0]}</span>` : ""}${q.report_id ? wkEdit(q.report_id, live) : ""}` +
+    (live ? `<div class="rv-acts"><button type="button" class="quiet" data-wk-send="${q.id}">전달</button>${opAdmin(profile) ? `<button type="button" class="quiet" data-wk-reject="${q.id}">반려·환불</button>` : ""}</div>` : "") + `</div></article>`;
+}
+function wkReport(r) {
+  const done = r.status === "done", names = r.black || r.white ? `${r.black || "?"} vs ${r.white || "?"}` : "";
+  const meta = [String(r.title).includes(names) ? "" : names, resultSay(r.result), `${r.moves}수`, `장면 ${r.scenes}개`, `${when(r.updated_at)} 고침`].filter(Boolean).join(" · ");
+  return `<article class="rq-item" data-s="own">${sheetArt(done ? "done" : "working")}<div class="rq-main"><b>${esc(r.title)} <span class="pill ${done ? "good" : "warn"}">${done ? "완료" : "작성 중"}</span></b><span class="rq-meta">${esc(meta)}</span></div>` +
+    `<div class="rq-side">${wkEdit(r.id, false)}` +
+    `<div class="rv-acts"><button type="button" class="quiet" data-wk-status="${r.id}">${done ? "작성 중으로" : "완료로"}</button><button type="button" class="quiet" data-wk-del="${r.id}">삭제</button></div></div></article>`;
+}
+function wkShow() {
+  const of = (...st) => wkReqs.filter((q) => st.includes(q.status));
+  const live = wkReqs.filter(isLive).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));   // 먼저 온 것(완성 예정일이 가까운 것)부터
+  const group = (name, rows, draw, few = 0) => {
+    const cut = few && !wkAll.has(name) && rows.length > few;
+    return rows.length ? `<section class="rv-group"><h3>${name} <span>${rows.length}</span></h3>${(cut ? rows.slice(0, few) : rows).map(draw).join("")}` +
+      (cut ? `<button type="button" class="rv-more" data-wk-all="${name}">모두 보기</button>` : "") + `</section>` : "";
+  };
+  const html = group("내가 만든 리포트", wkReports, wkReport) + group("전달한 리포트", of("done"), wkRequest, WK_FEW) + group("지난 요청", of("canceled", "rejected"), wkRequest, WK_FEW);
+  $("wkList").innerHTML = group("받은 요청", live, wkRequest) + html ||
+    `<div class="rv-none">${cornerArt()}<p class="rq-empty">아직 받은 요청이 없습니다.</p></div>`;
+  requestAnimationFrame(() => $("wkList").classList.add("still"));   // 나타나는 움직임은 처음 한 번 (창으로 돌아올 때마다 다시 그림)
+}
+$("wkOpen").onclick = async () => {   // app_settings.review_open: 회원 화면에 바로 보임
+  const on = rqPrice.open !== true;
+  if (!await ask(on ? { title: "복기 요청을 받을까요?", text: "회원이 결제하고 요청할 수 있게 됩니다.", yes: "받기 시작" }
+                    : { title: "복기 요청을 그만 받을까요?", text: "새 요청만 막습니다. 이미 받은 요청은 그대로 작성하고 전달할 수 있습니다.", yes: "그만 받기" })) return;
+  $("wkOpen").disabled = true;
+  const { error } = await sb.rpc("admin_review_set_open", { p_open: on });
+  $("wkOpen").disabled = false;
+  if (error) { toast("바꾸지 못했습니다: " + error.message, true); return; }
+  toast(on ? "복기 요청을 받기 시작했습니다." : "복기 요청을 그만 받습니다.");
+  wkLoad();
+};
+$("wkList").onclick = async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const { wkAll: all, wkSend: send, wkReject: reject, wkStatus: status, wkDel: del } = b.dataset;
+  if (all) { wkAll.add(all); wkShow(); return; }
+  let job, done = "", fail = "바꾸지 못했습니다";
+  if (send || reject) {
+    const q = wkReqs.find((x) => x.id === (send || reject)); if (!q) return;
+    const who = q.member || "회원";
+    const yes = await ask(send
+      ? { title: `${who}님에게 전달할까요?`, yes: "전달", text: `'${q.title}' · ${q.scenes ? `장면 ${q.scenes}개` : "아직 장면이 없습니다."}\n전달하면 회원이 바로 볼 수 있고, 그 뒤에 고친 것도 회원에게 보입니다.` }
+      : { title: "요청을 반려할까요?", yes: "반려·환불", danger: true, reason: true, text: `'${q.title}' · ${who}` + (q.paid_krw ? `\n결제한 ${won(q.paid_krw)}을 잔액으로 돌려줍니다.` : "") });
+    if (!yes) return;
+    job = () => sb.rpc("admin_review_request_set", { p_req: q.id, p_action: send ? "deliver" : "reject", p_reply: yes.reason });
+    done = send ? "전달했습니다. 회원에게 공지가 갔습니다." : q.paid_krw ? "반려하고 돌려주었습니다." : "반려했습니다."; fail = send ? "전달하지 못했습니다" : "반려하지 못했습니다";
+  } else {
+    const r = wkReports.find((x) => x.id === (status || del)); if (!r) return;
+    if (del && !await ask({ title: "리포트를 지울까요?", text: `'${r.title}'\n되돌릴 수 없습니다.`, yes: "삭제", danger: true })) return;
+    job = () => (del ? sb.from("review_reports").delete().eq("id", r.id) : sb.from("review_reports").update({ status: r.status === "done" ? "draft" : "done" }).eq("id", r.id));
+    if (del) { done = "지웠습니다."; fail = "지우지 못했습니다"; }
+  }
+  b.disabled = true;
+  const { error } = await job();
+  if (error) toast(`${fail}: ${error.message}`, true); else if (done) toast(done);
+  wkLoad();
+};
+// 새 복기 리포트: 내 기보 한 판(분석까지 그대로) 또는 기보 파일의 사본 → 편집 화면
+$("wkNew").onclick = async () => { $("wkNew").disabled = true; await rqOpenDlg(true); $("wkNew").disabled = false; };
+function mkInfo(k) {
+  $("mkTitle").placeholder = k ? k.title : "비우면 기보 제목";
+  $("mkInfo").innerHTML = k ? [["흑", k.black], ["백", k.white], ["결과", resultSay(k.result)], ["날짜", k.game_date], ["수", `${k.moves}수`], ["분석", k.analyzed ? analyzedSay(k).slice(3) : "없음"]]
+    .filter(([, v]) => v).map(([n, v]) => `<li><span>${n}</span><b>${esc(v)}</b></li>`).join("") : "";
+}
+async function mkSend(fromFile) {
+  rqBusy = true; rqSum();
+  let id = null, error = null;
+  try {
+    let row;
+    if (fromFile) {
+      const k = rqUp.k;
+      row = { title: k.title, black: k.black, white: k.white, result: k.result, game_date: k.game_date, moves: k.moves, encoding: "gzip-b64", data: await gzip64(k.sgf) };
+    } else {
+      const { data: k, error: e } = await sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,encoding,data").eq("id", rqKifu).single();
+      if (e) throw e;
+      row = { source_kifu: k.id, title: k.title, black: k.black, white: k.white, result: k.result, game_date: k.game_date, moves: k.moves, encoding: k.encoding, data: k.data };
+    }
+    const title = $("mkTitle").value.trim(); if (title) row.title = title;
+    const { data: r, error: e } = await sb.from("review_reports").insert(row).select("id").single();
+    if (e) throw e;
+    id = r.id;
+  } catch (err) { error = err; }
+  rqBusy = false; rqSum();
+  if (error) { $("rqMsg").textContent = "만들지 못했습니다: " + (error.message || error); $("rqMsg").classList.add("bad"); return; }
+  $("rqDlg").close();
+  toast("리포트를 만들었습니다.");
+  wkLoad();
+  if (standalone || !window.open(wkUrl(id), "_blank")) location.href = wkUrl(id);   // 새 탭이 막히면 이 창에서
+}
+
+// back on the page (charged on KataGo Cloud, or the report came meanwhile; 작업장: 편집하고 돌아옴)
 let backAt = 0;
-function back() { if (!profile || document.hidden || Date.now() - backAt < 3000) return; backAt = Date.now(); loadProfile(); rqLoad(); }
+function back() { if (!profile || document.hidden || Date.now() - backAt < 3000) return; backAt = Date.now(); loadProfile(); load(); }
 addEventListener("focus", back);
 document.addEventListener("visibilitychange", back);
 setMode("login");

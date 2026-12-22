@@ -334,16 +334,26 @@ input, select, textarea { background: var(--panel); }
   .rv-kinds button:hover { background: #23272f; }
 }
 
-/* ---------- 복기 작업 (admin.html, 관리자만 — 2026-12-22 KataGo Cloud 관리자 › 복기 리포트에서 옮김) */
-#work .panel { box-shadow: 0 0 0 1px var(--line); }
-#rvNewForm { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-#rvNewForm select, #rvNewForm input { width: 100%; min-width: 0; }
-.rva-table td { vertical-align: middle; }
-.rva-table .rv-acts { display: flex; gap: 6px; justify-content: flex-end; }
-.rva-table .rv-acts button { white-space: nowrap; min-height: 34px; padding: 5px 12px; font-size: 13.5px; }
-.rva-table .pill { white-space: nowrap; }
-.rva-table .rqa-note { max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
-.rqa-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-.rqa-head h2 { flex: 1 0 auto; margin: 0; }
-.rqa-head label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
-@media (max-width: 720px) { #rvNewForm { grid-template-columns: 1fr; } }
+/* ---------- 작업장 (운영 관리자의 메인 화면, 2026-12-22): 회원의 '내 요청' 화면에 더하는 것만 */
+.rv-take { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.rq-main > b .pill { margin-left: 4px; vertical-align: 2px; letter-spacing: 0; }
+.rv-who2 { font-size: 14.5px; overflow-wrap: anywhere; }
+.rv-who2 b { font-weight: 700; }
+.rv-who2 span { margin-left: 4px; font-size: 13.5px; color: var(--muted); }
+.rv-due.late { color: var(--bad); }
+.rq-side > .rv-acts { display: flex; gap: 2px; }
+#workView .rq-side .btn { min-width: 84px; }
+#workView .rq-side .rv-acts .quiet { margin: 0; }
+#workView .rq-side .rv-acts { margin-right: -10px; }
+.still .rq-item { animation: none; }
+.rv-more { width: 100%; margin-top: 14px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.rv-opts .rq-creds li { padding: 9px 0; }
+.rv-opts .rq-creds span { font-size: 14px; flex: none; }
+.rv-opts .rq-creds b { font-size: 15px; font-weight: 700; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.rv-askdlg p { white-space: pre-line; }
+.rv-askdlg .rq-field { margin: -8px 0 20px; }
+@media (max-width: 640px) {
+  #workView .rq-side { flex-wrap: wrap; }
+  #workView .rq-side .btn { order: 3; margin-left: auto; }
+  #workView .rq-side .rv-acts { order: 2; margin: 0 0 0 -10px; }
+}

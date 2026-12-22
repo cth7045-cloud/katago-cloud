@@ -2,7 +2,7 @@
 # 바둑 복기 사이트(https://baduk-review.onrender.com, Render 정적 사이트 baduk-review) 빌드 — 2026-12-21.
 # Render가 저장소 맨 위에서 `sh review/build.sh`를 돌리고 review/dist 를 올린다. 이 폴더의 파일 + KataGo Cloud와 함께 쓰는 파일
 # (로그인·DB 연결 app.js·config.js, 모양 style.css·theme.js, 사업자 정보 biz.js, 앱 아이콘 icons/) + 리포트 보기·편집용 분석 화면(analysis.html, 그 그림 assets/).
-# 2026-12-22: 첫 화면·요청 창의 바둑판 board.js, 예시 대국 sample.js, 리포트 보기 둘레 색 report.css(복사본 </head> 앞에 넣음), 관리자의 복기 작업 admin.html.
+# 2026-12-22: 첫 화면·요청 창의 바둑판 board.js, 예시 대국 sample.js, 리포트 보기 둘레 색 report.css(복사본 </head> 앞에 넣음), admin.html(예전 주소 → 메인 화면의 작업장).
 # 분석 화면은 <html lang="ko">에 data-site="review"를 붙여 복사한다 — 그 표시가 있으면 복기 리포트 보기(#rvview=)와 관리자의 편집(#rvedit=)만 하는 화면이 된다(analysis.html REVIEW_SITE).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
