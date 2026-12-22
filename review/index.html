@@ -936,10 +936,14 @@ async function wkLoad() {
 }
 const isLive = (q) => q.status === "requested" || q.status === "working";
 const wkEdit = (id, primary) => `<a class="btn${primary ? " primary" : ""}" data-wk-edit="${id}" href="${esc(wkUrl(id))}"${standalone ? "" : ` target="_blank" rel="noopener"`}>편집</a>`;
+// 요청이 들어온 기보는 서버가 모달 GPU로 모든 수를 500 visits씩 분석해 둔다 (DB 20261222c): 어디까지 했는지
+const wkAnalysing = (a) => !!a && (a.status === "queued" || a.status === "running");
+const wkAnalysis = (a) => !a ? "" : a.status === "done" ? "AI 분석 완료" : a.status === "error" ? `AI 분석 실패${a.note ? ` (${a.note})` : ""}` : a.total ? `AI 분석 ${a.done}/${a.total}` : "AI 분석 대기";
+setInterval(() => { if (!document.hidden && wkReqs.some((q) => isLive(q) && wkAnalysing(q.analysis))) wkLoad(); }, 15e3);
 function wkRequest(q) {
   const live = isLive(q), step = q.status === "working" ? 1 : 0;
   const money = q.refunded_krw ? `${won(q.refunded_krw)} 환불` : q.paid_krw ? won(q.paid_krw) : "결제 없음";
-  const meta = [RQ_KIND[q.kind] || "복기", money, `${q.moves}수`, q.scenes ? `장면 ${q.scenes}개` : "", q.status === "done" && q.done_at ? `${when(q.done_at)} 전달` : `${when(q.created_at)} 요청`].filter(Boolean).join(" · ");
+  const meta = [RQ_KIND[q.kind] || "복기", money, `${q.moves}수`, q.scenes ? `장면 ${q.scenes}개` : "", q.status === "done" && q.done_at ? `${when(q.done_at)} 전달` : `${when(q.created_at)} 요청`, live ? wkAnalysis(q.analysis) : ""].filter(Boolean).join(" · ");
   const side = q.side === "B" ? `<i class="rv-stone b" role="img" aria-label="회원의 돌 흑"></i>` : q.side === "W" ? `<i class="rv-stone w" role="img" aria-label="회원의 돌 백"></i>` : "";
   const due = live ? dueWords(q) || "완성 예정일 지남" : "", pill = { canceled: ["회원 취소", ""], rejected: ["반려·환불", "bad"] }[q.status];
   return `<article class="rq-item" data-s="${esc(q.status)}">${sheetArt(q.status)}<div class="rq-main"><b>${side}${esc(q.title)}</b>` +
@@ -947,7 +951,7 @@ function wkRequest(q) {
     (live ? `<div class="rv-prog"><ol class="rv-track" aria-label="진행: ${step ? "작성 중" : "접수"}">${["접수", "작성 중", "전달"].map((x, i) => `<li class="${i < step ? "past" : i === step ? "now" : ""}">${x}</li>`).join("")}</ol><span class="rv-due${dueWords(q) ? "" : " late"}">${due}</span></div>` : "") +
     (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") +
     `</div><div class="rq-side">${pill ? `<span class="pill ${pill[1]}">${pill[0]}</span>` : ""}${q.report_id ? wkEdit(q.report_id, live) : ""}` +
-    (live ? `<div class="rv-acts"><button type="button" class="quiet" data-wk-send="${q.id}">전달</button>${opAdmin(profile) ? `<button type="button" class="quiet" data-wk-reject="${q.id}">반려·환불</button>` : ""}</div>` : "") + `</div></article>`;
+    (live ? `<div class="rv-acts">${q.analysis?.status === "error" ? `<button type="button" class="quiet" data-wk-analyse="${q.report_id}">다시 분석</button>` : ""}<button type="button" class="quiet" data-wk-send="${q.id}">전달</button>${opAdmin(profile) ? `<button type="button" class="quiet" data-wk-reject="${q.id}">반려·환불</button>` : ""}</div>` : "") + `</div></article>`;
 }
 function wkReport(r) {
   const done = r.status === "done", names = r.black || r.white ? `${r.black || "?"} vs ${r.white || "?"}` : "";
@@ -982,10 +986,13 @@ $("wkOpen").onclick = async () => {   // app_settings.review_open: 회원 화면
 };
 $("wkList").onclick = async (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  const { wkAll: all, wkSend: send, wkReject: reject, wkStatus: status, wkDel: del } = b.dataset;
+  const { wkAll: all, wkSend: send, wkReject: reject, wkStatus: status, wkDel: del, wkAnalyse: analyse } = b.dataset;
   if (all) { wkAll.add(all); wkShow(); return; }
   let job, done = "", fail = "바꾸지 못했습니다";
-  if (send || reject) {
+  if (analyse) {
+    job = () => sb.rpc("admin_review_analyse", { p_report: analyse });
+    done = "다시 분석합니다."; fail = "분석을 시작하지 못했습니다";
+  } else if (send || reject) {
     const q = wkReqs.find((x) => x.id === (send || reject)); if (!q) return;
     const who = q.member || "회원";
     const yes = await ask(send

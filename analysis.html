@@ -884,10 +884,12 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-mini .rv-m-ai.ref { fill: rgba(44, 92, 246, .18); stroke: #2c5cf6; } .rv-mini .rv-m-aidot.ref { fill: #2c5cf6; }
 .rv-toc-foot .ref, .rve-fixed .ref { color: #2c5cf6; font-weight: 700; }
 /* 2026-12-22 (리포트 피드백): 흐름 그래프, 그림 번호, 누구의 수인지 */
-.rv-flow .s { display: none; } .rv-flow [data-to] { cursor: pointer; }
+.rv-flow > .s { display: none; } .rv-flow [data-to] { cursor: pointer; }
 .rv-graph .rv-tx { stroke: #8a92a5; stroke-dasharray: none; } .rv-graph .rv-stem { fill: none; stroke: #c3c9d6; stroke-width: 1.2; } .rv-graph .rv-tk { fill: #8a92a5; }
-.rv-graph .rv-tn { fill: #171a22; font-weight: 700; } .rv-graph .rv-tp { fill: #4b5263; } .rv-graph .rv-tb { font-weight: 700; font-size: 12px; }
+.rv-graph .rv-tn { fill: #171a22; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; } .rv-graph .rv-tp { fill: #4b5263; } .rv-graph .rv-tb { font-weight: 700; font-size: 12px; }
 .rv-tb.blunder { fill: #d0393e !important; } .rv-tb.mistake { fill: #c2570f !important; } .rv-tb.good { fill: #1a7f46 !important; } .rv-tb.ref { fill: #2c5cf6 !important; }
+.rv-graph .rv-wa { fill: rgba(23, 26, 34, .1); } .rv-graph .rv-wl { fill: none; stroke: #3d4454; stroke-width: 2; stroke-linejoin: round; } .rv-graph .rv-drop { stroke: #aab1c0; }
+.rve-an { margin: 8px 0 0; color: #687082; font-size: 13px; } .rve-an:empty { display: none; }
 .rv-ts.b { fill: #1b1b1b; } .rv-ts.w { fill: #fff; stroke: #2b2b2b; stroke-width: .8; }
 .rv-fh { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 8px; font-size: 15.5px; } .rv-main .rv-fh, .rv-refs.n1 .rv-fh { margin-bottom: -12px; }
 .rv-fh em { font-style: normal; font-weight: 700; color: #2c5cf6; margin-left: 4px; }
@@ -994,7 +996,7 @@ body.rve-on #saveMine { display: none !important; }
   .rv-figs, .rv-figs.whole, .rv-figs.n2, .rv-figs.n3 { grid-template-columns: 1fr; gap: 16px; }
   .rv-main, .rv-refs, .rv-refs.n1, .rv-refs.n1 .rv-ref { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .rv-main .rv-fh, .rv-refs.n1 .rv-fh { margin-bottom: -6px; } .rv-refs { row-gap: 28px !important; }
-  .rv-flow .w { display: none; } .rv-flow .s { display: block; } .rv-pdf .rv-flow .w { display: block; } .rv-pdf .rv-flow .s { display: none; }
+  .rv-flow > .w { display: none; } .rv-flow > .s { display: block; } .rv-pdf .rv-flow > .w { display: block; } .rv-pdf .rv-flow > .s { display: none; }
   .rv-bar { gap: 8px; }
   .rv-bar > b { display: none; }
   .rv-sum th, .rv-sum td, .rv-list th, .rv-list td { padding: 7px 5px; }
@@ -7792,6 +7794,7 @@ async function rveOpen(id) {
   rve.savedDoc = JSON.stringify(rve.doc);
   document.title = `${r.title} · 복기 리포트 편집 · 바둑 복기`;
   $("err").textContent = `복기 리포트 '${r.title}'을(를) 열었습니다`;
+  await rveAnLoad(c);
   openReview();
   // 회원이 요청한 리포트 (복기 요청, DB 20261203b): what they asked for, above the report; opening it starts the work (the
   // member can no longer cancel). Before that DB (or a report nobody asked for) there is nothing to show.
@@ -7816,11 +7819,59 @@ async function rveView(reqId) {
   document.body.classList.remove("study-open"); document.body.classList.add("rve-on");
   rve = {id: r.id, title: r.title, doc: rveClean(r.doc), edit: false, view: true, pick: null, savedDoc: "", savedSgf: text, timer: 0, saving: null, scrollTo: null, req: null};
   rve.savedDoc = JSON.stringify(rve.doc);
+  if (r.analysis) await rveAttach(r.analysis);
   document.title = `${r.title} · 복기 리포트 · ${REVIEW_SITE ? "바둑 복기" : "KataGo Cloud"}`;
   if (REVIEW_SITE) $("conn").textContent = "복기 리포트";
   $("err").textContent = `복기 리포트 '${r.title}'을(를) 열었습니다`;
   openReview();
   return true;
+}
+
+// 복기 요청 기보의 자동 분석 (user 2026-12-22, DB 20261222c_review_analysis: the website's function has the Modal GPU analyse every
+// position, 500 visits each): kept beside the report, put on its moves here — for the 흐름 graph and the candidates on the board.
+// Opened before it is ready, the editor looks again every 10 s; the next save then takes it into the record (KGA).
+const RVE_AN_MODEL = {fast: "KataGo(빠름)", balanced: "KataGo(균형)"};
+async function rveAttach(a) {   // → how many positions took it (as far as the moves are still the ones analysed)
+  let d; try { d = JSON.parse(await gunzip64(a.data)); } catch { return 0; }
+  const line = lineThrough(root); let put = 0;
+  for (let i = 0; i < line.length; i++) {
+    const n = line[i], m = i && (d.moves || [])[i - 1];
+    if (i && !(m && m[0] === n.move.c && m[1] === noteMove(n))) break;
+    const an = d.turns && d.turns[i] && unpackAnalysis(d.turns[i]);
+    if (!an || (n.analysis && n.analysis.rootInfo && n.analysis.rootInfo.visits >= an.rootInfo.visits)) continue;
+    n.analysis = {...an, model: RVE_AN_MODEL[a.model]}; put++;
+  }
+  return put;
+}
+async function rveAnLoad(c) {   // → true when it changed the board's analysis
+  const me = rve, {data: a} = await c.from("review_analysis").select("status,done,total,note").eq("report_id", me.id).maybeSingle();
+  if (rve !== me) return false;
+  const was = me.an && me.an.status; me.an = a || null;
+  if (!a) return false;
+  if (a.status === "queued" || a.status === "running") { clearTimeout(me.anTimer); me.anTimer = setTimeout(() => rveAnTick(c, me), 10000); return false; }
+  if (a.status !== "done" || was === "done") return false;
+  const {data: full} = await c.from("review_analysis").select("model,data").eq("report_id", me.id).maybeSingle();
+  if (rve !== me || !full || !full.data) return false;
+  const put = await rveAttach(full);
+  if (put && !me.timer) me.timer = setTimeout(rveSave, 1200);
+  return put > 0;
+}
+async function rveAnTick(c, me) {
+  const a = document.activeElement;
+  if (rve !== me) return;
+  // not while somebody types: drawing the report again would cut a Hangul syllable in the making
+  if (document.hidden || (a && a.matches("textarea, input") && $("rvPages").contains(a))) { me.anTimer = setTimeout(() => rveAnTick(c, me), 3000); return; }
+  let changed = false;
+  try { changed = await rveAnLoad(c); } catch { me.anTimer = setTimeout(() => rveAnTick(c, me), 10000); return; }
+  if (rve !== me) return;
+  if (changed) { if (rvState) rveRender(); else goTo(cur); return; }
+  for (const el of document.querySelectorAll("#rvPages .rve-an")) el.textContent = rveAnText();
+}
+function rveAnText() {   // 편집: how far it is
+  const a = rve && rve.edit && rve.an; if (!a) return "";
+  if (a.status === "error") return "AI 분석을 하지 못했습니다" + (a.note ? ` (${a.note})` : "");
+  if (a.status === "done") return "";
+  return (a.total ? `AI 분석 중 ${a.done}/${a.total}` : "AI 분석을 기다리는 중") + (a.note ? ` (${a.note})` : "");
 }
 
 // 저장: the doc 1.2 s after a change; the record (the moves, the analysis made here, the 참고도 variations) when it differs
@@ -7865,9 +7916,10 @@ addEventListener("beforeunload", ev => {
 document.addEventListener("visibilitychange", () => { if (document.hidden && rve && !rve.view && rve.timer) rveSave(); });
 
 // The report: the cover (총평, 흐름, 요약, 단계별, 장면 cards), the scenes, the game record — editable or as members would get it
-// 흐름 (피드백 2026-12-22: "흐름이 조금 더 한 눈에 보일 수 있는 그래프 형태면 · '00수' 표기가 되어 있으면"): every scene a stone
-// of the side that played it, as high as its grade, over where it is in the game, with 'NN수'. The stones are spread so the labels
-// stay clear of each other and of the lines from below; a long list, or a narrow W (폰), takes more rows. Nothing from the AI's 승률.
+// 흐름 (피드백 2026-12-22: "흐름이 조금 더 한 눈에 보일 수 있는 그래프 형태면 · '00수' 표기가 되어 있으면"; the same day the user: "그래프는
+// 인공 승률 그래프로 하자"): black's 승률 through the game from the saved analysis (rveWinrate), every scene a stone of the side that
+// played it, in its grade's colour, with 'NN수'. A record without analysis: the scenes alone, as high as their grade, over where they
+// are in the game (rveTimeline). The stones are spread so the labels stay clear of each other and of the lines from below.
 const RVE_BANDS = [["blunder", "악수"], ["mistake", "실수"], ["good", "좋은 수"], ["ref", "참고도"]];
 function rveSpread(want, gap, lo, hi) {   // places as near want (sorted) as they can be, gap apart, inside lo..hi
   const runs = [];
@@ -7896,12 +7948,38 @@ function rveTimeline(line, ok, W) {
     const at = rveSpread(xs.map(x => X(x.n.depth)), SL, l + SL / 2, W - r - SL / 2 + 4);
     const spots = xs.map((x, j) => ({x, cx: at[j], cy: top + bands.findIndex(([gr]) => gr === x.s.grade) * BH + 26}));
     for (const {x, cx, cy} of spots) g += `<path d="M${f(cx)} ${cy}V${base + 4}L${f(X(x.n.depth))} ${axis}" class="rv-stem"/><circle cx="${f(X(x.n.depth))}" cy="${axis}" r="2.4" class="rv-tk"/>`;
-    for (const {x, cx, cy} of spots) g += `<g data-to="${ok.indexOf(x) + 1}"><title>${escHtml(`장면 ${ok.indexOf(x) + 1} · ${colorName(x.n.move.c)} ${x.s.move}수 · ${rveGradeLabel(x.s.grade)}`)}</title>` +
-      `<circle cx="${f(cx)}" cy="${cy}" r="9.5" class="rv-dot ${x.s.grade}"/><circle cx="${f(cx)}" cy="${cy}" r="6" class="rv-ts ${x.n.move.c === "B" ? "b" : "w"}"/><text x="${f(cx)}" y="${cy - 17}" class="rv-xl rv-tn">${x.s.move}수</text></g>`;
+    for (const {x, cx, cy} of spots) g += rveSpot(x, ok.indexOf(x), cx, cy);
     g += "</g>";
   }
   return `<svg class="rv-graph" viewBox="0 0 ${W} ${rows * H}" role="img" aria-label="흐름">${g}</svg>`;
 }
+const rveAnalysed = line => line.length > 2 && line.filter(n => n.analysis && n.analysis.rootInfo).length >= line.length * .9;
+function rveWinrate(line, ok, W) {   // the scenes over the graph, in as many levels as their labels need, each with a line down to its place on it
+  const moves = line.length - 1, l = 40, r = 12, use = W - l - r, LH = 38, SL = 33, PH = W > 500 ? 176 : 150, top = 4, f = v => v.toFixed(1);
+  const room = use - SL + 4, n = ok.length;
+  let levels = 1; while (levels < 5 && (n - 1) * SL / levels > room) levels++;
+  const zone = n ? top + levels * LH : top, pt = zone + (n ? 14 : 8), pb = pt + PH, H = pb + 34;
+  const X = k => l + k / moves * use, Y = wr => pb - wr / 100 * PH, st = line.map(x => x.analysis && x.analysis.rootInfo ? nodeStats(x) : null);
+  const near = k => st[k] || st[k - 1] || st[k + 1] || null;
+  const curve = st.map((s, k) => s ? `${f(X(k))},${f(Y(s.blackWr))}` : "").filter(Boolean), ks = st.map((s, k) => s ? k : -1).filter(k => k >= 0);
+  let g = `<path d="M${curve.join("L")}L${f(X(ks[ks.length - 1]))},${pb}L${f(X(ks[0]))},${pb}Z" class="rv-wa"/>`;
+  for (const v of [100, 50, 0]) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}"${v === 50 ? ' class="mid"' : ""}/><text x="${l - 6}" y="${Y(v)}" class="rv-yl">${v}%</text>`;
+  PHASES.forEach(([, label, upTo], j) => {
+    const from = j ? phaseCut(PHASES[j - 1][2], N) : 0, to = Math.min(moves, phaseCut(upTo, N)); if (to - from < 1) return;
+    if (from) g += `<line x1="${f(X(from))}" x2="${f(X(from))}" y1="${pt}" y2="${pb + 30}" class="ph"/>`;
+    if (X(to) - X(from) > 26) g += `<text x="${f((X(from) + X(to)) / 2)}" y="${pb + 25}" class="rv-xl rv-tp">${label}</text>`;
+  });
+  for (let k = 0; k <= moves; k += 50) if (X(k) < W - 8) g += `<text x="${f(X(k))}" y="${pb + 11}" class="rv-xl">${k}</text>`;
+  g += `<path d="M${curve.join("L")}" class="rv-wl"/>`;
+  const cx = rveSpread(ok.map(x => X(x.n.depth)), Math.min(SL / levels, room / Math.max(1, n - 1)), l + SL / 2, W - r - SL / 2 + 4);
+  const spots = ok.map((x, k) => { const s = near(x.n.depth); return {x, k, cx: cx[k], cy: top + (k % levels) * LH + 26, y: s ? Y(s.blackWr) : pb}; });
+  for (const {x, cx, cy, y} of spots) g += `<path d="M${f(cx)} ${cy}V${zone + 2}L${f(X(x.n.depth))} ${pt}V${f(y)}" class="rv-stem rv-drop"/>`;
+  for (const {x, y} of [...spots].sort((a, b) => (b.x.s.alt ? 1 : 0) - (a.x.s.alt ? 1 : 0))) g += `<circle cx="${f(X(x.n.depth))}" cy="${f(y)}" r="4" class="rv-dot ${x.s.grade}"/>`;   // a 참고도 장면 under the move played there
+  for (const {x, k, cx, cy} of spots) g += rveSpot(x, k, cx, cy);
+  return `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="흑 승률 그래프">${g}</svg>`;
+}
+const rveSpot = (x, k, cx, cy) => `<g data-to="${k + 1}"><title>${escHtml(`장면 ${k + 1} · ${colorName(x.n.move.c)} ${x.s.move}수 · ${rveGradeLabel(x.s.grade)}`)}</title>` +
+  `<circle cx="${cx.toFixed(1)}" cy="${cy}" r="9.5" class="rv-dot ${x.s.grade}"/><circle cx="${cx.toFixed(1)}" cy="${cy}" r="6" class="rv-ts ${x.n.move.c === "B" ? "b" : "w"}"/><text x="${cx.toFixed(1)}" y="${cy - 17}" class="rv-xl rv-tn">${x.s.move}수</text></g>`;
 function rveCover(line, ok, edit) {
   const i = root.info, moves = line.length - 1;
   const hc = root.setup.B.length && !root.setup.W.length ? root.setup.B.length : 0;
@@ -7932,7 +8010,10 @@ function rveCover(line, ok, edit) {
     const said = r.bad ? [`${r.most.label}에 실수·악수가 가장 많았습니다 (${r.most.bad}개).`] : ["실수·악수가 없습니다."];
     return `<p><b>${escHtml(colorName(r.c))}</b> ${said.map(t => `<span>${escHtml(t)}</span>`).join(" ")}</p>`;
   }).join("");
-  const graph = ok.length ? `<div class="rv-flow"><div class="w">${rveTimeline(line, ok, 720)}</div><div class="s">${rveTimeline(line, ok, 350)}</div></div>` : `<p class="rv-none">장면이 없습니다.</p>`;   // .s = 폰
+  const wr = rveAnalysed(line), draw = wr ? rveWinrate : rveTimeline, there = g => ok.some(x => x.s.grade === g);
+  const graph = (wr || ok.length ? `<div class="rv-flow"><div class="w">${draw(line, ok, 720)}</div><div class="s">${draw(line, ok, 350)}</div>` +   // .s = 폰
+      (wr ? `<div class="rv-legend"><span class="a">흑 승률</span>${[["mistake", "m"], ["blunder", "k"], ["good", "g"], ["ref", "r"]].filter(([g]) => there(g)).map(([g, c]) => `<span class="${c}">${rveGradeLabel(g)}</span>`).join("")}</div>` : "") + `</div>`
+    : `<p class="rv-none">장면이 없습니다.</p>`) + (edit ? `<p class="rve-an">${escHtml(rveAnText())}</p>` : "");
   const played = x => parseGtp(noteMove(x.n));
   const alt = x => { if (x.s.grade === "good") return null;   // the green point: the first 참고도 that plays elsewhere than the game
     const r = x.s.refs.find(r => r.moves[0] && r.moves[0][1] !== "pass" && r.moves[0][1] !== noteMove(x.n)); return r ? parseGtp(r.moves[0][1]) : null; };
