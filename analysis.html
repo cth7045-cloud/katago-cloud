@@ -883,6 +883,17 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-dot.ref { fill: #2c5cf6; } .rv-svg .rv-ring.ref { stroke: #2c5cf6; } .rv-mini .rv-m-ring.ref { stroke: #2c5cf6; }
 .rv-mini .rv-m-ai.ref { fill: rgba(44, 92, 246, .18); stroke: #2c5cf6; } .rv-mini .rv-m-aidot.ref { fill: #2c5cf6; }
 .rv-toc-foot .ref, .rve-fixed .ref { color: #2c5cf6; font-weight: 700; }
+/* 2026-12-22 (리포트 피드백): 흐름 그래프, 그림 번호, 누구의 수인지 */
+.rv-flow .s { display: none; } .rv-flow [data-to] { cursor: pointer; }
+.rv-graph .rv-tx { stroke: #8a92a5; stroke-dasharray: none; } .rv-graph .rv-stem { fill: none; stroke: #c3c9d6; stroke-width: 1.2; } .rv-graph .rv-tk { fill: #8a92a5; }
+.rv-graph .rv-tn { fill: #171a22; font-weight: 700; } .rv-graph .rv-tp { fill: #4b5263; } .rv-graph .rv-tb { font-weight: 700; font-size: 12px; }
+.rv-tb.blunder { fill: #d0393e !important; } .rv-tb.mistake { fill: #c2570f !important; } .rv-tb.good { fill: #1a7f46 !important; } .rv-tb.ref { fill: #2c5cf6 !important; }
+.rv-ts.b { fill: #1b1b1b; } .rv-ts.w { fill: #fff; stroke: #2b2b2b; stroke-width: .8; }
+.rv-fh { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 8px; font-size: 15.5px; } .rv-main .rv-fh, .rv-refs.n1 .rv-fh { margin-bottom: -12px; }
+.rv-fh em { font-style: normal; font-weight: 700; color: #2c5cf6; margin-left: 4px; }
+.rv-fno { flex: none; border-radius: 6px; padding: 2px 8px; background: #eef1f7; color: #171a22; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rv-who { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 12px 3px 9px; font-size: 14px; font-weight: 750; background: #eaf0ff; color: #2447c5; }
+.rv-who.blunder { background: #fdecec; color: #c22f35; } .rv-who.mistake { background: #fff0e4; color: #b04e0c; } .rv-who.good { background: #e8f6ee; color: #1a7f46; }
 .rve-text p { margin: 0 0 8px; line-height: 1.65; } .rve-text p:last-child { margin-bottom: 0; }
 .rv-page .rve-in { box-sizing: border-box; display: block; width: 100%; min-width: 0; margin: 0; font: inherit; font-size: 14px; line-height: 1.5; color: #171a22;
   background: #f6f8fc; border: 1px solid #dde2ec; border-radius: 8px; padding: 7px 10px; min-height: 0; }
@@ -982,6 +993,8 @@ body.rve-on #saveMine { display: none !important; }
   .rv-page h1 { font-size: 28px; }
   .rv-figs, .rv-figs.whole, .rv-figs.n2, .rv-figs.n3 { grid-template-columns: 1fr; gap: 16px; }
   .rv-main, .rv-refs, .rv-refs.n1, .rv-refs.n1 .rv-ref { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .rv-main .rv-fh, .rv-refs.n1 .rv-fh { margin-bottom: -6px; } .rv-refs { row-gap: 28px !important; }
+  .rv-flow .w { display: none; } .rv-flow .s { display: block; } .rv-pdf .rv-flow .w { display: block; } .rv-pdf .rv-flow .s { display: none; }
   .rv-bar { gap: 8px; }
   .rv-bar > b { display: none; }
   .rv-sum th, .rv-sum td, .rv-list th, .rv-list td { padding: 7px 5px; }
@@ -7087,9 +7100,9 @@ function rvCrop(pts) {   // [x0, x1, y0, y1]: around the stones, out to an edge 
 // gets no second stone but a note "k = j" (or "k = Q4" for a stone that was there before). ring: "mistake" / "blunder" / "".
 // items = the 그림 an admin drew on it (복기 리포트 편집, rvItemsSvg): 칠하기 under the stones, the rest over them. no null = a stone
 // shown without its number.
-const RV_S = 26, RV_P = 20;
+const RV_S = 26, RV_P = 24;   // P: room round the board for the letters and numbers, clear of a stone on the outer line shown
 function rvBoard(grid, stones, crop, items = null) {
-  const [x0, x1, y0, y1] = crop, S = RV_S, P = RV_P, cut = S * .55;
+  const [x0, x1, y0, y1] = crop, S = RV_S, P = RV_P, cut = S * .38;
   const X = x => P + (x - x0) * S, Y = y => P + (y - y0) * S, W = P * 2 + (x1 - x0) * S, H = P * 2 + (y1 - y0) * S;
   const shown = Array.from(grid), label = new Map(), notes = [], top = [];
   for (const s of stones) {
@@ -7103,8 +7116,8 @@ function rvBoard(grid, stones, crop, items = null) {
   const [lo, mid, hi] = starLines();   // as the board draws them
   const stars = N === 19 ? [lo, mid, hi].flatMap(a => [lo, mid, hi].map(b => [a, b])) : [[lo, lo], [lo, hi], [hi, lo], [hi, hi], [mid, mid]];
   for (const [sx, sy] of stars) if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) g += `<circle cx="${X(sx)}" cy="${Y(sy)}" r="2.4" class="rv-star"/>`;
-  for (let x = x0; x <= x1; x++) g += `<text x="${X(x)}" y="${P * .48}" class="rv-co">${LETTERS[x]}</text>`;
-  for (let y = y0; y <= y1; y++) g += `<text x="${P * .45}" y="${Y(y)}" class="rv-co">${N - y}</text>`;
+  for (let x = x0; x <= x1; x++) g += `<text x="${X(x)}" y="${P * .29}" class="rv-co">${LETTERS[x]}</text>`;
+  for (let y = y0; y <= y1; y++) g += `<text x="${P * .27}" y="${Y(y)}" class="rv-co">${N - y}</text>`;
   if (items && items.length) g += rvItemsSvg(items, shown, X, Y, S, true);
   for (let i = 0; i < N * N; i++) {
     const c = shown[i], x = i % N, y = (i / N) | 0; if (!c || x < x0 || x > x1 || y < y0 || y > y1) continue;
@@ -7531,20 +7544,21 @@ async function rvPdf() {
     const pdf = new jsPDF({unit: "mm", format: "a4", compress: true});
     const M = 12, CW = 186, BOT = 297 - M, mm = px => px * CW / RV_PDF_W;
     const tall = el => mm(el.offsetHeight), gap = el => mm(parseFloat(getComputedStyle(el).marginTop) || 0);
-    let y = M, fresh = true, first = true;
+    let y = M, fresh = true, first = true, heads = false;   // heads: only headings on this page so far
     for (let i = 0; i < blocks.length; i++) {
       say(`PDF 만드는 중… ${i + 1}/${blocks.length}`);
       const {el, page} = blocks[i];
-      if (page && !first) { pdf.addPage(); y = M; fresh = true; }
+      if (page && !first) { pdf.addPage(); y = M; fresh = true; heads = false; }
       let need = tall(el);
       for (let j = i; blocks[j].keep && blocks[j + 1] && !blocks[j + 1].page; j++) need += gap(blocks[j + 1].el) + tall(blocks[j + 1].el);
-      if (!fresh && y + gap(el) + need > BOT) { pdf.addPage(); y = M; fresh = true; }
+      if (!fresh && !heads && y + gap(el) + need > BOT) { pdf.addPage(); y = M; fresh = true; }
       if (!fresh) y += gap(el);
       const c = await hti.toCanvas(el, {pixelRatio: 2, backgroundColor: "#ffffff", fontEmbedCSS, style: {margin: "0"}, width: el.offsetWidth, height: el.offsetHeight});
       let w = mm(el.offsetWidth), h = tall(el);
-      if (h > BOT - M) { w *= (BOT - M) / h; h = BOT - M; }   // taller than a page: smaller, never cut
+      if (h > BOT - y) { w *= (BOT - y) / h; h = BOT - y; }   // taller than the page, or than what a heading alone on it leaves: smaller, never cut
       pdf.addImage(c.toDataURL("image/jpeg", .92), "JPEG", M, y, w, h, undefined, "FAST");
-      y += h; fresh = false; first = false;
+      y += h + (el.matches(".rv-sec") ? 1 : 0);   // clear of the line under a page's heading
+      heads = blocks[i].keep && (fresh || heads); fresh = false; first = false;
     }
     const tr = window.kgvLang && typeof kgvLang.t === "function" ? kgvLang.t : x => x, i = root.info;
     const name = [tr("복기 리포트"), i.PB || i.PW ? `${i.PB || "?"} vs ${i.PW || "?"}` : "", i.DT || ""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, " ").trim();
@@ -7713,7 +7727,7 @@ function rveFigSpec(sc, rf) {
   const stones = ms.map(([col, m], k) => m === "pass" ? null
     : {xy: parseGtp(m), color: col, no: none ? null : start + k, ring: k ? "" : m === played && col === c ? sc.grade : "ref"}).filter(Boolean);
   ms.forEach(([, m], k) => { if (m === "pass" && !none) passes.push(`${start + k} 패스`); });
-  return {n, grid: n.parent.grid, stones, passes, fig: own.fig, start};
+  return {n, grid: n.parent.grid, stones, passes, fig: own.fig, start, sc, rf};
 }
 const rveTextW = t => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? .6 : .34), 0);   // a 글상자's width in board lines (15px on 26)
 function rveItemPts(items) {   // the points a figure's drawings reach (for the part of the board shown)
@@ -7725,11 +7739,19 @@ function rveItemPts(items) {   // the points a figure's drawings reach (for the 
   }
   return out;
 }
+// 자동 range: around its own stones and drawings — and a scene's 참고도 that show parts of the same place all show the same part
+// (피드백 2026-12-22: "아예 다른 장면처럼 보일 것 같습니다. 부분은 동일하게"). One set by hand keeps its own.
 function rveFigCrop(sp) {
-  const r = sp.fig.range;
+  const r = sp.fig.range, all = [0, N - 1, 0, N - 1];
   if (Array.isArray(r)) return r;
-  const pts = r === "auto" ? [...sp.stones.map(st => st.xy), ...rveItemPts(sp.fig.items)] : [];
-  return pts.length ? rvCrop(pts) : [0, N - 1, 0, N - 1];
+  const own = q => { const pts = q && q.fig.range === "auto" ? [...q.stones.map(st => st.xy), ...rveItemPts(q.fig.items)] : []; return pts.length ? rvCrop(pts) : null; };
+  let a = own(sp); if (!a) return all;
+  const rest = sp.rf ? sp.sc.refs.filter(x => x !== sp.rf).map(x => own(rveFigSpec(sp.sc, x))).filter(Boolean) : [];
+  for (let i = 0; i < rest.length; i++) {
+    const b = rest[i]; if (b[0] > a[1] || b[1] < a[0] || b[2] > a[3] || b[3] < a[2]) continue;
+    a = [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])]; rest.splice(i, 1); i = -1;
+  }
+  return [0, 2].flatMap(k => a[k + 1] - a[k] + 1 >= N - 3 ? [0, N - 1] : [a[k], a[k + 1]]);
 }
 const rveOrder = (a, b) => a.move - b.move || (a.alt ? 1 : 0) - (b.alt ? 1 : 0);   // by move; the game's scene before a 참고도 장면 at the same move
 const rveSort = () => rve.doc.scenes.sort(rveOrder);
@@ -7843,13 +7865,42 @@ addEventListener("beforeunload", ev => {
 document.addEventListener("visibilitychange", () => { if (document.hidden && rve && !rve.view && rve.timer) rveSave(); });
 
 // The report: the cover (총평, 흐름, 요약, 단계별, 장면 cards), the scenes, the game record — editable or as members would get it
-function rveTimeline(line, marks) {   // where the scenes are in the game
-  const W = 760, H = 64, l = 20, r = 20, y = 28, moves = line.length - 1 || 1, X = k => l + k / moves * (W - l - r);
-  let g = `<svg class="rv-graph" viewBox="0 0 ${W} ${H}" role="img"><line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}" class="mid"/>`;
-  for (const [, , upTo] of PHASES.slice(0, -1)) { const k = phaseCut(upTo, N); if (k < moves) g += `<line x1="${X(k)}" x2="${X(k)}" y1="${y - 14}" y2="${y + 14}" class="ph"/>`; }
-  for (let k = 50; k < moves; k += 50) g += `<text x="${X(k)}" y="${H - 8}" class="rv-xl">${k}</text>`;
-  for (const m of marks) g += `<circle cx="${X(m.n.depth).toFixed(1)}" cy="${y}" r="${m.grade === "blunder" ? 6 : 5}" class="rv-dot ${m.grade}"/>`;
-  return g + "</svg>";
+// 흐름 (피드백 2026-12-22: "흐름이 조금 더 한 눈에 보일 수 있는 그래프 형태면 · '00수' 표기가 되어 있으면"): every scene a stone
+// of the side that played it, as high as its grade, over where it is in the game, with 'NN수'. The stones are spread so the labels
+// stay clear of each other and of the lines from below; a long list, or a narrow W (폰), takes more rows. Nothing from the AI's 승률.
+const RVE_BANDS = [["blunder", "악수"], ["mistake", "실수"], ["good", "좋은 수"], ["ref", "참고도"]];
+function rveSpread(want, gap, lo, hi) {   // places as near want (sorted) as they can be, gap apart, inside lo..hi
+  const runs = [];
+  want.forEach((v, i) => { runs.push({sum: v - i * gap, n: 1}); while (runs.length > 1) { const b = runs[runs.length - 1], a = runs[runs.length - 2]; if (a.sum / a.n <= b.sum / b.n) break; a.sum += b.sum; a.n += b.n; runs.pop(); } });
+  const last = hi - (want.length - 1) * gap;
+  return runs.flatMap(r => Array(r.n).fill(Math.max(lo, Math.min(last, r.sum / r.n)))).map((v, i) => v + i * gap);
+}
+function rveTimeline(line, ok, W) {
+  const moves = line.length - 1 || 1, bands = RVE_BANDS.filter(([g]) => ok.some(x => x.s.grade === g)), l = 48, r = 12, SL = 33, BH = 38, top = 6;
+  const base = top + bands.length * BH, axis = base + 20, H = axis + 34, use = W - l - r;
+  let rows = 1, span = moves; const inRow = i => ok.filter(x => x.n.depth > i * span && x.n.depth <= (i + 1) * span);
+  for (; rows < 12; rows++) { span = rows === 1 ? moves : Math.ceil(moves / rows / 10) * 10; if (Array.from({length: rows}, (_, i) => inRow(i).length).every(c => c * SL <= use)) break; }
+  rows = Math.ceil(moves / span);
+  const f = v => v.toFixed(1); let g = "";
+  for (let i = 0; i < rows; i++) {
+    const a = i * span, z = rows === 1 ? moves : a + span, end = Math.min(z, moves), X = k => l + (k - a) / (z - a) * use, xs = inRow(i);
+    g += `<g transform="translate(0 ${i * H})">`;
+    bands.forEach(([gr, label], b) => { const y = top + b * BH + 26; g += `<line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}"/><text x="0" y="${y}" class="rv-tb ${gr}">${label}</text>`; });
+    g += `<line x1="${X(a)}" x2="${f(X(end))}" y1="${axis}" y2="${axis}" class="rv-tx"/>`;
+    for (let k = Math.ceil(a / 50) * 50; k <= end; k += 50) g += `<line x1="${f(X(k))}" x2="${f(X(k))}" y1="${axis}" y2="${axis + 4}" class="rv-tx"/>` + (X(k) < W - 8 ? `<text x="${f(X(k))}" y="${axis + 12}" class="rv-xl">${k}</text>` : "");
+    PHASES.forEach(([, label, upTo], j) => {
+      const from = Math.max(a, j ? phaseCut(PHASES[j - 1][2], N) : 0), to = Math.min(end, phaseCut(upTo, N)); if (to - from < 1) return;
+      if (from > a) g += `<line x1="${f(X(from))}" x2="${f(X(from))}" y1="${axis - 7}" y2="${axis + 30}" class="ph"/>`;
+      if (X(to) - X(from) > 26) g += `<text x="${f((X(from) + X(to)) / 2)}" y="${axis + 25}" class="rv-xl rv-tp">${label}</text>`;
+    });
+    const at = rveSpread(xs.map(x => X(x.n.depth)), SL, l + SL / 2, W - r - SL / 2 + 4);
+    const spots = xs.map((x, j) => ({x, cx: at[j], cy: top + bands.findIndex(([gr]) => gr === x.s.grade) * BH + 26}));
+    for (const {x, cx, cy} of spots) g += `<path d="M${f(cx)} ${cy}V${base + 4}L${f(X(x.n.depth))} ${axis}" class="rv-stem"/><circle cx="${f(X(x.n.depth))}" cy="${axis}" r="2.4" class="rv-tk"/>`;
+    for (const {x, cx, cy} of spots) g += `<g data-to="${ok.indexOf(x) + 1}"><title>${escHtml(`장면 ${ok.indexOf(x) + 1} · ${colorName(x.n.move.c)} ${x.s.move}수 · ${rveGradeLabel(x.s.grade)}`)}</title>` +
+      `<circle cx="${f(cx)}" cy="${cy}" r="9.5" class="rv-dot ${x.s.grade}"/><circle cx="${f(cx)}" cy="${cy}" r="6" class="rv-ts ${x.n.move.c === "B" ? "b" : "w"}"/><text x="${f(cx)}" y="${cy - 17}" class="rv-xl rv-tn">${x.s.move}수</text></g>`;
+    g += "</g>";
+  }
+  return `<svg class="rv-graph" viewBox="0 0 ${W} ${rows * H}" role="img" aria-label="흐름">${g}</svg>`;
 }
 function rveCover(line, ok, edit) {
   const i = root.info, moves = line.length - 1;
@@ -7881,9 +7932,7 @@ function rveCover(line, ok, edit) {
     const said = r.bad ? [`${r.most.label}에 실수·악수가 가장 많았습니다 (${r.most.bad}개).`] : ["실수·악수가 없습니다."];
     return `<p><b>${escHtml(colorName(r.c))}</b> ${said.map(t => `<span>${escHtml(t)}</span>`).join(" ")}</p>`;
   }).join("");
-  const marks = ok.map(x => ({n: x.n, grade: x.s.grade})), dots = `<span class="m">실수</span><span class="k">악수</span>${anyGood ? `<span class="g">좋은 수</span>` : ""}` +
-    (ok.some(x => x.s.alt) ? `<span class="r">참고도</span>` : "");
-  const graph = `${rveTimeline(line, marks)}<div class="rv-legend">${dots}</div>`;   // where the scenes are, not the AI's 승률
+  const graph = ok.length ? `<div class="rv-flow"><div class="w">${rveTimeline(line, ok, 720)}</div><div class="s">${rveTimeline(line, ok, 350)}</div></div>` : `<p class="rv-none">장면이 없습니다.</p>`;   // .s = 폰
   const played = x => parseGtp(noteMove(x.n));
   const alt = x => { if (x.s.grade === "good") return null;   // the green point: the first 참고도 that plays elsewhere than the game
     const r = x.s.refs.find(r => r.moves[0] && r.moves[0][1] !== "pass" && r.moves[0][1] !== noteMove(x.n)); return r ? parseGtp(r.moves[0][1]) : null; };
@@ -7906,7 +7955,10 @@ function rveCover(line, ok, edit) {
     summary + `<h2>흐름</h2>${graph}<h2>요약</h2>${table}<h2>단계별</h2>${stageTable}<div class="rv-notes-sum">${notes}</div>` +
     `<h2>장면</h2>${tools}${cards}</div>`;
 }
-function rveRef(x, r, j, edit) {
+// The figures of scene k in reading order (피드백 2026-12-22 "각 이미지 별로 순서가 있으면"): 장면 k-1 = 실전, k-2 … = its 참고도 —
+// the notes can say "장면 2-2처럼"
+const rveFigNo = (k, j, title) => `<div class="rv-fh"><span class="rv-fno">장면 ${k}-${j}</span>${title}</div>`;
+function rveRef(x, r, j, k, edit) {
   const sp = rveFigSpec(x.s, r), stones = sp.stones, passes = sp.passes;
   const B = rvBoard(sp.grid, stones, rveFigCrop(sp), r.fig.items);
   const first = r.moves[0][1] !== "pass" && stones[0];
@@ -7922,16 +7974,17 @@ function rveRef(x, r, j, edit) {
       `<button type="button" class="rve-btn" data-act="down-ref"${j < x.s.refs.length - 1 ? "" : " disabled"} aria-label="아래로">↓</button>` +
       `<button type="button" class="rve-btn" data-act="fig">그림 편집</button><button type="button" class="rve-btn" data-act="edit-ref">판에서 고치기</button>` +
       `<button type="button" class="rve-btn" data-act="dup-ref">복제</button><button type="button" class="rve-btn del" data-act="del-ref">삭제</button></div></div>`
-    : `<div class="rv-note"><b>${escHtml(title)}${r.tag ? ` <em>${escHtml(r.tag)}</em>` : ""}</b><span class="rv-sub">${escHtml(sub)}</span>` +
+    : `<div class="rv-note"><span class="rv-sub">${escHtml(sub)}</span>` +
       rveParas(r.text) + (notes.length ? `<p class="rv-notes">${escHtml(notes.join(" · "))}</p>` : "") + `</div>`;
-  return `<div class="rv-ref" data-rid="${r.id}"><figure class="rv-fig${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${B.svg}</figure>${body}</div>`;
+  const head = rveFigNo(k, j + 2, edit ? "" : `<b>${escHtml(title)}${r.tag ? ` <em>${escHtml(r.tag)}</em>` : ""}</b>`);
+  return `<div class="rv-ref" data-rid="${r.id}">${head}<figure class="rv-fig${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${B.svg}</figure>${body}</div>`;
 }
 function rveScene(x, k, edit) {
   const {s, n} = x, c = n.move.c, side = colorName(c), played = noteMove(n), auto = s.alt ? null : rveAutoLoss(n);
   const sp = rveFigSpec(s, null), R = rvBoard(sp.grid, sp.stones, rveFigCrop(sp), s.fig.items), more = [...R.notes, ...sp.passes];
   const chip = s.grade !== "good" && x.loss !== null ? `<span class="rv-loss ${s.grade}">${escHtml(`−${x.loss.toFixed(1)}집`)}</span>` : "";
   let h = `<section class="rv-scene${edit ? " rve-scene" : ""}" id="rv-s${k}" data-sid="${s.id}"><header><span class="rv-k">장면 ${k}</span>` +
-    `<b>${escHtml([`${n.depth}수째`, side, rveGradeLabel(s.grade)].join(" · "))}</b>${chip}<button type="button" class="rv-go" data-go="${n.depth}"${s.alt ? ' data-alt="1"' : ""}>판에서 보기</button></header>`;
+    `<b>${n.depth}수째</b><span class="rv-who ${s.grade}"><i class="rv-st ${c === "B" ? "b" : "w"}"></i>${escHtml(`${side}${s.alt ? "" : "의"} ${rveGradeLabel(s.grade)}`)}</span>${chip}<button type="button" class="rv-go" data-go="${n.depth}"${s.alt ? ' data-alt="1"' : ""}>판에서 보기</button></header>`;
   if (edit) h += `<div class="rve-row">` + (s.alt   // 참고도 장면: its grade is 참고도; its moves are changed on the board
     ? `<span class="rve-fixed">등급 <b class="ref">참고도</b></span><button type="button" class="rve-btn" data-act="edit-alt">판에서 고치기</button>`
     : `<label>등급 <select class="rve-in rve-sel" data-f="grade">` +
@@ -7944,10 +7997,10 @@ function rveScene(x, k, edit) {
   const game = s.alt && lineThrough(root)[n.depth];   // what was played instead (none when the game ended there)
   const sub = s.alt ? [`${side} ${played}`, rvRegion([parseGtp(played)]), `${s.alt.length}수`, game ? `실전 ${n.depth} ${noteMove(game)} 대신` : ""].filter(Boolean).join(" · ")
     : `${side} ${n.depth} ${played} · ${rvRegion([parseGtp(played)])}${tail}`;
-  h += `<div class="rv-main"><figure class="rv-fig big${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${R.svg}</figure><div class="rv-note"><b>${s.alt ? "참고도" : "실전"}</b>` +
+  h += `<div class="rv-main">${rveFigNo(k, 1, `<b>${s.alt ? "참고도" : "실전"}</b>`)}<figure class="rv-fig big${edit ? " rve-figbtn" : ""}"${edit ? ' data-fig="1" title="그림 편집"' : ""}>${R.svg}</figure><div class="rv-note">` +
     `<span class="rv-sub">${escHtml(sub)}</span>${text}` +
     (more.length ? `<p class="rv-notes">${escHtml(more.join(" · "))}</p>` : "") + `</div></div>`;
-  if (s.refs.length) h += `<div class="rv-refs${s.refs.length === 1 ? " n1" : ""}">${s.refs.map((r, j) => rveRef(x, r, j, edit)).join("")}</div>`;
+  if (s.refs.length) h += `<div class="rv-refs${s.refs.length === 1 ? " n1" : ""}">${s.refs.map((r, j) => rveRef(x, r, j, k, edit)).join("")}</div>`;
   if (edit) h += `<div class="rve-row"><button type="button" class="rve-btn pri" data-act="add-ref">＋ 참고도</button>` +
     (!s.alt && candidates(n.parent).length ? `<button type="button" class="rve-btn" data-act="ai-refs">AI 수순 넣기</button>` : "") + `</div>`;
   return h + `</section>`;
