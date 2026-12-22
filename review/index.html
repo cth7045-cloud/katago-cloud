@@ -53,11 +53,12 @@
         <p class="rq-limit">타이젬 기준 6단까지만 신청받습니다. 7단 이상은 요청을 받지 않습니다.</p>
       </div>
       <figure class="rv-demo" id="demo">
+        <!-- 예시 = 운영자가 쓴 복기 리포트의 장면(sample.js). 장면을 고르고(위), 그 장면의 실전·참고도를 넘겨 본다(아래) -->
+        <div class="rv-demo-top"><div class="rv-scenes" id="demoScenes" role="group" aria-label="장면"></div><span class="rv-who">예시 리포트 · 2점 접바둑</span></div>
         <div class="rv-goban" id="demoBoard"></div>
         <figcaption>
-          <div class="rv-scene-top"><b id="demoMove">127수 · 흑 K11</b><span class="rv-grade good" id="demoGrade">좋은 수</span><button type="button" class="quiet hidden" id="demoBack">127수 보기</button><span class="rv-who">예시 · 슈사쿠 대 겐난 인세키, 1846</span></div>
-          <p id="demoText">‘이적의 수’. 상변 흑 모양을 넓히면서 아래쪽 약한 흑돌을 돕고, 백의 두터움까지 지웁니다.</p>
-          <div class="rv-scrub" id="demoScrub"><button type="button" aria-label="이전 수">‹</button><span class="rv-range"><input type="range" min="0" max="325" value="127" aria-label="몇 수째"><i class="rv-tick" aria-hidden="true"></i></span><button type="button" aria-label="다음 수">›</button></div>
+          <div class="rv-figs" id="demoFigs" role="group" aria-label="실전과 참고도"></div>
+          <div class="rv-notes" id="demoNotes" aria-live="polite"></div>
         </figcaption>
       </figure>
     </div>
@@ -246,7 +247,7 @@ setTimeout(function () {
 import { sb, $, esc, won, when, toast } from "./app.js";
 import { SUPABASE_KEY, SUPABASE_URL, TERMS_VERSION } from "./config.js";
 import { readKifuFile, gzip64, gunzip64, mainLine, KIFU_ACCEPT } from "./kifu.js";
-import { goban, scrubber, pointName } from "./board.js";
+import { figure, goban, positions, scrubber } from "./board.js";
 import { SAMPLE } from "./sample.js";
 window.__rvStarted = true;
 $("bootFail")?.remove();
@@ -260,33 +261,47 @@ const opAdmin = (p) => !!p?.is_admin && !p?.admin_limited;   // = index.html: �
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const backdropCloses = (d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
 
-// ------------------------------------------------------------------ 첫 화면 바둑판: 예시 대국이 127수까지 저절로 놓이고, 막대로 어느 수든 볼 수 있다
+// ------------------------------------------------------------------ 첫 화면 예시 리포트: 장면(위) × 실전·참고도(아래), 글은 늘 그 그림의 것
 const demo = (() => {
-  const g = goban($("demoBoard"), SAMPLE), key = SAMPLE.key, text = $("demoText").textContent;
-  $("demoScrub").style.setProperty("--tick", key / g.total);
-  let timer = 0;
-  const stop = () => { clearInterval(timer); timer = 0; };
-  function show(n, drop = false) {
-    const at = n === key;
-    n = g.show(n, { drop, ring: at ? "good" : "", num: at });
-    paint(n);
-    const m = SAMPLE.moves[n - 1];
-    $("demoMove").textContent = n ? `${n}수 · ${m[0] === "B" ? "흑" : "백"} ${pointName(m[1], m[2], SAMPLE.size)}` : "첫 수 전";
-    $("demoGrade").classList.toggle("hidden", !at); $("demoBack").classList.toggle("hidden", at || !!timer);
-    $("demoText").textContent = at || timer ? text : n === g.total ? "325수에서 끝나 흑이 2집을 이겼습니다." : "";
-    $("demo").classList.toggle("quiet", !at);
+  const { size, moves, scenes } = SAMPLE, all = positions(SAMPLE), board = figure($("demoBoard"), size), GRADE = { blunder: "악수", mistake: "실수" };
+  const put = ([c, x, y], no, ring = "") => ({ c: c === "B" ? 1 : 2, x, y, no, ring });
+  const same = (a, b) => a[1] === b[1] && a[2] === b[2];
+  const views = scenes.map((s) => {
+    const real = moves[s.move - 1], grid = all[s.move - 1], name = `장면 ${s.no}`;
+    return [{ title: "실전", head: `${s.move}수째 · ${real[0] === "B" ? "흑" : "백"} · <span class="${s.grade}">${GRADE[s.grade]}</span>`, text: s.text,
+              fig: { grid, line: [put(real, s.move, s.grade)], label: `${name}, ${s.move}수째 국면` } },
+      ...s.refs.map((r) => ({ title: r.title, head: esc(r.title), text: r.text,   // 첫 수가 실전과 같으면 등급 색, 다르면 파랑 (리포트와 같게)
+              fig: { grid, items: r.items, crop: r.crop, line: r.line.map((m, i) => put(m, i + 1, i ? "" : same(m, real) ? s.grade : "ref")), label: `${name} 참고도, ${r.title}` } }))];
+  });
+  $("demoScenes").innerHTML = scenes.map((s, k) => `<button type="button" data-k="${k}">장면 ${s.no}</button>`).join("");
+  // 글은 모두 한 칸에 겹쳐 두고 하나만 보인다: 그림을 바꿔도 높이가 그대로
+  $("demoNotes").innerHTML = views.map((v, k) => v.map((f, i) => `<div data-k="${k}-${i}"><b>${f.head}</b><p>${esc(f.text)}</p></div>`).join("")).join("");
+  let scene = -1, now = 0;
+  function pick(k, i, opts = {}) {
+    if (k !== scene) {
+      scene = k;
+      $("demoFigs").innerHTML = views[k].map((f, n) => `<button type="button" data-i="${n}"><span class="rv-goban" aria-hidden="true"></span><span>${esc(f.title)}</span></button>`).join("");
+      $("demoFigs").querySelectorAll(".rv-goban").forEach((el, n) => figure(el, size).show(views[k][n].fig));
+    }
+    now = i;
+    for (const b of $("demoScenes").children) b.setAttribute("aria-pressed", b.dataset.k === String(k));
+    for (const b of $("demoFigs").children) b.setAttribute("aria-pressed", b.dataset.i === String(i));
+    for (const n of $("demoNotes").children) n.classList.toggle("on", n.dataset.k === `${k}-${i}`);
+    $("demoNotes").classList.remove("wait");
+    board.show(views[k][i].fig, calm.matches ? {} : opts);
   }
-  const paint = scrubber($("demoScrub"), g.total, (n) => { stop(); show(n, true); });
-  $("demoBack").onclick = () => { stop(); show(key); };
-  show(key);
+  $("demoScenes").onclick = (e) => { const b = e.target.closest("button"); if (b) pick(Number(b.dataset.k), 0, { zoom: true }); };
+  $("demoFigs").onclick = (e) => { const b = e.target.closest("button"); if (b) pick(scene, Number(b.dataset.i), { zoom: true, step: Number(b.dataset.i) ? 260 : 0 }); };
+  pick(0, 0);
   return {
-    play() {   // the last 40 moves before the scene, once
-      if (calm.matches || timer || g.now !== key) return;
-      let n = key - 40;
-      timer = setInterval(() => { if (n >= key) stop(); show(n, true); n++; }, 55);
-      show(n);
+    play() {   // 처음 한 번: 첫 장면의 마지막 8수가 놓이고, 다 놓인 뒤에 그 수의 글이 나온다
+      if (calm.matches || scene || now) return;
+      const { move, grade, no } = scenes[0], from = move - 8;
+      $("demoNotes").classList.add("wait");
+      board.show({ grid: all[from], line: moves.slice(from, move).map((m, i) => i === 7 ? put(m, move, grade) : put(m)), label: `장면 ${no}, ${move}수째 국면` },
+        { step: 130, done: () => $("demoNotes").classList.remove("wait") });
     },
-    stop,
+    stop: () => pick(scene, now),
   };
 })();
 
