@@ -268,6 +268,20 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 .st-sw i.line { height: 3px; border-radius: 2px; }
 .st-cum-svg { display: block; width: 100%; height: 204px; overflow: visible; cursor: crosshair; touch-action: none; }
 .st-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* 사이트별 수익 (2026-12-22) */
+.st-site-bar { display: flex; gap: 3px; height: 9px; margin-bottom: 14px; border-radius: 999px; overflow: hidden; background: var(--st-soft); }
+.st-site-bar i { display: block; min-width: 4px; }
+.st-sites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.st-site { min-width: 0; padding: 14px 16px; }
+.st-site-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+.st-site-top span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.st-site-top i { width: 10px; height: 10px; border-radius: 3px; }
+.st-site-val { margin: 8px 0 10px; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.st-site-val small { margin-left: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.st-site dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 0; padding-top: 10px; border-top: 1px solid var(--st-bd); }
+.st-site dt { font-size: 11px; color: var(--muted); }
+.st-site dd { margin: 1px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .st-sites { grid-template-columns: minmax(0, 1fr); } }
 .st-grid-12 { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; }
 .st-donut-row { display: flex; align-items: center; gap: 18px; }
 .st-donut-box { position: relative; width: 160px; height: 160px; flex-shrink: 0; }
@@ -480,6 +494,16 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
           <div class="st-card hidden" id="stMoreWrap" style="padding:0">
             <div class="st-more-grid" id="stMoreGrid"></div>
           </div>
+        </div>
+
+        <!-- 사이트별 수익 (2026-12-22 사용자 "복기사이트에서 난건지 카타고클라우드에서 난건지 분류해서"): 위 기간을 따라감 -->
+        <div class="st-card">
+          <div class="st-card-head">
+            <div><h3>사이트별 수익</h3><p id="stSitePeriod"></p></div>
+            <span class="st-card-badge" id="stSiteTotal"></span>
+          </div>
+          <div class="st-site-bar" id="stSiteBar" aria-hidden="true"></div>
+          <div class="st-sites" id="stSites"></div>
         </div>
 
         <!-- 3. GPT 스타일 운영 활동 (일별 52주 히트맵 | 주간 듀얼차트 | 누적 크로스헤어 곡선) -->
@@ -2269,6 +2293,7 @@ $("formerRows").onclick = async (ev) => {
 const CSTATE = { approved: ["승인", "good"], rejected: ["거절", "bad"], canceled: ["회원이 취소", ""], expired: ["만료", ""] };
 // 입금자명이 회원 이름과 다르면 (사용자 2026-11-26): 부모님 계좌 등 — 승인 전에 확인 (미성년자 충전 취소 대비)
 const nameKey = (x) => String(x || "").replace(/\s+/g, "").toLowerCase();
+const fromSite = (r) => r.site === "review" ? ' <span class="pill">바둑 복기</span>' : "";   // 충전을 요청한 곳 (2026-12-22, 없으면 KataGo Cloud)
 const depOther = (r) => r.depositor && nameKey(r.depositor) !== nameKey(r.name) ? ' <span class="pill warn" title="입금자명이 회원 이름과 다릅니다. 승인 전에 본인 계좌인지(미성년자면 부모님 동의) 확인하세요.">이름 다름</span>' : "";
 let chargeRows = {}, accountDirty = false, memoDraft = {};   // memoDraft: typed but not saved yet (the list redraws every 15s)
 async function loadCharges() {
@@ -2279,13 +2304,13 @@ async function loadCharges() {
   chargeRows = Object.fromEntries(rows.map((r) => [r.id, r]));
   $("chargeCount").hidden = !open.length; $("chargeCount").textContent = open.length;
   $("chargePending").innerHTML = open.map((r) => `<div class="charge-item"><span class="amt">${won(r.amount_krw)}</span>` +
-    `<span class="req"><b>${esc(r.name || r.email)}</b><span class="muted small">입금자명 <b>${esc(r.depositor)}</b>${depOther(r)}${r.adult_ok_at ? "" : ' <span class="pill" title="만 19세 이상·법정대리인 동의 체크 기록이 없는 요청(체크가 생기기 전 화면에서 보낸 것)">동의 기록 없음</span>'} · ${when(r.created_at)} · 지금 잔액 ${won(r.balance_krw)}</span></span>` +
+    `<span class="req"><b>${esc(r.name || r.email)}</b><span class="muted small">입금자명 <b>${esc(r.depositor)}</b>${depOther(r)}${fromSite(r)}${r.adult_ok_at ? "" : ' <span class="pill" title="만 19세 이상·법정대리인 동의 체크 기록이 없는 요청(체크가 생기기 전 화면에서 보낸 것)">동의 기록 없음</span>'} · ${when(r.created_at)} · 지금 잔액 ${won(r.balance_krw)}</span></span>` +
     `<span class="btns"><button class="primary" type="button" data-ok="${r.id}">승인</button><button class="danger" type="button" data-no="${r.id}">거절</button></span>` +
     `<input class="memo" data-memo="${r.id}" maxlength="200" placeholder="회원에게 보낼 메모 (비워도 됨)" value="${esc(memoDraft[r.id] ?? "")}"></div>`).join("")
     || `<p class="muted small" style="margin:0">확인 중인 요청이 없습니다.</p>`;
   $("chargeDone").innerHTML = done.slice(0, 30).map((r) => {
     const [label, tone] = CSTATE[r.status] || [r.status, ""];
-    return `<tr><td>${when(r.created_at)}</td><td>${esc(r.name || r.email)}</td><td>${esc(r.depositor)}${depOther(r)}</td><td class="num">${won(r.amount_krw)}</td>` +
+    return `<tr><td>${when(r.created_at)}</td><td>${esc(r.name || r.email)}</td><td>${esc(r.depositor)}${depOther(r)}${fromSite(r)}</td><td class="num">${won(r.amount_krw)}</td>` +
       `<td><span class="pill ${tone}">${label}</span></td>` +
       `<td class="memo-cell">${r.reason ? `<span class="small">${esc(r.reason)}</span> ` : ""}<button type="button" class="quiet" data-edit="${r.id}">${r.reason ? "고치기" : "메모"}</button></td></tr>`;
   }).join("") || `<tr><td colspan="6" class="muted">없음</td></tr>`;
@@ -2441,13 +2466,27 @@ function stSparkSvg(vals, stroke) {
   return `<div class="st-hero-mid"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg></div>`;
 }
 
+// 바둑 복기 몫(admin_site_stats)을 더한다: 어디서나 charged = GPU 요금 + 복기 요금(전체), gpu·review = 사이트별, topup_review = 유료 충전 중 바둑 복기에서 요청한 것
+function stAddReview(data, site) {
+  const put = (x, inRange) => {
+    const sum = (rows, k) => rows.reduce((a, r) => a + (inRange(r) ? Number(r[k] || 0) : 0), 0);
+    x.gpu = Number(x.charged || 0); x.review = sum(site.review, "krw"); x.review_n = sum(site.review, "n"); x.topup_review = sum(site.topup, "krw");
+    x.charged = x.gpu + x.review;
+  };
+  put(data.summary, () => true);
+  for (const x of data.daily || []) put(x, (r) => r.d === x.d);
+  for (const m of data.monthly || []) put(m, (r) => r.d.startsWith(m.m));
+  const by = new Map(site.members.map((m) => [m.id, m]));
+  for (const m of data.members || []) { m.review = Number(by.get(m.id)?.krw || 0); m.charged = Number(m.charged || 0) + m.review; }
+  return data;
+}
 async function loadStats() {
   if (stBusy) return; stBusy = true;
   $("stAt").textContent = "계산 중…";
   try {
-    const { data, error } = await sb.rpc("admin_stats");
-    if (error) throw error;
-    stData = data;
+    const [{ data, error }, site] = await Promise.all([sb.rpc("admin_stats"), sb.rpc("admin_site_stats")]);
+    if (error || site.error) throw error || site.error;
+    stData = stAddReview(data, site.data);
     if (stState.selectedDay === undefined) {
       stState.selectedDay = data.summary?.max_day_date || data.daily?.[data.daily.length - 1]?.d || null;
     }
@@ -2471,7 +2510,7 @@ function stRangeStats() {
     return {
       label, isSub: false, days: daily,
       topup: Number(s.topup || 0), freeTopup: Number(s.free_topup || 0),
-      charged: Number(s.charged || 0), cost, costUsd: Number(s.cost_usd || 0),
+      charged: Number(s.charged || 0), gpu: s.gpu, review: s.review, reviewN: s.review_n, topupReview: s.topup_review, cost, costUsd: Number(s.cost_usd || 0),
       margin, cashLeft: Number(s.topup || 0) - cost, adminCost,
       balance: Number(s.balance || 0), members: Number(s.members || 0), paying: Number(s.paying || 0),
       rentals: Number(s.rentals || 0), failed: Number(s.failed || 0), hours: Number(s.hours || 0),
@@ -2494,7 +2533,7 @@ function stRangeStats() {
   const rentals = sum((x) => x.rentals), failed = sum((x) => x.failed), hours = sum((x) => x.hours), signups = sum((x) => x.signups);
   return {
     label, isSub: true, days: sub,
-    topup, freeTopup, charged, cost, costUsd, margin: charged - cost, cashLeft: topup - cost, adminCost,
+    topup, freeTopup, charged, gpu: sum((x) => x.gpu), review: sum((x) => x.review), reviewN: sum((x) => x.review_n), topupReview: sum((x) => x.topup_review), cost, costUsd, margin: charged - cost, cashLeft: topup - cost, adminCost,
     balance: Number(s.balance || 0), members: signups, paying: Number(s.paying || 0),
     rentals, failed, hours,
   };
@@ -2542,7 +2581,7 @@ function drawStHero() {
     `<span><span class="muted">최고 사용일</span><b>${maxDayTxt}</b></span>`,
   ].join("");
 
-  const avg = r.rentals ? Math.round(r.charged / r.rentals) : 0;
+  const avg = r.rentals ? Math.round(r.gpu / r.rentals) : 0;
   const more = [
     ["총 유료 입금", won(grossPaid), paidRefund ? `환불 −${won(paidRefund)}` : `${s.topups || 0}건`],
     ["서비스 지급 (100원 단위)", won(s.free_topup || 0), freeReclaim ? `미사용 회수 −${won(freeReclaim)}` : `${s.free_users || 0}명`],
@@ -2554,6 +2593,22 @@ function drawStHero() {
     ["저장 기보 · 오답노트", `${Number(s.kifu || 0).toLocaleString()}판`, `오답노트 ${Number(s.notes || 0).toLocaleString()} · 내 기기 ${Number(s.device_runs || 0).toLocaleString()}`],
   ];
   $("stMoreGrid").innerHTML = more.map(([k, v, sub]) => `<div class="st-more-item"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join("");
+}
+
+function drawStSites() {
+  const r = stRangeStats();
+  const sites = [
+    { name: "KataGo Cloud", color: "#818cf8", fee: r.gpu, cost: r.cost, use: `GPU ${r.rentals.toLocaleString()}회`, topup: r.topup - r.topupReview },
+    { name: "바둑 복기", color: "#f59e0b", fee: r.review, cost: 0, use: `복기 ${r.reviewN.toLocaleString()}건`, topup: r.topupReview },
+  ];
+  $("stSitePeriod").textContent = r.label;
+  $("stSiteTotal").textContent = `합계 ${signedWon(r.margin)}`; $("stSiteTotal").className = `st-card-badge ${r.margin >= 0 ? "st-good" : "st-bad"}`;
+  $("stSiteBar").innerHTML = sites.filter((x) => x.fee > 0).map((x) => `<i style="flex:${x.fee} 1 0;background:${x.color}"></i>`).join("");
+  $("stSites").innerHTML = sites.map((x) => `<div class="st-soft st-site">` +
+    `<div class="st-site-top"><span><i style="background:${x.color}"></i>${x.name}</span><span class="muted">요금의 ${pct(x.fee, r.charged)}</span></div>` +
+    `<div class="st-site-val ${x.fee - x.cost < 0 ? "st-bad" : ""}">${won(x.fee - x.cost)}<small>순수익</small></div>` +
+    `<dl><div><dt>받은 요금</dt><dd>${won(x.fee)}</dd></div><div><dt>원가</dt><dd>${won(x.cost)}</dd></div>` +
+    `<div><dt>이용</dt><dd>${x.use}</dd></div><div><dt>유료 충전</dt><dd>${won(x.topup)}</dd></div></dl></div>`).join("");
 }
 
 const ST_METRICS = {
@@ -2648,7 +2703,7 @@ function drawStDrill() {
   $("stDrillDate").textContent = `${y}년 ${mo}월 ${da}일 (${wd}) 상세`;
   $("stDrillBadge").textContent = rec.d === stData.summary?.max_day_date ? "최고 사용일" : margin < 0 ? "무료 개방/적자일" : `${hrs(rec.hours)} 사용`;
   const items = [
-    ["사용 요금", won(rec.charged)],
+    ["사용 요금", `${won(rec.charged)}${rec.review ? ` · 복기 ${won(rec.review)}` : ""}`],
     ["GPU 원가", won(cost)],
     ["순차익", signedWon(margin), margin >= 0 ? "st-good" : "st-bad"],
     ["GPU 대여", `${rec.rentals}회 (실패 ${rec.failed})`],
@@ -2997,7 +3052,8 @@ function drawStMonthly() {
       `<div class="st-track xs"><div class="st-fill st-fill-rose" style="width:${wCo}%"></div></div>` +
       `</div>` +
       `<div class="st-mcard-bot">` +
-      `<span>유료 충전 <b>${won(m.topup)}</b>${m.free_topup ? ` · 서비스 지급 <b>${won(m.free_topup)}</b>` : ""}</span>` +
+      (m.review || m.topup_review ? `<span style="flex:1 0 100%">KataGo Cloud <b>${signedWon(m.gpu - cost)}</b> · 바둑 복기 <b>${signedWon(m.review)}</b></span>` : "") +
+      `<span>유료 충전 <b>${won(m.topup)}</b>${m.topup_review ? ` (바둑 복기 ${won(m.topup_review)})` : ""}${m.free_topup ? ` · 서비스 지급 <b>${won(m.free_topup)}</b>` : ""}</span>` +
       `<span>요금 ${won(m.charged)} · 원가 ${won(cost)}${adminCost ? ` · 시험 ${won(adminCost)}` : ""}</span>` +
       `</div></div>`;
   }).join("");
@@ -3084,7 +3140,7 @@ function drawStatMembers() {
     `<span class="sub">${esc(m.email || "")}</span></td>` +
     `<td>${when(m.joined)}</td><td class="num">${topupCell(m)}</td><td class="num">${won(m.balance)}</td>` +
     `<td class="num">${m.rentals}${m.failed ? `<span class="sub">실패 ${m.failed}</span>` : ""}</td><td class="num">${m.hours > 0 ? hrs(m.hours) : "–"}</td>` +
-    `<td class="num">${won(m.charged)}</td><td class="num">${won(m.cost)}</td><td class="num">${m.charged || m.cost ? `${signed(m.margin)}<span class="sub">${pct(m.margin, m.charged)}</span>` : "–"}</td>` +
+    `<td class="num">${won(m.charged)}${m.review ? `<span class="sub">복기 ${won(m.review)}</span>` : ""}</td><td class="num">${won(m.cost)}</td><td class="num">${m.charged || m.cost ? `${signed(m.margin)}<span class="sub">${pct(m.margin, m.charged)}</span>` : "–"}</td>` +
     `<td class="num">${m.device || "–"}</td><td class="num">${m.kifu || "–"}</td><td class="num">${m.notes || "–"}</td><td class="num">${m.bank || "–"}</td>` +
     `<td>${m.last_seen ? when(m.last_seen) : '<span class="muted">없음</span>'}</td></tr>`).join("")
     || `<tr><td colspan="14" class="empty">해당 회원 없음</td></tr>`;
@@ -3169,6 +3225,7 @@ function drawStats() {
   $("stCntFeatures").textContent = String((d.features || []).length);
   $("stCntGpus").textContent = String((d.gpus || []).length);
   drawStHero();
+  drawStSites();
   drawStActivity();
   drawStMoneyDonut();
   drawStFunnel();
@@ -3182,7 +3239,8 @@ function drawStats() {
   drawStHealth();
   $("stNote").textContent =
     `회원 = 운영 관리자를 뺀 계정(탈퇴 회원·제한 관리자 포함). GPU 대여 횟수는 실패한 ${s.failed}회를 뺀 값입니다(실패 대여 원가 ${won(stKrw(s.fail_cost_usd))}는 원가에 포함). ` +
-    `유료 충전(${won(s.topup)}, ${s.paying}명)만 매출·현금 잔여에 넣으며, 서비스 지급(${won(s.free_topup || 0)}, 100원 단위)과 미사용 회수(${won(s.free_reclaim || 0)})는 매출과 분리 표시됩니다.`;
+    `유료 충전(${won(s.topup)}, ${s.paying}명)만 매출·현금 잔여에 넣으며, 서비스 지급(${won(s.free_topup || 0)}, 100원 단위)과 미사용 회수(${won(s.free_reclaim || 0)})는 매출과 분리 표시됩니다. ` +
+    "사이트별 수익: 받은 요금은 잔액을 쓴 곳(GPU = KataGo Cloud, 복기 요청 = 바둑 복기), 유료 충전은 충전을 요청한 곳으로 나눕니다(관리자가 넣은 충전은 KataGo Cloud). 복기 요금은 요청한 날에 잡히고 취소·반려하면 빠집니다.";
 }
 
 async function saveMemberPaid(whoKey, paidVal, freeVal, btn) {
@@ -3203,6 +3261,7 @@ $("stRanges").onclick = (ev) => {
   stState.range = b.dataset.range;
   $("stRanges").querySelectorAll("[data-range]").forEach((x) => x.classList.toggle("on", x === b));
   drawStHero();
+  drawStSites();
 };
 $("stMoreToggle").onclick = () => {
   stState.moreOpen = !stState.moreOpen;

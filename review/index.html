@@ -217,10 +217,10 @@
         <div class="rq-field" data-only="ask"><span class="lab">종류</span>
           <div class="rv-kinds" id="rqKind" role="group" aria-label="종류"><button type="button" data-v="simple" aria-pressed="true"><b>간단 복기</b><span data-rq-price="simple">2,000원</span></button><button type="button" data-v="detail" aria-pressed="false"><b>상세 복기</b><span data-rq-price="detail">5,000원</span></button></div>
         </div>
-        <div class="rq-field" data-only="ask"><span class="lab">내 돌</span>
-          <div class="seg rv-side" id="rqSide" role="group" aria-label="내 돌"><button type="button" data-v="" aria-pressed="true">선택 안 함</button><button type="button" data-v="B" aria-pressed="false"><i class="rv-stone b" aria-hidden="true"></i>흑</button><button type="button" data-v="W" aria-pressed="false"><i class="rv-stone w" aria-hidden="true"></i>백</button></div>
+        <div class="rq-field" id="rqSideBox" data-only="ask"><span class="lab">내 돌</span>
+          <div class="seg rv-side" id="rqSide" role="group" aria-label="내 돌"><button type="button" data-v="B" aria-pressed="false"><i class="rv-stone b" aria-hidden="true"></i>흑</button><button type="button" data-v="W" aria-pressed="false"><i class="rv-stone w" aria-hidden="true"></i>백</button></div>
         </div>
-        <label class="rq-field" data-only="ask"><span class="lab">내 기력 <i>선택</i></span><input type="text" id="rqRank" maxlength="30" placeholder="예: 타이젬 5단, 한큐 3단" autocomplete="off"></label>
+        <label class="rq-field" id="rqRankBox" data-only="ask"><span class="lab">내 기력</span><input type="text" id="rqRank" maxlength="30" required placeholder="예: 타이젬 5단, 한큐 3단" autocomplete="off"></label>
         <label class="rq-field" data-only="ask"><span class="lab">요청 내용 <i>선택</i></span><textarea id="rqNote" rows="4" maxlength="1000" placeholder="봐 주었으면 하는 장면이나 궁금한 점"></textarea></label>
       </div>
     </div>
@@ -635,6 +635,13 @@ function rqPickShow() {   // 내 기보 (any with moves), one picked; a game ask
   }).join("") || `<tr><td colspan="3" class="muted">${mine.some((k) => k.moves > 0) ? "찾는 기보가 없습니다." : "아직 저장한 기보가 없습니다."}</td></tr>`;
   rqSum();
 }
+// 내 돌·내 기력은 꼭 넣는다 (2026-12-22 사용자 "내돌은 흑,백중 필수 선택하게 하고 기력도 필수로"): 비운 채 결제를 누르면 그 칸으로 데려간다
+const RQ_NEED = { side: "내 돌을 골라 주세요.", rank: "내 기력을 적어 주세요." };
+let rqMiss = "";
+function rqMissSet(what) {
+  rqMiss = what;
+  $("rqSideBox").classList.toggle("need", what === "side"); $("rqRankBox").classList.toggle("need", what === "rank");
+}
 function rqSum() {   // the balance before and after, and the button
   const picked = rqSrc === "file" ? !!(rqUp && rqUp.k) : !!rqKifu;
   if (making) {
@@ -647,6 +654,7 @@ function rqSum() {   // the balance before and after, and the button
   $("rqMsg").classList.toggle("bad", low);
   $("rqPay").textContent = rqBusy ? "요청하는 중…" : `${won(price)} 결제하고 요청`;
   $("rqPay").disabled = rqBusy || !picked || low || rqPrice.open !== true;
+  if (rqMiss && !low) { $("rqMsg").textContent = RQ_NEED[rqMiss]; $("rqMsg").classList.add("bad"); }
   if (rqPrice.open !== true) { $("rqMsg").textContent = "지금은 복기 요청을 받지 않습니다."; $("rqMsg").classList.add("bad"); }
 }
 function rqSrcShow() {
@@ -713,7 +721,7 @@ async function rqOpenDlg(make) {
   rqKifu = null; rqSide = ""; rqViewOf = ""; rqSrc = "mine"; rqUp = null; $("rqFind").value = ""; $("rqNote").value = ""; $("rqFileIn").value = ""; $("rqFileErr").textContent = "";
   // 내 기력 (user 2026-12-04 "복기 요청할 때 본인의 기력 적는칸"): what they wrote last time
   $("rqRank").value = (rqRows.find((q) => q.my_rank) || {}).my_rank || "";
-  rvKind(rqKind);
+  rvKind(rqKind); rqMissSet("");
   for (const x of $("rqSide").children) x.setAttribute("aria-pressed", x.dataset.v === rqSide);
   rqPickShow(); rqSrcShow(); $("rqDlg").showModal();
 }
@@ -722,7 +730,9 @@ $("rqSide").onclick = (e) => {
   const b = e.target.closest("button[data-v]"); if (!b) return;
   rqSide = b.dataset.v;
   for (const x of $("rqSide").children) x.setAttribute("aria-pressed", x === b);
+  if (rqMiss === "side") { rqMissSet(""); rqSum(); }
 };
+$("rqRank").oninput = () => { if (rqMiss === "rank") { rqMissSet(""); rqSum(); } };
 $("rqSrc").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) { rqSrc = b.dataset.v; rqSrcShow(); } };
 $("rqFind").oninput = rqPickShow;
 $("rqRows").addEventListener("click", (e) => {   // the whole row picks it
@@ -761,13 +771,20 @@ $("rqForm").onsubmit = async (e) => {
   const fromFile = rqSrc === "file";
   if (rqBusy || (fromFile ? !(rqUp && rqUp.k) : !rqKifu)) return;
   if (making) { mkSend(fromFile); return; }
+  rqMissSet(!rqSide ? "side" : !$("rqRank").value.trim() ? "rank" : "");
+  if (rqMiss) {
+    rqSum();
+    $(rqMiss === "side" ? "rqSideBox" : "rqRankBox").scrollIntoView({ block: "center" });
+    (rqMiss === "side" ? $("rqSide").firstElementChild : $("rqRank")).focus({ preventScroll: true });
+    return;
+  }
   const kind = rqKind;
   rqBusy = true; rqSum();
   let id = rqKifu, title = (mine.find((x) => x.id === rqKifu) || {}).title, error = null;
   try {
     if (fromFile) { id = await rqSaveUpload(); title = rqUp.k.title; }
     let data;
-    ({ data, error } = await sb.rpc("request_review", { p_kifu: id, p_kind: kind, p_side: rqSide || null, p_note: $("rqNote").value.trim(), p_rank: $("rqRank").value.trim() }));
+    ({ data, error } = await sb.rpc("request_review", { p_kifu: id, p_kind: kind, p_side: rqSide, p_note: $("rqNote").value.trim(), p_rank: $("rqRank").value.trim() }));
     if (!error) rqFresh = typeof data === "string" ? data : data?.id || "";
   } catch (err) { error = err; }
   rqBusy = false; rqSum();
@@ -865,7 +882,7 @@ $("chForm").onsubmit = async (e) => {
   if ($("chErr").textContent || $("chSend").disabled) return;
   $("chSend").disabled = true;
   try {
-    const { error } = await sb.rpc("charge_request", { p_amount: amount, p_depositor: depositor, p_adult: true });
+    const { error } = await sb.rpc("charge_request", { p_amount: amount, p_depositor: depositor, p_adult: true, p_site: "review" });
     if (error) $("chErr").textContent = error.message || "요청하지 못했습니다.";
     else api("/charge/notify", {}).catch(() => {});   // 관리자 알림 (못 보내면 서버가 1분마다 다시)
     await chLoad();

@@ -216,7 +216,9 @@ dialog.rv-req { width: min(960px, calc(100vw - 48px)); max-width: none; height: 
 .seg { border-radius: 14px; }
 .seg button { border-radius: 11px; }
 .seg.rv-src { display: grid; grid-template-columns: 1fr 1fr; flex: none; }
-.seg.rv-side { display: grid; grid-template-columns: 1.3fr 1fr 1fr; }
+.seg.rv-side { display: grid; grid-template-columns: 1fr 1fr; }
+.rq-field.need .lab { color: var(--bad); }
+.rq-field.need .rv-side, .rq-field.need input { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
 .seg.rv-side button { gap: 8px; padding-inline: 8px; white-space: nowrap; }
 .rv-list-part { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
 .rv-list-part .rq-pick { flex: 1; max-height: none; min-height: 180px; border-radius: 0; }
