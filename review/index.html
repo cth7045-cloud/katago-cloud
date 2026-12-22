@@ -865,7 +865,7 @@ $("chForm").onsubmit = async (e) => {
   if ($("chErr").textContent || $("chSend").disabled) return;
   $("chSend").disabled = true;
   try {
-    const { error } = await sb.rpc("charge_request", { p_amount: amount, p_depositor: depositor, p_adult: true });
+    const { error } = await sb.rpc("charge_request", { p_amount: amount, p_depositor: depositor, p_adult: true, p_site: "review" });
     if (error) $("chErr").textContent = error.message || "요청하지 못했습니다.";
     else api("/charge/notify", {}).catch(() => {});   // 관리자 알림 (못 보내면 서버가 1분마다 다시)
     await chLoad();
