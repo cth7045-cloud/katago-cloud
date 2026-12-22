@@ -183,3 +183,25 @@ export async function gzip64(text) {
   let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   return btoa(bin);
 }
+
+// 내 기보에 저장한 모양(gzip-b64) → SGF 글 (= 분석 화면 gunzip64)
+export async function gunzip64(b64) {
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+// SGF → board.js가 그리는 한 판: 본선(가지마다 첫 줄)의 놓은 돌(AB·AW·AE)과 수. 19·13·9줄이 아니면 null
+export function mainLine(sgf) {
+  const tree = parseSgf(sgf), size = parseInt((tree.nodes[0]?.SZ || ["19"])[0], 10) || 19;
+  if (!SIZES.includes(size)) return null;
+  const xy = (v) => [v.charCodeAt(0) - 97, v.charCodeAt(1) - 97], on = (v) => v.length === 2 && xy(v).every((i) => i >= 0 && i < size);
+  const setup = [], moves = [];
+  for (let t = tree; t; t = t.vars[0]) for (const n of t.nodes) {
+    if (!moves.length) for (const [k, c] of [["AB", "B"], ["AW", "W"], ["AE", ""]]) for (const v of n[k] || []) {
+      const [a, b] = v.split(":"); if (!on(a) || (b && !on(b))) continue;   // "aa:cc" = 네모 범위
+      const [x0, y0] = xy(a), [x1, y1] = xy(b || a);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) setup.push([x, y, c]);
+    }
+    for (const c of ["B", "W"]) for (const v of n[c] || []) moves.push(on(v) ? [c, ...xy(v)] : [c]);
+  }
+  return { size, setup, moves };
+}
