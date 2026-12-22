@@ -18,6 +18,7 @@
 .rv-bal { display: inline-flex; align-items: baseline; color: var(--ink); font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bar .rv-bal:not(.brand) { padding: 7px 14px; background: var(--soft); font-weight: 750; }
 .rv-bal .k { margin-right: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.rv-bal .go { margin-left: 10px; font-size: 13.5px; font-weight: 700; color: var(--blue); }
 .rv-bar button.quiet { min-height: 38px; padding: 6px 12px; }
 
 /* ---------- 바둑판 (board.js): 나무 바탕은 상자에, 줄·돌은 svg에 */
@@ -357,3 +358,40 @@ input, select, textarea { background: var(--panel); }
   #workView .rq-side .btn { order: 3; margin-left: auto; }
   #workView .rq-side .rv-acts { order: 2; margin: 0 0 0 -10px; }
 }
+
+/* ---------- 잔액 충전 창 (2026-12-22) */
+dialog.rv-charge { width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px 26px 26px; overflow-y: auto; }
+.rv-charge .rv-dlg-head { margin-bottom: 14px; }
+.ch-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ch-now { margin: 0; font-size: 15px; color: var(--muted); }
+.ch-now b { margin-left: 4px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.seg.ch-amts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ch-amts button { min-height: 46px; padding-inline: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-charge .rq-field input { width: 100%; min-width: 0; }
+.rv-charge .error { margin-top: 14px; }
+.rv-charge .error:empty { display: none; }
+.ch-part > .primary { min-height: 54px; font-size: 16.5px; }
+.ch-lead { display: grid; justify-items: start; gap: 10px; margin: 0; }
+.ch-lead b { text-wrap: balance; font-size: 21px; font-weight: 800; line-height: 1.35; letter-spacing: -.03em; }
+.ch-account { display: flex; align-items: center; gap: 12px; padding: 16px 16px 16px 18px; border-radius: 16px; background: var(--soft); font-size: 17px; font-weight: 750; line-height: 1.45; }
+.ch-account > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ch-account > span span { white-space: nowrap; user-select: all; }
+.ch-account button { flex: none; min-height: 40px; padding: 6px 16px; background: var(--panel); font-size: 14px; }
+.rv-charge .rq-creds li { padding: 9px 0; }
+.rv-charge .rq-creds span { font-size: 14px; flex: none; }
+.rv-charge .rq-creds b { font-size: 15px; font-weight: 700; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.ch-late { margin: 0; font-size: 13.5px; color: var(--muted); }
+.ch-past { margin-top: 24px; }
+.ch-past h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 700; }
+.ch-past ul { list-style: none; margin: 0; padding: 0; }
+.ch-past li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+.ch-past li b { margin-right: 4px; font-size: 14.5px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch-past li i { display: block; font-style: normal; color: var(--ink); overflow-wrap: anywhere; }
+.ch-past .pill { flex: none; }
+.rv-pend { min-height: 44px; background: transparent; color: var(--blue); font-size: 14.5px; box-shadow: inset 0 0 0 1px var(--line); }
+.rv-pay .rv-link { display: inline; min-height: 0; padding: 0; border-radius: 0; background: none; color: var(--blue); font-size: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.rv-pay .rv-link:hover { background: none; }
+@media (max-width: 640px) { dialog.rv-charge { padding: 18px 20px 22px; } }
+@media (max-width: 380px) { .rv-bal .k { display: none; } .rv-bal .go { margin-left: 8px; } }
+@media (max-width: 340px) { .ch-account { gap: 8px; padding: 14px 12px 14px 14px; font-size: 16px; } .ch-account button { padding-inline: 12px; } }
+@media (prefers-color-scheme: dark) { .ch-account button { background: #2d323c; } }

@@ -91,7 +91,7 @@
       <div class="wrap">
         <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>바둑 복기</a>
         <a class="hidden" id="workLink" href="#work">복기 작업</a>   <!-- 제한 관리자만 -->
-        <a class="rv-bal" id="balBox" data-kc="#charge" target="_blank" rel="noopener" title="충전 (KataGo Cloud)"><span class="k">잔액</span><span id="balance">-</span></a>
+        <a class="rv-bal" id="balBox" href="#charge" role="button" aria-haspopup="dialog"><span class="k">잔액</span><span id="balance">-</span><span class="go">충전</span></a>
         <button type="button" class="quiet" id="logout">로그아웃</button>
       </div>
     </header>
@@ -106,6 +106,7 @@
               <button type="button" data-v="detail" aria-pressed="false"><b>상세 복기</b><span data-rq-price="detail">5,000원</span></button>
             </div>
             <button type="button" class="primary" id="rqNew" disabled>복기 요청하기</button>
+            <button type="button" class="rv-pend hidden" id="chPend"></button>
           </section>
           <section class="rv-about rq-intro">
             <h2>복기 리포트</h2>
@@ -235,6 +236,29 @@
   <div class="rv-ask-btns"><button type="button" id="askNo">그대로 두기</button><button type="button" id="askYes"></button></div>
 </dialog>
 
+<!-- 잔액 충전 (2026-12-22 사용자 "복기사이트 자체에서도 잔액 충전 가능하게"): KataGo Cloud의 #charge와 같은 요청(같은 DB 함수·계좌·한도) —
+     관리자는 KataGo Cloud 관리자 › 충전에서 승인하고, 어느 사이트에서 요청해도 두 곳에 같이 보인다 -->
+<dialog id="chDlg" class="sheet rv-charge" aria-label="잔액 충전">
+  <div class="rv-dlg-head"><h2>잔액 충전</h2><button type="button" class="quiet" id="chClose">닫기</button></div>
+  <form id="chForm" class="ch-part" novalidate>
+    <p class="ch-now">지금 잔액 <b id="chBalance">-</b></p>
+    <div class="seg ch-amts" id="chAmts" role="group" aria-label="충전 금액"><button type="button" data-v="2000">2,000원</button><button type="button" data-v="5000">5,000원</button><button type="button" data-v="10000">10,000원</button></div>
+    <label class="rq-field"><span class="lab">금액 <i>1,000원 단위, 최대 50,000원</i></span><input type="number" id="chAmount" inputmode="numeric" min="1000" max="50000" step="1000"></label>
+    <label class="rq-field"><span class="lab">입금자명</span><input type="text" id="chName" maxlength="30" autocomplete="name"></label>
+    <label class="check agree"><input type="checkbox" id="chAdult"> 만 19세 이상이거나, 법정대리인(부모님)의 동의를 받았습니다</label>
+    <button type="submit" class="primary" id="chSend">충전 요청</button>
+  </form>
+  <div class="ch-part hidden" id="chWait">
+    <p class="ch-lead"><span class="pill warn">입금 확인 중</span><b id="chLead"></b></p>
+    <div class="ch-account"><span id="chAccount"></span><button type="button" id="chCopy">복사</button></div>
+    <ul class="rq-creds"><li><span>입금자명</span><b id="chWho"></b></li><li><span>요청</span><b id="chWhen"></b></li></ul>
+    <p class="ch-late">48시간 안에 입금이 확인되지 않으면 요청이 만료됩니다.</p>
+    <button type="button" id="chCancel">요청 취소</button>
+  </div>
+  <div class="error" id="chErr" role="alert"></div>
+  <section class="ch-past hidden" id="chPast"><h3>최근 요청</h3><ul id="chRows"></ul></section>
+</dialog>
+
 <!-- 약관 동의: 동의한 판(profiles.terms_version)이 TERMS_VERSION보다 낮은 회원 (KataGo Cloud index.html과 같게) -->
 <dialog id="termsDlg" class="sheet" aria-label="약관 동의">
   <div class="stack">
@@ -265,8 +289,8 @@ setTimeout(function () {
 // The member's own requests (DB review_requests, RLS own), asked with request_review (paid from the balance as asked, 운영
 // 관리자 pay nothing) on a 내 기보 game or a file saved to 내 기보 first; cancelled before an admin opens it, or turned
 // down: the money comes back. The report opens on this site's copy of the analysis screen (analysis.html#rvview=, the
-// build copies it with data-site="review"). 충전·1:1 문의·약관 are KataGo Cloud's pages (KC).
-import { sb, $, esc, won, when, toast } from "./app.js";
+// build copies it with data-site="review"). 1:1 문의·약관 are KataGo Cloud's pages (KC); 충전 is here too (chDlg, 2026-12-22).
+import { sb, $, esc, won, when, toast, api } from "./app.js";
 import { SUPABASE_KEY, SUPABASE_URL, TERMS_VERSION } from "./config.js";
 import { readKifuFile, gzip64, gunzip64, mainLine, KIFU_ACCEPT } from "./kifu.js";
 import { figure, goban, positions, scrubber } from "./board.js";
@@ -446,10 +470,11 @@ sb.auth.onAuthStateChange((_event, s) => {
 function leave() {
   entered = false; profile = null; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-";
   wkReqs = []; wkReports = []; $("wkList").innerHTML = ""; $("wkList").classList.remove("still"); lsSet("rv.op", null);
-  for (const id of ["rqDlg", "askDlg"]) if ($(id).open) $(id).close();
+  chOpen = null; chShow([], null); $("chName").value = "";
+  for (const id of ["rqDlg", "chDlg", "askDlg"]) if ($(id).open) $(id).close();
   $("appView").classList.add("hidden");
   if ($("authView").classList.contains("hidden")) { $("authView").classList.remove("hidden"); demo.play(); }
-  if (location.hash === "#work") openAuth();   // 작업장으로 가려던 관리자 (admin.html, 리포트 편집)
+  if (["#work", "#charge"].includes(location.hash)) openAuth();   // 작업장으로 가려던 관리자 (admin.html, 리포트 편집) · 충전 주소
 }
 async function enter() {
   demo.stop();
@@ -460,9 +485,11 @@ async function enter() {
   if (kind) rvKind(kind);
   if (lsGet("rv.op") === "1") showView(true);   // 운영 관리자였던 기기: 프로필을 읽는 동안 요청 화면이 비치지 않게
   await loadProfile();
-  const loaded = load();
+  const loaded = Promise.all([load(), chLoad()]), toCharge = location.hash === "#charge";
+  if (toCharge) history.replaceState(null, "", location.pathname);
   await checkTerms().catch(() => {});
   await loaded;
+  if (toCharge && profile && !opAdmin(profile) && !$("termsDlg").open) chOpenDlg();
   if (kind && profile && !working() && !$("termsDlg").open) $("rqNew").click();
 }
 // 메인 화면: 운영 관리자는 늘 작업장, 제한 관리자는 #work일 때만 (자기 잔액으로 요청도 하므로), 회원은 요청 화면
@@ -478,12 +505,16 @@ function showView(work = working()) {
   lsSet("rv.op", op ? "1" : null);
 }
 const load = () => (working() ? wkLoad() : rqLoad());
-addEventListener("hashchange", () => { if (profile) { showView(); load(); scrollTo(0, 0); } });
+addEventListener("hashchange", () => {
+  if (!profile) return;
+  if (location.hash === "#charge") { history.replaceState(null, "", location.pathname); if (!opAdmin(profile) && !$("chDlg").open) chOpenDlg(); }
+  showView(); load(); scrollTo(0, 0);
+});
 async function loadProfile() {
   const { data } = await sb.from("profiles").select("*").single();
   if (!data) return;
   profile = data;
-  $("balance").textContent = won(profile.balance_krw);
+  $("balance").textContent = $("chBalance").textContent = won(profile.balance_krw);
   showView();
   if ($("rqDlg").open) rqSum();
 }
@@ -612,7 +643,7 @@ function rqSum() {   // the balance before and after, and the button
     return;
   }
   const price = rqPrice[rqKind] || 0, bal = profile ? profile.balance_krw : 0, low = bal < price;
-  $("rqMsg").innerHTML = low ? `잔액 ${won(bal)} · 잔액이 부족합니다. <a href="${KC}#charge" target="_blank" rel="noopener">충전하기</a>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
+  $("rqMsg").innerHTML = low ? `잔액 ${won(bal)} · ${chOpen ? `충전 ${won(chOpen.amount_krw)} 입금 확인 중` : "잔액이 부족합니다."} <button type="button" class="rv-link" data-need="${price - bal}">${chOpen ? "계좌 보기" : "충전하기"}</button>` : `잔액 ${won(bal)} → 요청 뒤 ${won(bal - price)}`;
   $("rqMsg").classList.toggle("bad", low);
   $("rqPay").textContent = rqBusy ? "요청하는 중…" : `${won(price)} 결제하고 요청`;
   $("rqPay").disabled = rqBusy || !picked || low || rqPrice.open !== true;
@@ -771,6 +802,92 @@ $("rqList").onclick = async (e) => {
   else { toast("요청을 취소했습니다" + (q.paid_krw ? ` · ${won(q.paid_krw)} 환불` : "")); loadProfile(); }
   rqLoad();
 };
+// ------------------------------------------------------------------ 잔액 충전 (= KataGo Cloud index.html #charge: charge_request / charge_cancel / my_charge_requests, 관리자 알림 /charge/notify)
+const CH_STATE = { pending: ["확인 중", "warn"], approved: ["충전됨", "good"], rejected: ["거절", "bad"], canceled: ["취소됨", ""], expired: ["만료", ""] };
+let chOpen = null, chCopied = 0;   // 입금 확인 중인 요청 (회원당 하나)
+async function chLoad() {
+  if (!profile || opAdmin(profile)) return;
+  const { data, error } = await sb.rpc("my_charge_requests");
+  if (error || !data || !profile) return;
+  const rows = data.requests || [], was = chOpen && rows.find((r) => r.id === chOpen.id);
+  chOpen = rows.find((r) => r.status === "pending") || null;
+  chShow(rows, data.account);
+  if (was?.status === "approved") {   // 기다리던 충전이 들어옴: 요청 창이 뒤에 열려 있으면 바로 이어서 요청할 수 있다
+    if ($("chDlg").open) $("chDlg").close();
+    toast(`${won(was.amount_krw)} 충전됐습니다.${was.reason ? ` ${was.reason}` : ""}`);
+    await loadProfile();
+  } else if (was?.status === "rejected") {
+    const say = `충전 요청이 거절됐습니다${was.reason ? `: ${was.reason}` : "."}`;
+    if ($("chDlg").open) $("chErr").textContent = say; else toast(say, true);
+  }
+}
+function chShow(rows, account) {
+  $("chPend").classList.toggle("hidden", !chOpen); $("chPend").textContent = chOpen ? `충전 ${won(chOpen.amount_krw)} 입금 확인 중` : "";
+  $("chForm").classList.toggle("hidden", !!chOpen); $("chWait").classList.toggle("hidden", !chOpen);
+  if (chOpen) {
+    $("chLead").textContent = `${won(chOpen.amount_krw)}을 아래 계좌로 보내 주세요`;
+    if (account) $("chAccount").innerHTML = esc(account).replace(/\d[\d-]{6,}\d/g, "<span>$&</span>");   // 번호는 줄 가운데서 안 끊기게
+    else $("chAccount").innerHTML = `계좌 안내가 아직 없습니다. <a href="${KC}#support" target="_blank" rel="noopener">1:1 문의</a>로 알려 주세요.`;
+    $("chCopy").classList.toggle("hidden", !account);
+    $("chWho").textContent = chOpen.depositor; $("chWhen").textContent = when(chOpen.created_at);
+  }
+  const past = rows.filter((r) => r.status !== "pending").slice(0, 5);
+  $("chPast").classList.toggle("hidden", !past.length);
+  $("chRows").innerHTML = past.map((r) => {
+    const [label, cls] = CH_STATE[r.status] || [r.status, ""];
+    return `<li><span><b>${won(r.amount_krw)}</b> ${esc(r.depositor)} · ${when(r.created_at)}${r.reason ? `<i>${esc(r.reason)}</i>` : ""}</span><span class="pill ${cls}">${label}</span></li>`;
+  }).join("");
+  if ($("rqDlg").open) rqSum();
+}
+const chAmt = () => Number($("chAmount").value);
+function chAmtShow() {
+  for (const b of $("chAmts").children) b.setAttribute("aria-pressed", String(Number(b.dataset.v) === chAmt()));
+  $("chSend").textContent = chAmt() ? `${won(chAmt())} 충전 요청` : "충전 요청";
+}
+function chOpenDlg(need = 0) {   // need: 요청 창에서 모자란 돈 → 1,000원 단위로 올려 넣어 둔다
+  $("chErr").textContent = ""; $("chAdult").checked = false;
+  $("chAmount").value = need > 0 ? Math.min(50000, Math.ceil(need / 1000) * 1000) : "";
+  if (!$("chName").value) $("chName").value = profile?.name || "";
+  chAmtShow(); chLoad(); $("chDlg").showModal();
+}
+$("balBox").onclick = (e) => { e.preventDefault(); if (profile) chOpenDlg(); };
+$("chPend").onclick = () => chOpenDlg();
+$("rqMsg").onclick = (e) => { const b = e.target.closest("[data-need]"); if (b) chOpenDlg(Number(b.dataset.need)); };
+$("chAmts").onclick = (e) => { const b = e.target.closest("button"); if (b) { $("chAmount").value = b.dataset.v; chAmtShow(); } };
+$("chAmount").oninput = chAmtShow;
+$("chClose").onclick = () => $("chDlg").close();
+backdropCloses($("chDlg"));
+$("chForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const amount = chAmt(), depositor = $("chName").value.trim();
+  $("chErr").textContent = !(amount >= 1000 && amount <= 50000 && amount % 1000 === 0) ? "금액은 1,000원 ~ 50,000원, 1,000원 단위로 넣어 주세요."
+    : !depositor ? "입금자명을 넣어 주세요." : !$("chAdult").checked ? "만 19세 미만은 법정대리인(부모님)의 동의를 받은 뒤 충전해 주세요." : "";
+  if ($("chErr").textContent || $("chSend").disabled) return;
+  $("chSend").disabled = true;
+  try {
+    const { error } = await sb.rpc("charge_request", { p_amount: amount, p_depositor: depositor, p_adult: true });
+    if (error) $("chErr").textContent = error.message || "요청하지 못했습니다.";
+    else api("/charge/notify", {}).catch(() => {});   // 관리자 알림 (못 보내면 서버가 1분마다 다시)
+    await chLoad();
+  } catch (err) { $("chErr").textContent = err.message || String(err); }
+  $("chSend").disabled = false;
+};
+$("chCancel").onclick = async () => {
+  const c = chOpen; if (!c) return;
+  if (!await ask({ title: "충전 요청을 취소할까요?", text: `${won(c.amount_krw)} · 이미 입금했다면 취소하지 말고 기다려 주세요.`, yes: "요청 취소", danger: true })) return;
+  $("chCancel").disabled = true; $("chErr").textContent = "";
+  const { error } = await sb.rpc("charge_cancel", { p_id: c.id });
+  $("chCancel").disabled = false;
+  if (error) $("chErr").textContent = error.message; else { $("chDlg").close(); toast("충전 요청을 취소했습니다."); }
+  chLoad();
+};
+$("chCopy").onclick = async () => {   // 계좌 번호만
+  const text = $("chAccount").textContent, num = (text.match(/\d[\d-]{6,}\d/) || [text])[0];
+  let say = "복사됨"; try { await navigator.clipboard.writeText(num); } catch { say = "길게 눌러 복사"; }
+  $("chCopy").textContent = say; clearTimeout(chCopied); chCopied = setTimeout(() => { $("chCopy").textContent = "복사"; }, 1800);
+};
+setInterval(() => { if (chOpen && !document.hidden) chLoad(); }, 15e3);   // 입금 확인을 기다리는 동안만
+
 // ------------------------------------------------------------------ 작업장: 받은 요청 · 내가 만든 리포트 · 전달한 리포트 · 지난 요청
 // (KataGo Cloud 관리자 › 복기 리포트에서 옮김 → 2026-12-22 메인 화면으로, 줄 모양은 회원의 '내 요청'과 같게.) 서버(RLS·admin_review_*)도 관리자만 받는다.
 // 리포트는 분석 화면(#rvedit=)에서 쓴다: 받은 요청을 열면 '작성 중'이 되어 회원이 취소할 수 없고, 전달하면 회원에게 공지가 간다.
@@ -904,9 +1021,9 @@ async function mkSend(fromFile) {
   if (standalone || !window.open(wkUrl(id), "_blank")) location.href = wkUrl(id);   // 새 탭이 막히면 이 창에서
 }
 
-// back on the page (charged on KataGo Cloud, or the report came meanwhile; 작업장: 편집하고 돌아옴)
+// back on the page (charged meanwhile, or the report came meanwhile; 작업장: 편집하고 돌아옴)
 let backAt = 0;
-function back() { if (!profile || document.hidden || Date.now() - backAt < 3000) return; backAt = Date.now(); loadProfile(); load(); }
+function back() { if (!profile || document.hidden || Date.now() - backAt < 3000) return; backAt = Date.now(); loadProfile(); load(); chLoad(); }
 addEventListener("focus", back);
 document.addEventListener("visibilitychange", back);
 setMode("login");
