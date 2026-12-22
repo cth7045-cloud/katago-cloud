@@ -1,0 +1,7 @@
+/* 바둑 복기 사이트의 리포트 보기(analysis.html 복사본)에만 덧붙는 색 (2026-12-22): 리포트 둘레와 위 막대를 요청 화면과 같은 회색으로.
+   build.sh가 복사본의 </head> 앞에 넣는다 — KataGo Cloud의 분석 화면에는 들어가지 않음. 리포트 내용의 모양은 그대로 */
+#reviewDoc { background: #eeede9; }
+@media (prefers-color-scheme: dark) {
+  #reviewDoc { background: #101216; }
+  #reviewDoc .rv-bar { background: rgba(24, 27, 33, .88); }
+}
