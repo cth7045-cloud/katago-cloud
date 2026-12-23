@@ -908,10 +908,37 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-page .rve-btn { min-height: 30px; padding: 4px 12px; font-size: 13px; font-weight: 650; border: 0; border-radius: 999px; background: #eef1f7; color: #171a22; cursor: pointer; }
 .rv-page .rve-btn:hover { background: #e2e7f1; } .rv-page .rve-btn:disabled { opacity: .4; cursor: default; }
 .rv-page .rve-btn.pri { background: #2c5cf6; color: #fff; } .rv-page .rve-btn.pri:hover { background: #1f47d6; } .rv-page .rve-btn.del { color: #d0393e; }
-.rve-scene .rv-note { gap: 6px; } .rve-ev { color: #2c5cf6; } .rv-scene { scroll-margin-top: 64px; }
+.rve-scene .rv-note { gap: 6px; } .rve-ev { color: #2c5cf6; } .rv-scene { scroll-margin-top: calc(var(--rvbar, 56px) + 8px); }
 .rv-msg.bad { color: #d0393e; }
 .rv-page.rve-req { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 14px 18px; background: #fff8e6; border: 1px solid #f1d58a; font-size: 14px; color: #3a4050; }
 .rve-req b { color: #8a5a00; } .rve-req p { flex-basis: 100%; margin: 4px 0 0; white-space: pre-wrap; line-height: 1.6; color: #171a22; }
+/* 복기 질문과 답변 (2026-12-23): under a delivered report, and a way to ask at the foot of each scene */
+#rvq, .rvq-item { scroll-margin-top: calc(var(--rvbar, 56px) + 8px); }
+#rvQa { position: relative; } #rvQa.news::after { content: ""; position: absolute; top: 1px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e0484d; }
+.rvq-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid #171a22; }
+.rvq-head h2.rv-sec { flex: 1; margin: 0; padding: 0; border: 0; } .rvq-head h2 span { margin-left: 4px; color: #8a92a5; font-weight: 700; }
+.rv-page .rvq-btn { min-height: 36px; padding: 6px 15px; font-size: 14px; font-weight: 650; border: 0; border-radius: 999px; background: #eef1f7; color: #171a22; cursor: pointer; }
+.rv-page .rvq-btn:hover { background: #e2e7f1; } .rv-page .rvq-btn:disabled { opacity: .45; cursor: default; }
+.rv-page .rvq-btn.pri { background: #2c5cf6; color: #fff; } .rv-page .rvq-btn.pri:hover { background: #1f47d6; }
+.rv-page .rvq-btn.txt { padding-inline: 10px; background: transparent; color: #5b6373; } .rv-page .rvq-btn.txt:hover { background: #f1f3f8; }
+.rvq-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+.rvq-foot .rvq-form { flex: 1 0 100%; }
+.rv-page .rvq-link { min-height: 36px; padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: #2c5cf6; font-size: 14px; font-weight: 650; cursor: pointer; }
+.rv-page .rvq-link:hover { background: #eef3ff; }
+.rvq-form { display: grid; gap: 10px; padding: 14px; background: #f6f8fc; border-radius: 14px; }
+#rvq > .rvq-form { margin-top: 18px; }
+.rv-page .rvq-form textarea, .rv-page .rvq-form select { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.55; color: #171a22; background: #fff; border: 1px solid #dde2ec; border-radius: 10px; }
+.rv-page .rvq-form textarea { display: block; min-height: 92px; resize: vertical; } .rv-page .rvq-form select { width: auto; max-width: 100%; justify-self: start; padding: 7px 10px; font-size: 15px; }
+.rv-page .rvq-form textarea:focus, .rv-page .rvq-form select:focus { outline: 2px solid #2c5cf6; outline-offset: -1px; }
+.rvq-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; } .rvq-row .err { flex: 1 1 160px; min-width: 0; color: #d0393e; font-size: 13.5px; } .rvq-row .err:empty { display: none; }
+.rvq-item { padding: 20px 0; border-bottom: 1px solid #e8ebf2; } .rvq-item:last-child { padding-bottom: 0; border-bottom: 0; }
+.rvq-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rv-page .rvq-at { min-height: 28px; padding: 3px 11px; border: 0; border-radius: 999px; background: #eef1f7; color: #171a22; font-size: 13px; font-weight: 700; } .rv-page button.rvq-at { cursor: pointer; } .rv-page button.rvq-at:hover { background: #e2e7f1; }
+.rvq-pill { padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #fff0e4; color: #b04e0c; } .rvq-pill.new { background: #2c5cf6; color: #fff; }
+.rvq-msg { font-size: 15px; line-height: 1.65; } .rvq-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rvq-msg .who { display: block; margin-bottom: 2px; font-size: 12.5px; color: #8a92a5; } .rvq-msg .who b { margin-right: 5px; font-weight: 700; color: #4a5263; }
+.rvq-msg + .rvq-msg { margin-top: 12px; } .rvq-msg.a { padding: 13px 16px; border-radius: 14px; background: #f3f6fe; } .rvq-msg.a .who b { color: #2c5cf6; }
+.rvq-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 8px; } .rvq-item .rvq-form { margin-top: 12px; }
 #rveBar { position: fixed; z-index: 950; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center;
   flex-wrap: wrap; justify-content: center; gap: 6px 8px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 10px; border-radius: 16px;
   background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(23, 26, 34, .22), 0 0 0 1px var(--line); font-size: 14px; }
@@ -1032,10 +1059,10 @@ body.rve-on #saveMine { display: none !important; }
   .rv-main, .rv-refs, .rv-refs.n1, .rv-refs.n1 .rv-ref { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .rv-main .rv-fh, .rv-refs.n1 .rv-fh { margin-bottom: -6px; } .rv-refs { row-gap: 28px !important; }
   .rv-flow > .w { display: none; } .rv-flow > .s { display: block; } .rv-pdf .rv-flow > .w { display: block; } .rv-pdf .rv-flow > .s { display: none; }
-  .rv-bar { gap: 8px; }
+  .rv-bar { gap: 8px; } .rv-bar .rv-msg:empty, #rvPrint span { display: none; }
   .rv-bar > b { display: none; }
   .rv-sum th, .rv-sum td, .rv-list th, .rv-list td { padding: 7px 5px; }
-  .rv-bar .seg { min-width: 140px; }
+  .rv-bar .seg { min-width: 124px; }
   .rv-bar .seg button { white-space: nowrap; flex: 0 0 auto; }
   .rv-stages th, .rv-stages td { padding: 7px 3px; font-size: 12.5px; } .rv-stages th { font-size: 12px; }
   .rv-toc { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -1052,7 +1079,7 @@ body.rve-on #saveMine { display: none !important; }
   html, body.review-open { position: static !important; height: auto !important; overflow: visible !important; display: block !important; background: #fff !important; }
   body.review-open > *:not(#reviewDoc) { display: none !important; }
   #reviewDoc { position: static !important; overflow: visible !important; background: #fff !important; }
-  .rv-bar, .rv-go { display: none !important; }
+  .rv-bar, .rv-go, #rvq, .rvq-foot { display: none !important; }
   .rv-pages { padding: 0 !important; }
   .rv-page { width: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; font-size: 10.5pt; }
   .rv-page + .rv-page { break-before: page; }
@@ -1509,6 +1536,7 @@ body.playing .menubar #reviewOpen, body.playing .menubar #saveMine { display: no
     <span class="spacer"></span>
     <span id="rveMsg" class="rv-msg" role="status" hidden></span>
     <span id="rvMsg" class="rv-msg" role="status"></span>
+    <button type="button" id="rvQa" hidden>질문</button>
     <button type="button" id="rvFilm" hidden>영상</button>
     <button type="button" id="rvPrint">PDF 저장</button>
     <button type="button" id="rvClose">닫기</button>
@@ -7675,12 +7703,18 @@ $("reviewOpen").onclick = () => {
 };
 $("rvClose").onclick = () => rve ? rveToBoard(null) : leaveReview();   // 편집: 판으로 (the report comes back as it was)
 $("rvPrint").onclick = rvPdf;
+// what is scrolled to stops under the bar, one row or two (phones). Not scroll-padding: that holds for the bar's own buttons too,
+// and a focused one would take the report back up.
+const rvBarRoom = () => { $("reviewDoc").style.setProperty("--rvbar", `${$("rvClose").closest(".rv-bar").offsetHeight}px`); };
+new ResizeObserver(rvBarRoom).observe($("rvClose").closest(".rv-bar"));
 $("rvSide").onclick = ev => { const b = ev.target.closest("button[data-v]"); if (!b || !rvState) return; rvState.side = b.dataset.v; renderReview(); };
 $("rvPages").onclick = ev => {
   const fmt = rve && ev.target.closest(".rve-fmt button");
   if (fmt) { rveFmtApply(fmt); return; }
   const act = rve && ev.target.closest("button[data-act]");
   if (act) { rveAct(act); return; }
+  const qa = rve && ev.target.closest("button[data-qa]");
+  if (qa) { rvqAct(qa); return; }
   const fig = rve && rve.edit && ev.target.closest("[data-fig]");
   if (fig) { const sc = rveSceneOf(fig); if (sc) rveFigOpen(sc, rveRefOf(fig, sc)); return; }
   const go = ev.target.closest("button[data-go]"), to = ev.target.closest("[data-to]");
@@ -7855,6 +7889,7 @@ async function rveOpen(id) {
   c.rpc("admin_review_open", {p_report: r.id}).then(({data}) => {
     if (!data || !rve || rve.id !== r.id) return;
     rve.req = data; rve.side = data.side; if (rvState) rveRender();
+    if (data.status === "done") rvqOpen(data.id, true);
   }, () => {});
   return true;
 }
@@ -7878,6 +7913,7 @@ async function rveView(reqId) {
   if (REVIEW_SITE) $("conn").textContent = "복기 리포트";
   $("err").textContent = `복기 리포트 '${r.title}'을(를) 열었습니다`;
   openReview();
+  rvqOpen(r.request, false);
   return true;
 }
 
@@ -8159,11 +8195,141 @@ function rveReqBox() {   // 편집: the member's request this report answers (�
   const meta = [kind, q.member ? q.member + "님" : "", q.rank ? `기력 ${q.rank}` : "", side ? `내 돌 ${side}` : "", q.status === "done" ? "전달함" : ""].filter(Boolean).join(" · ");
   return `<div class="rv-page rve-req"><b>회원 요청</b><span>${escHtml(meta)}</span>${q.note ? `<p>${escHtml(q.note)}</p>` : ""}</div>`;
 }
+// ------------------------------------------------------------------ 복기 질문과 답변 (#rvq, user 2026-12-23 "복기판마다 전용 qna게시판을
+// 만들자", DB 20261223b): a delivered 복기's own board under its report — the member asks (질문하기 at the foot of a scene, or
+// 대국 전체), the admins answer in the editor, either goes on in the same question; nobody else can read it. Not part of the
+// report: put in after rveHtml is drawn, so it is not in the PDF or the film. A link with &qa= (a question's id from a
+// notification, 1 from the lists) comes to that question, or to the first with news.
+// rve.qa = {req, admin, rows (review_qna), draft: null | {at: "scene id" | "board", scene, text}, reply: {question id: text},
+//   err: {at: message}, busy, go: &qa=}
+let rvqEye = null;
+async function rvqOpen(req, admin) {
+  const me = rve; if (!me || !req) return;
+  me.qa = {req, admin, rows: null, draft: null, reply: {}, err: {}, busy: false, go: hashParams.get("qa") || ""};
+  await rvqLoad();
+}
+async function rvqLoad() {   // → the board as the server has it; drawn when it changed, and not under somebody's typing
+  const me = rve, qa = me && me.qa, c = qa && await mineClient(); if (!c) return;
+  const {data, error} = await c.rpc("review_qna", {p_req: qa.req});
+  if (rve !== me || !Array.isArray(data) || error) return;
+  const a = document.activeElement;
+  if (qa.rows && (JSON.stringify(qa.rows) === JSON.stringify(data) || (!qa.busy && a && a.matches("[data-qt]")))) return;
+  qa.rows = data; rvqDraw();
+  if (!qa.go || !rvState) return;
+  const id = qa.go, top = (qa.go = "", rvqGo(id));
+  document.fonts.ready.then(() => { if (rve === me && rvState && Math.abs($("reviewDoc").scrollTop - top) < 2) rvqGo(id); });   // the letters above got their real height
+}
+const rvqWaits = q => q.status === "open", rvqNews = qa => (qa.rows || []).filter(q => qa.admin ? rvqWaits(q) : q.fresh);
+const rvqDay = iso => { const d = new Date(iso); return d.toLocaleString("ko-KR", {...(d.getFullYear() === new Date().getFullYear() ? {} : {year: "numeric"}), month: "long", day: "numeric", hour: "numeric", minute: "2-digit"}); };
+const rvqSceneSay = (x, k) => `장면 ${k} · ${x.s.move}수`;
+function rvqForm(at, {text, hint, send, scenes = null, scene = "", no = ["cancel", "취소"]}) {
+  const qa = rve.qa;
+  return `<div class="rvq-form">` + (scenes ? `<select data-qs aria-label="질문할 장면"><option value="">대국 전체</option>${scenes.map((x, i) => `<option value="${escHtml(x.s.id)}"${x.s.id === scene ? " selected" : ""}>${rvqSceneSay(x, i + 1)}</option>`).join("")}</select>` : "") +
+    `<textarea data-qt="${escHtml(at)}" maxlength="2000" rows="3" placeholder="${hint}" aria-label="${hint}">${escHtml(text)}</textarea>` +
+    `<div class="rvq-row"><span class="err" role="alert">${escHtml(qa.err[at] || "")}</span><button type="button" class="rvq-btn txt" data-qa="${no[0]}" data-at="${escHtml(at)}">${no[1]}</button>` +
+    `<button type="button" class="rvq-btn pri" data-qa="send" data-at="${escHtml(at)}"${qa.busy ? " disabled" : ""}>${send}</button></div></div>`;
+}
+function rvqFoot(sid) {   // under a scene: its questions, and 질문하기
+  const qa = rve.qa, mine = (qa.rows || []).filter(q => q.scene === sid), d = !qa.admin && qa.draft && qa.draft.at === sid ? qa.draft : null;
+  const wait = mine.some(rvqWaits), news = !qa.admin && mine.some(q => q.fresh);
+  return !mine.length && qa.admin ? "" : `<div class="rvq-foot">` +
+    (mine.length ? `<button type="button" class="rvq-link" data-qa="to" data-q="${mine[mine.length - 1].id}">질문 ${mine.length}${news ? " · 새 답변" : wait ? " · 답변 대기" : ""}</button>` : "") +
+    (qa.admin ? "" : d ? rvqForm(sid, {text: d.text, hint: "이 장면에 대한 질문", send: "질문 보내기"}) : `<button type="button" class="rvq-btn" data-qa="ask" data-at="${escHtml(sid)}">질문하기</button>`) + `</div>`;
+}
+function rvqItem(q, scenes) {
+  const qa = rve.qa, k = scenes.findIndex(x => x.s.id === q.scene), ms = q.messages || [], last = ms[ms.length - 1];
+  const at = k >= 0 ? `<button type="button" class="rvq-at" data-to="${k + 1}">${rvqSceneSay(scenes[k], k + 1)}</button>` : `<span class="rvq-at">${q.move ? `${q.move}수` : "대국 전체"}</span>`;
+  const pill = rvqWaits(q) ? `<span class="rvq-pill">답변 대기</span>` : q.fresh && !qa.admin ? `<span class="rvq-pill new">새 답변</span>` : "";
+  const who = m => m.admin ? "답변" : qa.admin ? (rve.req && rve.req.member ? rve.req.member + "님" : "회원") : "내 질문";
+  const due = qa.admin && rvqWaits(q), form = due || Object.prototype.hasOwnProperty.call(qa.reply, q.id), mine = last && last.admin === qa.admin;
+  return `<article class="rvq-item" data-qid="${q.id}"><div class="rvq-top">${at}${pill}</div>` +
+    ms.map(m => `<div class="rvq-msg${m.admin ? " a" : ""}"><span class="who"><b>${escHtml(who(m))}</b>${escHtml(rvqDay(m.at))}</span><p>${escHtml(m.body)}</p></div>`).join("") +
+    (form ? rvqForm(q.id, {text: qa.reply[q.id] || "", hint: qa.admin ? "답변" : "이어서 묻기", send: qa.admin ? "답변 보내기" : "보내기", ...(due ? {no: ["close", "답변 없이 완료"]} : {})})
+      : `<div class="rvq-acts">${mine ? `<button type="button" class="rvq-btn txt" data-qa="del" data-m="${last.id}">지우기</button>` : ""}<button type="button" class="rvq-btn txt" data-qa="reply" data-at="${q.id}">${qa.admin ? "이어서 답하기" : "이어서 묻기"}</button></div>`) + `</article>`;
+}
+function rvqDraw() {
+  const qa = rve && rve.qa, box = $("rvPages");
+  if (!rvState) return;
+  for (const el of box.querySelectorAll(".rvq-foot, #rvq")) el.remove();
+  $("rvQa").hidden = !qa || !qa.rows; if ($("rvQa").hidden) return;
+  const scenes = rveScenes(), d = !qa.admin && qa.draft && qa.draft.at === "board" ? qa.draft : null, n = qa.rows.length, news = rvqNews(qa).length;
+  $("rvQa").textContent = n ? `질문 ${n}` : "질문"; $("rvQa").classList.toggle("news", !!news);
+  $("rvQa").setAttribute("aria-label", `질문 ${n}개${news ? `, ${qa.admin ? "답변 대기" : "새 답변"} ${news}개` : ""}`);
+  for (const x of scenes) { const sec = box.querySelector(`.rv-scene[data-sid="${x.s.id}"]`); if (sec) sec.insertAdjacentHTML("beforeend", rvqFoot(x.s.id)); }
+  box.insertAdjacentHTML("beforeend", `<section class="rv-page" id="rvq"><header class="rvq-head"><h2 class="rv-sec">질문과 답변${n ? ` <span>${n}</span>` : ""}</h2>` +
+    (qa.admin || d ? "" : `<button type="button" class="rvq-btn pri" data-qa="ask" data-at="board">질문하기</button>`) + `</header>` +
+    (d ? rvqForm("board", {text: d.text, hint: "질문", send: "질문 보내기", scenes, scene: d.scene}) : "") +
+    (n ? qa.rows.map(q => rvqItem(q, scenes)).join("") : d ? "" : `<p class="rv-none">아직 질문이 없습니다.</p>`) + `</section>`);
+  for (const t of box.querySelectorAll("[data-qt]")) if (t.value) rveGrow(t);
+  if (rvqEye) { rvqEye.disconnect(); rvqEye = null; }
+  if (!qa.admin && news) {   // 새 답변: seen once it is on the screen
+    const me = rve;
+    rvqEye = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      rvqEye.disconnect(); rvqEye = null; $("rvQa").classList.remove("news");
+      mineClient().then(c => rve === me && c.rpc("review_qna_seen", {p_req: qa.req})).catch(() => {});
+    }, {root: $("reviewDoc"), threshold: .25});
+    for (const q of rvqNews(qa)) rvqEye.observe(box.querySelector(`[data-qid="${q.id}"]`));
+  }
+}
+function rvqGo(id = "") {   // to a question (the first one with news, else the board's head)
+  const rows = rve.qa.rows || [], q = rows.find(q => q.id === id) || rvqNews(rve.qa)[0], el = q ? $("rvPages").querySelector(`[data-qid="${q.id}"]`) : $("rvq");
+  rvBarRoom(); if (el) el.scrollIntoView({block: "start"});
+  return $("reviewDoc").scrollTop;
+}
+async function rvqAct(b) {
+  const me = rve, qa = me.qa, at = b.dataset.at || "", act = b.dataset.qa; if (!qa) return;
+  const focus = () => { const t = $("rvPages").querySelector(`[data-qt="${at}"]`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } };
+  if (act === "to") { rvqGo(b.dataset.q); return; }
+  if (act === "ask") { qa.draft = {at, scene: at === "board" ? "" : at, text: qa.draft ? qa.draft.text : ""}; qa.err = {}; rvqDraw(); focus(); return; }
+  if (act === "reply") { qa.reply[at] = ""; delete qa.err[at]; rvqDraw(); focus(); return; }
+  const isAsk = !!qa.draft && qa.draft.at === at;
+  if (act === "cancel") { if (isAsk) qa.draft = null; else delete qa.reply[at]; delete qa.err[at]; rvqDraw(); return; }
+  if (qa.busy) return;
+  const c = await mineClient(); if (!c || rve !== me) return;
+  const text = (isAsk ? qa.draft.text : qa.reply[at] || "").trim();
+  let job, tell = null, said = "";
+  if (act === "send") {
+    if (!text) { focus(); return; }
+    if (isAsk) { const x = rveScenes().find(x => x.s.id === qa.draft.scene); job = () => c.rpc("review_ask", {p_req: qa.req, p_body: text, p_scene: x ? x.s.id : "", p_move: x ? x.s.move : null}); }
+    else if (qa.admin) job = () => c.rpc("admin_review_answer", {p_question: at, p_body: text});
+    else job = () => c.rpc("review_ask_more", {p_question: at, p_body: text});
+    said = qa.admin ? "답변을 보냈습니다" : "질문을 보냈습니다";
+    tell = api => qa.admin ? api("/admin/review-answered", {id: at}) : api("/review/qna-notify", {});   // 푸시 알림 (못 보내면 서버가 1분마다 다시)
+  } else if (act === "close") job = () => c.rpc("admin_review_question_close", {p_question: at});
+  else if (act === "del") {
+    if (!confirm("이 글을 지울까요? 되돌릴 수 없습니다.")) return;
+    job = () => c.rpc("review_qna_delete", {p_message: +b.dataset.m}); said = "지웠습니다";
+  } else return;
+  qa.busy = true; b.disabled = true;
+  let error; try { ({error} = await job()); } catch (e) { error = e; }
+  if (rve !== me) return;
+  if (!error) { if (act === "send" && isAsk) qa.draft = null; else if (act !== "del") delete qa.reply[at]; delete qa.err[at]; if (tell) import("./app.js").then(m => tell(m.api)).catch(() => {}); }
+  else if (act === "del") $("rvMsg").textContent = "지우지 못했습니다: " + (error.message || error);
+  else qa.err[at] = error.message || String(error);
+  if (!error || act === "del") await rvqLoad();
+  if (rve !== me) return;
+  qa.busy = false; rvqDraw();
+  if (error) return;
+  const no = ++rvMsgNo; $("rvMsg").textContent = said; setTimeout(() => { if (rvMsgNo === no) $("rvMsg").textContent = ""; }, 4000);
+}
+$("rvQa").onclick = () => { if (rve && rve.qa) rvqGo(); };
+$("rvPages").addEventListener("input", ev => {
+  const t = ev.target, qa = rve && rve.qa; if (!qa || !t.matches("[data-qt]")) return;
+  if (qa.draft && qa.draft.at === t.dataset.qt) qa.draft.text = t.value; else qa.reply[t.dataset.qt] = t.value;
+  if (t.scrollHeight > t.clientHeight) rveGrow(t);
+});
+$("rvPages").addEventListener("change", ev => { const qa = rve && rve.qa; if (qa && qa.draft && ev.target.matches("[data-qs]")) qa.draft.scene = ev.target.value; });
+const rvqLook = () => { if (rve && rve.qa && rvState && !document.hidden && !rvPdfBusy && !rve.qa.busy) rvqLoad(); };   // an answer (a question) that came meanwhile
+setInterval(rvqLook, 60000);
+document.addEventListener("visibilitychange", rvqLook);
+
 function rveGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
 function rveRender() {
   const a = document.activeElement, keep = a && a.dataset && a.dataset.f && $("rvPages").contains(a)
     ? {sid: a.closest("[data-sid]")?.dataset.sid, rid: a.closest("[data-rid]")?.dataset.rid, f: a.dataset.f} : null;
   $("rvPages").innerHTML = rveHtml(rve.edit);
+  rvqDraw();
   for (const t of $("rvPages").querySelectorAll("textarea.rve-in")) rveGrow(t);
   if (keep) {   // the field being typed in stays focused when the tables are drawn again
     const el = [...$("rvPages").querySelectorAll(`[data-f="${keep.f}"]`)].find(e => e.closest("[data-sid]")?.dataset.sid === keep.sid && e.closest("[data-rid]")?.dataset.rid === keep.rid);
@@ -10142,6 +10308,7 @@ $("menuBody").addEventListener("click", ev => { const b = ev.target.closest("but
 // The service worker (sw.js, caches nothing) is the website's; the GPU's own page has none.
 if (!GPU_HOST.test(location.hostname)) {
   if (REVIEW_SITE) document.querySelector(".menubar .brand > span:last-child").textContent = "바둑 복기";
+  if (REVIEW_SITE) { $("rvPrint").innerHTML = "PDF<span> 저장</span>"; $("rvPrint").setAttribute("aria-label", "PDF 저장"); }   // 폰에서는 PDF만 (한국어만 쓰는 사이트라 번역 사전과 상관없음)
   if (REVIEW_SITE || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {   // 바둑 복기: 늘 (요청 목록으로)
     const brand = document.querySelector(".menubar .brand");
     brand.classList.add("home"); brand.title = REVIEW_SITE ? (RV_EDIT ? "복기 작업 목록으로" : "복기 요청 목록으로") : "처음 화면으로"; brand.setAttribute("role", "link"); brand.tabIndex = 0;

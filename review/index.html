@@ -553,11 +553,11 @@ function rvShowNotify() {
   const mb = $("rvNoti"), wb = $("wkNoti");
   mb.classList.toggle("hidden", !profile || !show);
   mb.classList.toggle("on", on);
-  mb.textContent = on ? "알림 켜짐 · 완료·반려 시 알림" : "완료·반려 알림 켜기";
+  mb.textContent = on ? "알림 켜짐 · 완료·반려·답변 시 알림" : "완료·반려·답변 알림 켜기";
   const op = !!profile && opAdmin(profile);
   wb.classList.toggle("hidden", !op || !show);
   wb.classList.toggle("on", on);
-  wb.textContent = on ? "알림 켜짐 · 새 요청 시 알림" : "새 복기 요청 알림 켜기";
+  wb.textContent = on ? "알림 켜짐 · 새 요청·질문 시 알림" : "새 요청·질문 알림 켜기";
 }
 function rvKeepPush() {
   rvShowNotify();
@@ -585,7 +585,7 @@ async function rvTogglePush(btn) {
       const { error } = await sb.rpc("set_notify", { p_on: true });
       if (error) throw error;
       if (profile) profile.notify = true;
-      toast(opAdmin(profile) ? "새 복기 요청이 오면 이 기기로 알려 드립니다." : "복기가 완료되거나 반려되면 이 기기로 알려 드립니다.");
+      toast(opAdmin(profile) ? "새 복기 요청이나 질문이 오면 이 기기로 알려 드립니다." : "복기가 완료되거나 반려될 때, 질문에 답변이 달릴 때 이 기기로 알려 드립니다.");
     }
   } catch (e) { toast(e.message || String(e), true); }
   finally { btn.disabled = false; rvShowNotify(); }
@@ -636,15 +636,25 @@ function showOpen() {
   $("wkOpen").setAttribute("aria-checked", open); $("wkOpen").disabled = !known;
 }
 sb.rpc("review_prices").then(({ data }) => { if (data && data.simple) { rqPrice = data; showPrices(); showOpen(); } }, () => {});   // logged out too
+let rqQa = new Map();   // 복기마다 질문 수: request_id → {n, wait, fresh}
 async function rqLoad() {
-  const [{ data, error }, pr] = await Promise.all([
+  const uid = (await sb.auth.getSession()).data.session?.user?.id;
+  if (!uid) return;
+  const [{ data, error }, pr, qa] = await Promise.all([
     sb.from("review_requests").select("id,kind,price_krw,paid_krw,refunded_krw,side,note,my_rank,title,kifu_id,status,reply,created_at,done_at")
-      .order("created_at", { ascending: false }).limit(100),
-    sb.rpc("review_prices")]);
+      .eq("user_id", uid).order("created_at", { ascending: false }).limit(100),   // 관리자는 모든 요청을 읽을 수 있어서
+    sb.rpc("review_prices"),
+    sb.from("review_questions").select("request_id,status,last_admin_at,member_read_at").eq("user_id", uid).limit(1000)]);
   if (pr.data && pr.data.simple) rqPrice = pr.data;
   showPrices(); showOpen();
   $("rqErr").classList.toggle("hidden", !error);
   if (error) { $("rqList").innerHTML = ""; return; }
+  rqQa = new Map();
+  for (const x of qa.data || []) {
+    const a = rqQa.get(x.request_id) || { n: 0, wait: 0, fresh: 0 };
+    a.n++; if (x.status === "open") a.wait++; if (x.last_admin_at && new Date(x.last_admin_at) > new Date(x.member_read_at)) a.fresh++;
+    rqQa.set(x.request_id, a);
+  }
   rqRows = data || []; rqShow();
   if ($("rqDlg").open) rqPickShow();
 }
@@ -674,14 +684,16 @@ function rqRow(q) {
   const money = q.refunded_krw ? `${won(q.refunded_krw)} 환불` : q.paid_krw ? won(q.paid_krw) : "결제 없음";
   const meta = [RQ_KIND[q.kind] || "복기", money, q.status === "done" && q.done_at ? `${when(q.done_at)} 도착` : `${when(q.created_at)} 요청`].join(" · ");
   const isNew = q.status === "done" && q.done_at && Date.now() - new Date(q.done_at).getTime() < 7 * 864e5 && !seen().includes(q.id);
+  const qa = rqQa.get(q.id) || { n: 0, wait: 0, fresh: 0 };   // 리포트 아래의 질문과 답변
+  const board = q.status === "done" ? `<a class="rq-qa" data-rq-open="${q.id}" href="analysis.html?v=${Date.now()}#rvview=${q.id}&qa=1">질문과 답변${qa.n ? ` ${qa.n}` : ""}${qa.wait ? ` <span>답변 대기${qa.wait > 1 ? ` ${qa.wait}` : ""}</span>` : ""}</a>` : "";
   const act = q.status === "done" ? `<a class="btn primary" data-rq-open="${q.id}" href="analysis.html?v=${Date.now()}#rvview=${q.id}">리포트 보기</a>`
     : q.status === "requested" ? `<button type="button" class="quiet" data-rq-cancel="${q.id}">요청 취소</button>` : "";
   const side = q.side === "B" ? `<i class="rv-stone b" role="img" aria-label="내 돌 흑"></i>` : q.side === "W" ? `<i class="rv-stone w" role="img" aria-label="내 돌 백"></i>` : "";
   const step = q.status === "working" ? 1 : 0, due = live ? dueWords(q) : "";
   return `<article class="rq-item${q.id === rqFresh ? " fresh" : ""}" data-s="${esc(q.status)}">${sheetArt(q.status)}<div class="rq-main"><b>${side}${esc(q.title)}</b><span class="rq-meta">${esc(meta)}</span>` +
     (live ? `<div class="rv-prog"><ol class="rv-track" aria-label="진행: ${label}">${["접수", "작성 중", "도착"].map((x, i) => `<li class="${i < step ? "past" : i === step ? "now" : ""}">${x}</li>`).join("")}</ol>${due ? `<span class="rv-due">${due}</span>` : ""}</div>` : "") +
-    (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") +
-    `</div><div class="rq-side">${live ? "" : `<span class="pill ${isNew ? "new" : cls}">${isNew ? "새로 도착" : label}</span>`}${act}</div></article>`;
+    (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") + board +
+    `</div><div class="rq-side">${live ? "" : `<span class="pill ${isNew || qa.fresh ? "new" : cls}">${isNew ? "새로 도착" : qa.fresh ? "새 답변" : label}</span>`}${act}</div></article>`;
 }
 function rqShow() {
   const known = RQ_GROUPS.flatMap((g) => g[1]);
@@ -987,7 +999,7 @@ $("chCopy").onclick = async () => {   // 계좌 번호만
 };
 setInterval(() => { if (chOpen && !document.hidden) chLoad(); }, 15e3);   // 입금 확인을 기다리는 동안만
 
-// ------------------------------------------------------------------ 작업장: 받은 요청 · 내가 만든 리포트 · 전달한 리포트 · 지난 요청
+// ------------------------------------------------------------------ 작업장: 받은 요청 · 답변할 질문 · 내가 만든 리포트 · 전달한 리포트 · 지난 요청
 // (KataGo Cloud 관리자 › 복기 리포트에서 옮김 → 2026-12-22 메인 화면으로, 줄 모양은 회원의 '내 요청'과 같게.) 서버(RLS·admin_review_*)도 관리자만 받는다.
 // 리포트는 분석 화면(#rvedit=)에서 쓴다: 받은 요청을 열면 '작성 중'이 되어 회원이 취소할 수 없고, 전달하면 회원에게 공지가 간다.
 // 반려·환불과 요청 받기 켜기/끄기는 운영 관리자만.
@@ -1017,7 +1029,7 @@ async function wkLoad() {
   if (profile && !(error && !wkReqs.length && !wkReports.length)) wkShow();
 }
 const isLive = (q) => q.status === "requested" || q.status === "working";
-const wkEdit = (id, primary) => `<a class="btn${primary ? " primary" : ""}" data-wk-edit="${id}" href="${esc(wkUrl(id))}"${standalone ? "" : ` target="_blank" rel="noopener"`}>편집</a>`;
+const wkEdit = (id, primary, answer = false) => `<a class="btn${primary ? " primary" : ""}" data-wk-edit="${id}" href="${esc(wkUrl(id) + (answer ? "&qa=1" : ""))}"${standalone ? "" : ` target="_blank" rel="noopener"`}>${answer ? "답변하기" : "편집"}</a>`;
 // 요청이 들어온 기보는 서버가 모달 GPU로 모든 수를 500 visits씩 분석해 둔다 (DB 20261222c): 어디까지 했는지
 const wkAnalysing = (a) => !!a && (a.status === "queued" || a.status === "running");
 const wkAnalysis = (a) => !a ? "" : a.status === "done" ? "AI 분석 완료" : a.status === "error" ? `AI 분석 실패${a.note ? ` (${a.note})` : ""}` : a.total ? `AI 분석 ${a.done}/${a.total}` : "AI 분석 대기";
@@ -1025,14 +1037,14 @@ setInterval(() => { if (!document.hidden && wkReqs.some((q) => isLive(q) && wkAn
 function wkRequest(q) {
   const live = isLive(q), step = q.status === "working" ? 1 : 0;
   const money = q.refunded_krw ? `${won(q.refunded_krw)} 환불` : q.paid_krw ? won(q.paid_krw) : "결제 없음";
-  const meta = [RQ_KIND[q.kind] || "복기", money, `${q.moves}수`, q.scenes ? `장면 ${q.scenes}개` : "", q.status === "done" && q.done_at ? `${when(q.done_at)} 전달` : `${when(q.created_at)} 요청`, live ? wkAnalysis(q.analysis) : ""].filter(Boolean).join(" · ");
+  const meta = [RQ_KIND[q.kind] || "복기", money, `${q.moves}수`, q.scenes ? `장면 ${q.scenes}개` : "", q.questions ? `질문 ${q.questions}개` : "", q.status === "done" && q.done_at ? `${when(q.done_at)} 전달` : `${when(q.created_at)} 요청`, live ? wkAnalysis(q.analysis) : ""].filter(Boolean).join(" · ");
   const side = q.side === "B" ? `<i class="rv-stone b" role="img" aria-label="회원의 돌 흑"></i>` : q.side === "W" ? `<i class="rv-stone w" role="img" aria-label="회원의 돌 백"></i>` : "";
-  const due = live ? dueWords(q) || "완성 예정일 지남" : "", pill = { canceled: ["회원 취소", ""], rejected: ["반려·환불", "bad"] }[q.status];
+  const due = live ? dueWords(q) || "완성 예정일 지남" : "", pill = { canceled: ["회원 취소", ""], rejected: ["반려·환불", "bad"] }[q.status] || (q.waiting ? [`답변 대기${q.waiting > 1 ? ` ${q.waiting}` : ""}`, "warn"] : null);
   return `<article class="rq-item" data-s="${esc(q.status)}">${sheetArt(q.status)}<div class="rq-main"><b>${side}${esc(q.title)}</b>` +
     `<span class="rv-who2"><b>${esc(q.member || "회원")}</b>${q.my_rank ? ` ${esc(q.my_rank)}` : ""}${q.email ? ` <span>${esc(q.email)}</span>` : ""}</span><span class="rq-meta">${esc(meta)}</span>` +
     (live ? `<div class="rv-prog"><ol class="rv-track" aria-label="진행: ${step ? "작성 중" : "접수"}">${["접수", "작성 중", "전달"].map((x, i) => `<li class="${i < step ? "past" : i === step ? "now" : ""}">${x}</li>`).join("")}</ol><span class="rv-due${dueWords(q) ? "" : " late"}">${due}</span></div>` : "") +
     (q.note ? `<p class="rq-note">${esc(q.note)}</p>` : "") + (q.status === "rejected" && q.reply ? `<p class="rq-reply">${esc(q.reply)}</p>` : "") +
-    `</div><div class="rq-side">${pill ? `<span class="pill ${pill[1]}">${pill[0]}</span>` : ""}${q.report_id ? wkEdit(q.report_id, live) : ""}` +
+    `</div><div class="rq-side">${pill ? `<span class="pill ${pill[1]}">${pill[0]}</span>` : ""}${q.report_id ? wkEdit(q.report_id, live || !!q.waiting, !!q.waiting) : ""}` +
     (live ? `<div class="rv-acts">${q.analysis?.status === "error" ? `<button type="button" class="quiet" data-wk-analyse="${q.report_id}">다시 분석</button>` : ""}<button type="button" class="quiet" data-wk-send="${q.id}">전달</button>${opAdmin(profile) ? `<button type="button" class="quiet" data-wk-reject="${q.id}">반려·환불</button>` : ""}</div>` : "") + `</div></article>`;
 }
 function wkReport(r) {
@@ -1050,8 +1062,9 @@ function wkShow() {
     return rows.length ? `<section class="rv-group"><h3>${name} <span>${rows.length}</span></h3>${(cut ? rows.slice(0, few) : rows).map(draw).join("")}` +
       (cut ? `<button type="button" class="rv-more" data-wk-all="${name}">모두 보기</button>` : "") + `</section>` : "";
   };
-  const html = group("내가 만든 리포트", wkReports, wkReport) + group("전달한 리포트", of("done"), wkRequest, WK_FEW) + group("지난 요청", of("canceled", "rejected"), wkRequest, WK_FEW);
-  $("wkList").innerHTML = group("받은 요청", live, wkRequest) + html ||
+  const asked = of("done").filter((q) => q.waiting && q.report_id).sort((a, b) => new Date(a.waiting_since) - new Date(b.waiting_since));   // 오래 기다린 질문부터
+  const html = group("내가 만든 리포트", wkReports, wkReport) + group("전달한 리포트", of("done").filter((q) => !asked.includes(q)), wkRequest, WK_FEW) + group("지난 요청", of("canceled", "rejected"), wkRequest, WK_FEW);
+  $("wkList").innerHTML = group("받은 요청", live, wkRequest) + group("답변할 질문", asked, wkRequest) + html ||
     `<div class="rv-none">${cornerArt()}<p class="rq-empty">아직 받은 요청이 없습니다.</p></div>`;
   requestAnimationFrame(() => $("wkList").classList.add("still"));   // 나타나는 움직임은 처음 한 번 (창으로 돌아올 때마다 다시 그림)
 }

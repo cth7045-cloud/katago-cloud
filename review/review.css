@@ -200,6 +200,9 @@ dialog.rv-askdlg { width: min(400px, calc(100vw - 32px)); }
 .rv-due { font-size: 13px; font-weight: 700; color: var(--ink); }
 .pill { border-radius: 8px; }
 .rq-empty { margin: 0; }
+.rq-qa { justify-self: start; display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; padding: 5px 0; color: var(--blue); font-size: 14.5px; font-weight: 650; text-decoration: none; }
+.rq-qa:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rq-qa span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .rv-none { display: grid; justify-items: center; gap: 18px; padding: 12px 0 40px; color: var(--muted); font-size: 16px; }
 .rv-none svg { width: min(100%, 300px); height: auto; }
 .rv-none path { fill: none; stroke-width: 1; }
