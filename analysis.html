@@ -925,6 +925,41 @@ body.rve-on #saveMine { display: none !important; }
 .rve-fmt button { min-height: 28px; min-width: 30px; padding: 2px 9px; font: inherit; font-size: 13px; font-weight: 650; border: 0; border-radius: 8px; background: #eef1f7; color: #171a22; cursor: pointer; }
 .rve-fmt button:hover { background: #e2e7f1; } .rve-fmt button.rve-c.red { color: #d0393e; } .rve-fmt button.rve-c.blue { color: #2c5cf6; } .rve-fmt button.rve-c.green { color: #1a7f46; }
 .rve-fmt .sep { width: 1px; height: 18px; background: #dde2ec; margin: 0 3px; }
+/* 복기 영상 (2026-12-23): white like the report's paper in dark mode too — the picture is the same everywhere (and as a file later) */
+#rveFilm { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: #fff; color: #15171c; user-select: none; -webkit-user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#rveFilm[hidden] { display: none; }
+#rveFilm button { flex: none; width: auto; min-width: 0; min-height: 40px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #15171c; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-grid; place-items: center; }
+#rveFilm button[hidden] { display: none; }
+#rveFilm button:focus-visible, .fm-seek input:focus-visible { outline: 3px solid rgba(44, 92, 246, .45); outline-offset: 1px; }
+#rveFilm svg { grid-area: 1 / 1; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } #rveFilm svg .f { fill: currentColor; }
+#rveFilm button.fm-ic { width: 40px; }
+@media (hover: hover) { #rveFilm button:hover { background: #f1f0ec; } #rveFilm #rfmPlay:hover { background: #1f47d6; } }
+.fm-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px 0 20px; }
+.fm-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; color: #666a73; }
+#rfmStage { flex: 1 1 auto; min-height: 0; overflow: hidden; } #rfmCanvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.fm-ctl { flex: none; width: min(var(--w, 1160px), 100% - 24px); margin: 0 auto; padding-bottom: 10px; }
+.fm-seek { position: relative; height: 28px; }
+.fm-seek input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.fm-seek input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #15171c calc(var(--p, 0) * 100%), #e5e4e0 0); }
+.fm-seek input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #15171c calc(var(--p, 0) * 100%), #e5e4e0 0); }
+.fm-seek input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: #15171c; }
+.fm-seek input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #15171c; }
+#rfmTicks { position: absolute; left: 0; right: 0; top: 3px; height: 6px; pointer-events: none; }   /* over the bar, clear of the thumb */
+#rfmTicks i { position: absolute; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #2c5cf6; }
+#rfmTicks i.blunder { background: #e0484d; } #rfmTicks i.mistake { background: #f07a2a; } #rfmTicks i.good { background: #1f9d55; }
+.fm-row { display: flex; align-items: center; gap: 6px; } .fm-row .spacer { flex: 1; }
+#rveFilm #rfmPlay { width: 46px; min-height: 46px; background: #2c5cf6; color: #fff; } #rfmPlay svg { width: 24px; height: 24px; } #rfmPlay .stop { stroke-width: 3; }
+#rfmPlay .stop, #rfmPlay.on .go { visibility: hidden; } #rfmPlay.on .stop { visibility: visible; }
+.fm-time { margin-left: 8px; font-size: 13.5px; font-weight: 600; color: #666a73; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#rveFilm #rfmSpeed { padding: 0 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#rfmSound .x, #rfmSound.off .w { visibility: hidden; } #rfmSound.off .x { visibility: visible; }
+@media (max-width: 480px) { .fm-row { gap: 2px; } .fm-time { margin-left: 6px; } #rveFilm #rfmSpeed { padding: 0 8px; } #rveFilm #rfmFull { display: none; } }   /* a phone upright: it fills the screen as it is */
+@media (max-height: 480px) {   /* a phone on its side: one row, no title */
+  .fm-top { position: absolute; right: env(safe-area-inset-right); top: 0; padding: 4px; z-index: 1; } .fm-top b { display: none; }
+  .fm-ctl { display: flex; align-items: center; gap: 12px; width: auto; margin: 0 12px; padding: 0 0 2px; } .fm-seek { flex: 1; order: 2; } .fm-row { display: contents; } .fm-row .spacer { display: none; }
+  .fm-row > * { order: 3; } #rfmPrev, #rfmPlay, #rfmNext, .fm-time { order: 1 !important; } .fm-time { margin-left: 0; } #rveFilm button { min-height: 36px; } #rveFilm #rfmPlay { width: 38px; min-height: 38px; }
+}
 #rveFig { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; background: #e6e9f0; color: #171a22; }
 #rveFig[hidden] { display: none; }
 #rveFig button { font: inherit; font-size: 13.5px; font-weight: 650; min-height: 34px; padding: 4px 12px; border: 0; border-radius: 999px; background: #fff; color: #171a22; cursor: pointer; }
@@ -1474,6 +1509,7 @@ body.playing .menubar #reviewOpen, body.playing .menubar #saveMine { display: no
     <span class="spacer"></span>
     <span id="rveMsg" class="rv-msg" role="status" hidden></span>
     <span id="rvMsg" class="rv-msg" role="status"></span>
+    <button type="button" id="rvFilm" hidden>영상</button>
     <button type="button" id="rvPrint">PDF 저장</button>
     <button type="button" id="rvClose">닫기</button>
   </div>
@@ -1484,6 +1520,23 @@ body.playing .menubar #reviewOpen, body.playing .menubar #saveMine { display: no
   <button type="button" id="rveBarAdd" class="pri">이 수를 장면으로</button><button type="button" id="rveBarDone" class="pri" hidden>참고도로 넣기</button><button type="button" id="rveBarCancel" hidden>취소</button>
   <button type="button" id="rveBarReport">리포트</button>
   <span id="rveBarMsg" class="rv-msg" role="status"></span>
+</div>
+<div id="rveFilm" role="dialog" aria-modal="true" aria-label="복기 영상" hidden>
+  <div class="fm-top"><b id="rfmTitle"></b><button type="button" id="rfmClose" class="fm-ic" title="닫기" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="rfmStage"><canvas id="rfmCanvas" role="img" aria-label="복기 영상"></canvas></div>
+  <div class="fm-ctl">
+    <div class="fm-seek"><input type="range" id="rfmSeek" min="0" max="1" step="any" value="0" aria-label="재생 위치"><div id="rfmTicks" aria-hidden="true"></div></div>
+    <div class="fm-row">
+      <button type="button" id="rfmPrev" class="fm-ic" title="이전 장면" aria-label="이전 장면"><svg viewBox="0 0 24 24"><path d="M19 6v12l-9-6z" class="f"/><path d="M6 6v12"/></svg></button>
+      <button type="button" id="rfmPlay" aria-label="재생"><svg viewBox="0 0 24 24" class="go"><path d="M8.5 5.5v13l10.5-6.5z" class="f"/></svg><svg viewBox="0 0 24 24" class="stop"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+      <button type="button" id="rfmNext" class="fm-ic" title="다음 장면" aria-label="다음 장면"><svg viewBox="0 0 24 24"><path d="M5 6v12l9-6z" class="f"/><path d="M18 6v12"/></svg></button>
+      <span class="fm-time"><span id="rfmNow">0:00</span> / <span id="rfmEnd">0:00</span></span>
+      <span class="spacer"></span>
+      <button type="button" id="rfmSpeed" title="재생 속도">1배속</button>
+      <button type="button" id="rfmSound" class="fm-ic" title="돌 소리" aria-label="돌 소리"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" class="f"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" class="w"/><path d="M16 9.5l5 5M21 9.5l-5 5" class="x"/></svg></button>
+      <button type="button" id="rfmFull" class="fm-ic" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M5 9.5V5h4.5M14.5 5H19v4.5M19 14.5V19h-4.5M9.5 19H5v-4.5"/></svg></button>
+    </div>
+  </div>
 </div>
 <div id="rveFig" role="dialog" aria-modal="true" aria-label="그림 편집" hidden>
   <div class="rf-top">
@@ -3913,6 +3966,7 @@ $("hideEval").onchange = () => {
   hover = null; selectedPv = null; schedule();
 };
 document.addEventListener("keydown", e => {
+  if (rfm) { rfmKey(e); return; }   // 복기 영상
   if (rfs) {   // 그림 편집: Esc closes it (leaving the text box first), Ctrl+Z · Ctrl+Y (Ctrl+Shift+Z) undo and redo
     if (e.key === "Escape") { if (e.target === $("rfText")) e.target.blur(); else rveFigClose(); }
     else if ((e.ctrlKey || e.metaKey) && !e.target.matches("input, textarea, select") && /^[zy]$/i.test(e.key)) { e.preventDefault(); rfStep(!(e.key.toLowerCase() === "y" || e.shiftKey)); }
@@ -7603,7 +7657,7 @@ function leaveReview() {   // 닫기 · Esc: like Back, so the entry it added go
 addEventListener("popstate", ev => {
   const st = ev.state && ev.state.kgvReview;
   if (st === "open" && !rvState) { const k = rvKeep; rvKeep = null; openReview(k || {side: "", top: 0}); }   // back from the board
-  else if (st !== "open" && rvState) { rvKeep = null; closeReview(); }   // Back with the report up
+  else if (st !== "open" && st !== "film" && rvState) { rvKeep = null; closeReview(); }   // Back with the report up
 });
 // 복기 리포트's own button beside 대국 리포트 (user 2026-11-16 "대국리포트 안에 숨겨놓지 말고 밖으로 빼줘"): every move analysed
 // (any strength) → the report; else the moves still to analyse first, as 대국 리포트 does (its window shows how far, the same
@@ -8119,7 +8173,7 @@ function rveRender() {
 function rveTop() {   // the report's bar: 편집 | 미리 보기, the side picked only in 미리 보기, 판으로 instead of 닫기 (회원 보기: no 편집)
   const ed = !!rve && !rve.view;
   $("rvHead").textContent = ed ? "복기 리포트 편집" : "복기 리포트";
-  $("rveMode").hidden = !ed; $("rvSide").hidden = !!rve && rve.edit; $("rveMsg").hidden = !ed;
+  $("rveMode").hidden = !ed; $("rvSide").hidden = !!rve && rve.edit; $("rveMsg").hidden = !ed; $("rvFilm").hidden = !ed && !(RFM_MEMBERS && rve);
   for (const b of $("rveMode").querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === (rve && rve.edit ? "edit" : "view"));
   $("rvClose").textContent = rve ? "판으로" : "닫기";
 }
@@ -8498,6 +8552,418 @@ $("rvPages").addEventListener("focusout", ev => {
   setTimeout(() => { const a = document.activeElement; if (!(a && a.matches && a.matches("textarea.rve-in"))) for (const b of document.querySelectorAll(".rve-fmt")) b.remove(); }, 0);
 });
 $("rvPages").addEventListener("mousedown", ev => { if (ev.target.closest(".rve-fmt")) ev.preventDefault(); });   // the note keeps the caret
+
+// ------------------------------------------------------------------ 복기 영상 (2026-12-23)
+// user 2026-12-23 "복기 리포트를 영상화시켜서도 제공하면 좋을 거 같단 생각이 들어" · "1단계 영상 재생부터 만들어줘": the report as a film on
+// this screen — the game runs on to a scene's move, stops there with its grade and the note, then the scene's 참고도 one stone at a
+// time up close, and on to the next; the 승률 graph closes it. Nothing is stored: rfmBuild works the film out of the doc as
+// it stands (a change in the report is in the next showing), as shots on a time line in seconds, and rfmDraw paints any moment
+// of it on a canvas without keeping anything between frames — so seeking and the speed cost nothing, and saving it as a file
+// (3단계) can use the same drawing. The words are the admin's own, as written; no AI numbers in words (user 2026-12-04), only the graph.
+// Taken stones leave the board here (the report's figures keep them): it is played, not printed.
+const RFM_MEMBERS = false;   // 1단계: only the admin writing it sees the 영상 button; true = members too (with the plan's 약관·가이드)
+const RFM = {fade: .35, zoom: .6, drop: .2, gap: .6, page: 100, cps: 7.5};   // s · s · s · s between a figure's stones · letters a page · letters read a second
+const RFM_INK = {ink: "#15171c", muted: "#666a73", line: "#5d4522", paper: "#fff", blunder: "#e0484d", mistake: "#f07a2a", good: "#1f9d55", ref: "#2c5cf6"};
+const RFM_PILL = {blunder: ["#fdecec", "#c22f35"], mistake: ["#fff0e4", "#b04e0c"], good: ["#e8f6ee", "#1a7f46"], ref: ["#eaf0ff", "#2447c5"]};   // = .rv-who
+const RFM_TEXT = {red: "#d0393e", blue: "#2c5cf6", green: "#1a7f46"};   // = .rve-c
+const rfmRead = n => n ? Math.max(2, 1.1 + n / RFM.cps) : 1.5;   // how long a page of n letters stays
+function rfmChars(t) {   // a note as [{ch, b, c}], its marks taken out as rveInline reads them
+  const ink = {빨강: "\u0003", 파랑: "\u0004", 초록: "\u0005"}, of = {"\u0003": "red", "\u0004": "blue", "\u0005": "green", "\u0006": ""}, out = [];
+  const s = t.replace(/[\u0001-\u0006]/g, "").replace(/\*\*(.+?)\*\*/g, "\u0001$1\u0002").replace(/\{(빨강|파랑|초록):(.+?)\}/g, (a, c, x) => ink[c] + x + "\u0006");
+  let b = false, c = "";
+  for (const ch of s) { if (ch === "\u0001") b = true; else if (ch === "\u0002") b = false; else if (ch in of) c = of[ch]; else if (ch !== "\r") out.push({ch, b, c}); }
+  return out;
+}
+function rfmPages(t) {   // the note cut into pages of about a caption: at paragraphs, else after sentences (a very long one at a space)
+  const pages = [], white = c => /\s/.test(c.ch);
+  for (const para of (t || "").trim().split(/\n[^\S\n]*\n\s*/)) {
+    const cs = rfmChars(para), parts = []; let from = 0, page = [];
+    cs.forEach((c, i) => {
+      const next = cs[i + 1], no = c.ch === "." && i && /\d/.test(cs[i - 1].ch);   // "1. …" is a number, not an end
+      if (!next || c.ch === "\n" || (/[.!?。…]/.test(c.ch) && !no && white(next)) || (i - from >= RFM.page * 1.2 && white(c))) { parts.push(cs.slice(from, i + 1)); from = i + 1; }
+    });
+    const put = () => { let a = 0, z = page.length; while (a < z && white(page[a])) a++; while (z > a && white(page[z - 1])) z--; if (z > a) pages.push(page.slice(a, z)); page = []; };
+    for (const p of parts) { if (page.length && page.length + p.length > RFM.page) put(); page = page.concat(p); }
+    put();
+  }
+  return pages;
+}
+const rfmView = ([x0, x1, y0, y1]) => {   // a figure's part of the board as a square: [first column, first row, lines across − 1]
+  const d = Math.max(x1 - x0, y1 - y0), at = (a, b) => Math.max(0, Math.min(N - 1 - d, a - ((d - (b - a)) >> 1)));
+  return [at(x0, x1), at(y0, y1), d];
+};
+function rfmPlay(base, ko, stones, at, gap) {   // a figure's stones really played, one every gap s: the board, its numbers and rings after each
+  let grid = base, nums = new Map(), rings = new Map();
+  return stones.map((s, k) => {
+    const i = idx(s.xy[0], s.xy[1]), r = placeOn(grid, ko, s.color, s.xy[0], s.xy[1]) || placeOn(grid, -1, s.color, s.xy[0], s.xy[1]);
+    if (r) { grid = r.grid; ko = r.ko; } else { grid = grid.slice(); grid[i] = s.color === "B" ? 1 : 2; ko = -1; }
+    nums = new Map([...nums].filter(([j]) => grid[j] && j !== i)); rings = new Map([...rings].filter(([j]) => grid[j] && j !== i));
+    if (s.no !== null) nums.set(i, s.no); if (s.ring) rings.set(i, s.ring);
+    return {at: at + k * gap, grid, i, nums, rings, taken: r ? r.captured.length : 0};
+  });
+}
+function rfmBuild() {
+  const line = lineThrough(root), scenes = rveScenes(), last = line.length - 1, info = root.info, own = rveOwn();
+  const shots = [], marks = [], whole = [0, 0, N - 1], none = new Map();
+  let t = 0, grid = line[0].grid, view = whole, pos = 0;   // where the last shot left the board, its view and the game
+  const add = s => {
+    const moved = view.some((v, i) => v !== s.view[i]);
+    const shot = {t, from: grid, fromView: view, moved, steps: [], pages: [], items: [], itemsAt: Infinity, pillAt: Infinity, ...s};
+    grid = shot.steps.length ? shot.steps[shot.steps.length - 1].grid : shot.base; view = s.view; t += s.dur; shots.push(shot);
+    return shot;
+  };
+  const settle = (base, v, calm) => view.some((x, i) => x !== v[i]) ? RFM.zoom + .15 : base !== grid && base.some((x, i) => x !== grid[i]) ? RFM.fade + .15 : calm;
+  const pages = (text, at, upTo) => {   // [{at, cs}] from at on, one after the other; the last stays until upTo and its own reading time are over
+    const out = []; let z = at;
+    for (const cs of rfmPages(text)) { out.push({at: z, cs}); z += rfmRead(cs.length); }
+    const tail = out.length ? rfmRead(out[out.length - 1].cs.length) * .5 : rfmRead(0);
+    return {pages: out, end: Math.max(z, upTo + tail)};
+  };
+  const runTo = (to, most, kicker) => {   // the game itself, on from where it was
+    if (to <= pos) return 0;
+    const lead = settle(line[pos].grid, whole, .15), gap = Math.min(.14, most / (to - pos));
+    const steps = line.slice(pos + 1, to + 1).map((n, j) => ({at: lead + j * gap, grid: n.grid, i: n.move.pass ? -1 : idx(n.move.x, n.move.y), nums: none, rings: none, taken: 0}));
+    const s = add({kind: "run", kicker, view: whole, base: line[pos].grid, first: pos, steps, dur: lead + (to - pos) * gap + .3});
+    pos = to; return s.dur;
+  };
+  // 시작: the names over the whole game run through in three seconds, then the 총평 over its last position
+  marks.push({t, label: "시작"});
+  add({kind: "intro", view: whole, base: line[0].grid, first: 0, dur: 4.6,
+    steps: line.slice(1).map((n, j) => ({at: .5 + 3 * j / Math.max(1, last), grid: n.grid, i: n.move.pass ? -1 : idx(n.move.x, n.move.y), nums: none, rings: none, taken: 0}))});
+  if (rve.doc.summary.trim()) {
+    const p = pages(rve.doc.summary, .3, 0); marks.push({t, label: "총평"});
+    add({kind: "text", kicker: "총평", view: whole, base: grid, mv: last, pages: p.pages, dur: p.end + .3});
+  }
+  scenes.forEach(({s, n}, k) => {
+    const kicker = `장면 ${k + 1} / ${scenes.length}`, side = colorName(n.move.c), sp = rveFigSpec(s, null);
+    const run = runTo(s.move - 1, 5, kicker);
+    marks.push({t: t - Math.min(run, 1.3), label: `장면 ${k + 1}`, grade: s.grade});
+    const v = rfmView(rveFigCrop(sp)), at = settle(sp.grid, v, .35), steps = rfmPlay(sp.grid, n.parent.ko, sp.stones, at, RFM.gap);
+    const end = steps.length ? steps[steps.length - 1].at + .4 : at, p = pages(s.text, at + .45, end);
+    add({kind: "scene", kicker, view: v, base: sp.grid, mv: s.move, before: s.move - 1, steps, pill: `${side}${s.alt ? "" : "의"} ${rveGradeLabel(s.grade)}`, grade: s.grade,
+      pillAt: at + .15, items: s.fig.items, itemsAt: end, pages: p.pages, dur: p.end + .3});
+    s.refs.forEach((r, j) => {
+      const q = rveFigSpec(s, r), w = rfmView(rveFigCrop(q)), a = settle(q.grid, w, .35) + .2, gap = q.stones.length > 12 ? .5 : RFM.gap;
+      const st = rfmPlay(q.grid, n.parent.ko, q.stones, a, gap), z = st.length ? st[st.length - 1].at + .4 : a, o = pages(r.text, a, z);
+      add({kind: "ref", kicker: `${kicker} · 참고도${s.refs.length > 1 ? ` ${j + 1}` : ""}`, title: r.title.trim(), tag: r.tag.trim(), view: w, base: q.grid, mv: s.move, steps: st,
+        items: r.fig.items, itemsAt: z, pages: o.pages, dur: o.end + .3});
+    });
+    if (!s.alt) pos = Math.max(pos, s.move);   // a 참고도 장면 leaves the game where it was
+  });
+  marks.push({t, label: "마무리"});
+  runTo(last, 4, "남은 수순");
+  add({kind: "end", kicker: `${last}수`, title: resultText(info.RE) || "끝", view: whole, base: line[last].grid, mv: last, dur: 7});
+  // 흐름: the 승률 of the side the report's graph shows (rveOwn), when the game has been analysed
+  let curve = null;
+  if (rveAnalysed(line)) curve = line.flatMap((n, k) => { const s = n.analysis && n.analysis.rootInfo ? nodeStats(n) : null; return s ? [[k, own === "W" ? 100 - s.blackWr : s.blackWr]] : []; });
+  const hc = root.setup.B.length && !root.setup.W.length ? root.setup.B.length : 0;
+  const hits = shots.flatMap(s => s.kind === "scene" || s.kind === "ref" ? s.steps.map(x => ({t: s.t + x.at + .06, taken: x.taken})) : []);
+  const graph = curve && {curve, last, label: `${colorName(own)} 승률`, dots: scenes.map(({s}) => ({k: s.move, grade: s.grade, alt: !!s.alt}))};
+  return {shots, marks, hits, graph, dur: t, black: info.PB || "흑", white: info.PW || "백",
+    meta: [info.DT, info.RE && resultText(info.RE), hc > 1 ? `${hc}점 접바둑` : "", `덤 ${komi()}`, `${last}수`].filter(Boolean).join(" · ")};
+}
+function rfmAt(film, t) {   // the moment t: its shot, seconds into it, the last stone and page there, the move number to show
+  let k = film.shots.length - 1; while (k && film.shots[k].t > t) k--;
+  const s = film.shots[k], u = Math.min(s.dur, t - s.t); let lo = 0, hi = s.steps.length, p = s.pages.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (s.steps[m].at <= u) lo = m + 1; else hi = m; }
+  while (p >= 0 && s.pages[p].at > u) p--;
+  const j = lo - 1, mv = s.first !== undefined ? s.first + lo : s.before !== undefined && j < 0 ? s.before : s.mv;
+  return {s, k, u, j, p, mv, items: u >= s.itemsAt};
+}
+function rfmStill(film, a) {   // nothing on the picture moves: the same key = the same picture (the player need not draw it again)
+  const {s, u, j, p} = a, near = (at, d) => u >= at && u < at + d;
+  if (u < (s.moved ? RFM.zoom : RFM.fade) + .05 || (j >= 0 && near(s.steps[j].at, .5)) || (p >= 0 && near(s.pages[p].at, .35)) || near(s.itemsAt, .35) || near(s.pillAt, .35) || (s.kind === "end" && u < 2.4) || (s.kind === "intro" && u < 1)) return "";
+  return [a.k, j, p, a.items, u >= s.pillAt].join();
+}
+
+// The picture: the board and, beside it (wide) or under it (tall), the words. All in device pixels; k = device pixels a CSS one.
+const rfmEase = p => 1 - (1 - Math.max(0, Math.min(1, p))) ** 3;
+function rfmLayout(W, H, k) {
+  if (W > H * 1.1) {
+    const m = (H < 480 * k ? 10 : 24) * k, B = Math.floor(Math.min(H - m * 2, (W - m * 3) * .62)), gap = Math.max(m, B * .05), pw = Math.min(W - B - m * 2 - gap - (H < 480 * k ? 30 * k : 0), 560 * k);   // a phone on its side: clear of 닫기
+    const x = Math.round((W - B - gap - pw) / 2), y = Math.round((H - B) / 2), ph = B * .94;
+    return {k, wide: true, B, x, y, px: x + B + gap, py: y + B * .03, pw, ph, fs: Math.max(14 * k, Math.min(pw / 20, ph / 15, 26 * k))};
+  }
+  const m = (W < 520 * k ? 8 : 20) * k, B = Math.floor(Math.min(W - m * 2, Math.max(H * .5, H - 200 * k), H - 120 * k)), x = Math.round((W - B) / 2), px = Math.min(x, 24 * k) + 8 * k, pw = W - px * 2;
+  const py = m + B + 16 * k, ph = H - py - 8 * k;
+  return {k, wide: false, B, x, y: m, px, py, pw, ph, fs: Math.max(14 * k, Math.min(pw / 20.5, ph / 9, 26 * k))};
+}
+const rfmSprites = new Map();
+function rfmSprite(c, r) {   // a stone with its shadow, drawn once for each size
+  const key = c * 10000 + r; let q = rfmSprites.get(key);
+  if (!q) {
+    if (rfmSprites.size > 40) rfmSprites.clear();
+    const m = Math.ceil(r * 1.6); q = document.createElement("canvas"); q.width = q.height = m * 2 + 1;
+    const g = q.getContext("2d"); drawShadow(g, m, m, r); drawStone(g, m, m, r, c); rfmSprites.set(key, q);
+  }
+  return q;
+}
+function rfmBoard(ctx, L, a, calm) {
+  const {s, u, j} = a, {B, k} = L, last = N - 1, D = .92;   // D: the wood round the lines shown, in squares (= rvBoard's)
+  const pz = calm || !s.moved ? 1 : rfmEase(u / RFM.zoom), v = s.view.map((x, i) => s.fromView[i] + (x - s.fromView[i]) * pz), S = B / (v[2] + D * 2), rest = pz >= 1;
+  const px = rest ? Math.round : x => x, X = x => px(L.x + (D + x - v[0]) * S), Y = y => px(L.y + (D + y - v[1]) * S);
+  const shows = (x, y, m = .55) => x > v[0] - m && x < v[0] + v[2] + m && y > v[1] - m && y < v[1] + v[2] + m;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(L.x, L.y, B, B, 5 * k); ctx.clip();
+  ctx.imageSmoothingQuality = "high";
+  if (IMG.board && SKIN.board === "yzy") { const f = (last + D * 2) * S; ctx.drawImage(IMG.board, L.x + (-v[0]) * S, L.y + (-v[1]) * S, f, f); } else { ctx.fillStyle = woodPaint(ctx); ctx.fillRect(L.x, L.y, B, B); }
+  const cut = m => { ctx.save(); ctx.beginPath(); ctx.rect(L.x + (D - m) * S, L.y + (D - m) * S, (v[2] + m * 2) * S, (v[2] + m * 2) * S); ctx.clip(); };
+  cut(.4); ctx.strokeStyle = RFM_INK.line;
+  for (let i = 0; i <= last; i++) {
+    ctx.lineWidth = Math.max(1, Math.round((i === 0 || i === last ? .062 : .034) * S)); const h = rest && ctx.lineWidth % 2 ? .5 : 0;
+    ctx.beginPath(); ctx.moveTo(X(i) + h, Y(0)); ctx.lineTo(X(i) + h, Y(last)); ctx.moveTo(X(0), Y(i) + h); ctx.lineTo(X(last), Y(i) + h); ctx.stroke();
+  }
+  const [lo, mid, hi] = starLines(), stars = N === 19 ? [lo, mid, hi].flatMap(p => [lo, mid, hi].map(q => [p, q])) : [[lo, lo], [lo, hi], [hi, lo], [hi, hi], [mid, mid]];
+  ctx.fillStyle = RFM_INK.line; for (const [x, y] of stars) { ctx.beginPath(); ctx.arc(X(x), Y(y), S * .1, 0, 7); ctx.fill(); }
+  ctx.restore(); cut(.56);
+  // the stones: those there, the ones coming (a new shot's board, the stone just played) and going (taken, the last shot's)
+  const st = j >= 0 ? s.steps[j] : null, cur = st ? st.grid : s.base, was = j > 0 ? s.steps[j - 1].grid : j === 0 ? s.base : s.from;
+  const q = calm ? 1 : Math.min(1, st ? (u - st.at) / RFM.drop : u / RFM.fade), shown = [];
+  for (let i = 0; i < N * N; i++) {
+    const c = cur[i], o = was[i], x = i % N, y = (i / N) | 0; if (!c && !o || !shows(x, y, 1)) continue;
+    if (o && o !== c && q < 1) shown.push([o, x, y, 1 - q, 1]);
+    if (c) shown.push([c, x, y, o === c ? 1 : q, st && i === st.i && o !== c ? 1 + .28 * (1 - rfmEase(q)) : 1]);
+  }
+  const r = S * .47, R = rest ? Math.max(3, Math.round(r - .5)) : Math.ceil(r / 8) * 8, W1 = rfmSprite(1, R).width * (rest ? 1 : r / R);
+  const items = a.items && s.items.length ? s.items : null, mark = under => { if (!items) return; ctx.globalAlpha = calm ? 1 : Math.min(1, (u - s.itemsAt) / .3); rfmItems(ctx, items, cur, X, Y, S, under); ctx.globalAlpha = 1; };
+  mark(true);
+  for (const [c, x, y, al, z] of shown) { ctx.globalAlpha = al; const w = W1 * z, o = rest && z === 1 ? (W1 - 1) / 2 : w / 2; ctx.drawImage(rfmSprite(c, R), X(x) - o, Y(y) - o, w, w); }
+  ctx.globalAlpha = 1; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  const text = (t, x, y, size, color, weight = 700) => { ctx.font = `${weight} ${size}px ${UI_FONT}`; ctx.fillStyle = color; ctx.fillText(t, x, y + size * .36); };
+  if (st) {
+    for (const [i, no] of st.nums) if (shows(i % N, (i / N) | 0)) { const t = String(no); ctx.globalAlpha = i === st.i ? q : 1; text(t, X(i % N), Y((i / N) | 0), S * (t.length > 2 ? .37 : .47), cur[i] === 1 ? "#fff" : "#111"); }
+    ctx.globalAlpha = 1;
+    if (!st.nums.has(st.i) && !st.rings.has(st.i) && st.i >= 0 && cur[st.i] && !items) { ctx.globalAlpha = q; ctx.lineWidth = S * .075; ctx.strokeStyle = cur[st.i] === 1 ? "#fff" : "#1b1b1b"; ctx.beginPath(); ctx.arc(X(st.i % N), Y((st.i / N) | 0), S * .21, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+  }
+  mark(false);
+  ctx.restore();
+  if (st) for (const [i, g] of st.rings) {   // the grade's ring, closing in on the stone
+    const x = i % N, y = (i / N) | 0; if (!shows(x, y)) continue;
+    const at = s.steps.find(z => z.i === i && z.rings.has(i)).at, e = calm ? 1 : rfmEase((u - at - .1) / .3); if (e <= 0) continue;
+    ctx.globalAlpha = e; ctx.lineWidth = Math.max(1.5 * k, S * .105); ctx.strokeStyle = RFM_INK[g] || RFM_INK.ref; ctx.beginPath(); ctx.arc(X(x), Y(y), S * (.56 + .5 * (1 - e)), 0, 7); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.textAlign = "center";
+  const cs = Math.min(S * .5, Math.max(8 * k, Math.min(S * .32, 13 * k)));   // the letters and numbers along the top and the left, those of the lines shown
+  for (let i = 0; i <= last; i++) {
+    const f = z => Math.max(0, Math.min(1, 1 - Math.max(z - i, i - z - v[2]) * 3)), ax = f(v[0]), ay = f(v[1]);
+    if (ax > 0) { ctx.globalAlpha = ax; text(LETTERS[i], X(i), L.y + S * .24, cs, "rgba(70, 48, 14, .8)", 600); }
+    if (ay > 0) { ctx.globalAlpha = ay; text(String(N - i), L.x + S * .24, Y(i), cs, "rgba(70, 48, 14, .8)", 600); }
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function rfmItems(ctx, items, grid, X, Y, S, under) {   // the 그림 drawn on the figure (= rvItemsSvg); a mark on a stone taken since is drawn on the wood
+  const on = p => p[0] >= 0 && p[0] < N && p[1] >= 0 && p[1] < N ? grid[idx(p[0], p[1])] : 0, w1 = S / 26, base = ctx.globalAlpha;
+  const path = (pts, close) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); if (close) ctx.closePath(); };
+  const stroke = (w, color, al = 1) => { ctx.globalAlpha = base * al; ctx.lineWidth = w * w1; ctx.strokeStyle = color; ctx.stroke(); ctx.globalAlpha = base; };
+  const halo = w => stroke(w + 2.6, "#fff", .85), wood = (x, y, r, al = 1) => { ctx.save(); ctx.globalAlpha = base * al; ctx.fillStyle = "#e3bf7d"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); };
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const it of items) {
+    if ((it.k === "area") !== under) continue;
+    const st = it.p && Number.isInteger(it.p[0]) ? on(it.p) : 0, col = RVE_INK[it.c] || (st === 1 ? "#ffffff" : "#171a22"), x = it.p ? X(it.p[0]) : 0, y = it.p ? Y(it.p[1]) : 0;
+    if (it.k === "area") { ctx.globalAlpha = base * .26; ctx.fillStyle = RVE_INK[it.c] || "#2c5cf6"; ctx.fillRect(x - S / 2, y - S / 2, S, S); ctx.globalAlpha = base; }
+    else if (it.k === "dim") { if (st) wood(x, y, S * .5, .64); }
+    else if (it.k === "tr") { const r = S * .3; path([[x, y - r], [x - r * .866, y + r * .5], [x + r * .866, y + r * .5]], true); stroke(2.3, col); }
+    else if (it.k === "sq") { const r = S * .2; path([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]], true); stroke(2.3, col); }
+    else if (it.k === "cr") { ctx.beginPath(); ctx.arc(x, y, S * .23, 0, 7); stroke(2.3, col); }
+    else if (it.k === "ma") { const r = S * .19; ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); stroke(2.7, col); }
+    else if (it.k === "lb") {
+      if (st) { ctx.fillStyle = st === 1 ? "#1b1b1b" : "#fbfbfb"; ctx.beginPath(); ctx.arc(x, y, S * .42, 0, 7); ctx.fill(); } else wood(x, y, S * .36);
+      const z = S * (it.t.length > 1 ? .42 : .54); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.font = `800 ${z}px ${UI_FONT}`; ctx.fillStyle = col; ctx.fillText(it.t, x, y + z * .36);
+    } else if (it.k === "ar" || it.k === "ln") {
+      const ax = X(it.a[0]), ay = Y(it.a[1]), bx = X(it.b[0]), by = Y(it.b[1]), d = Math.hypot(bx - ax, by - ay), c = RVE_INK[it.c] || "#171a22"; if (d < 1) continue;
+      if (it.k === "ln") { path([[ax, ay], [bx, by]]); halo(3); stroke(3, c); continue; }
+      const ux = (bx - ax) / d, uy = (by - ay) / d, h = Math.min(S * .55, d * .5), hw = h * .5, tx = bx - ux * S * .1, ty = by - uy * S * .1, hx = tx - ux * h, hy = ty - uy * h;
+      const shaft = [[ax + ux * S * .12, ay + uy * S * .12], [hx + ux * 2 * w1, hy + uy * 2 * w1]], head = [[tx, ty], [hx - uy * hw, hy + ux * hw], [hx + uy * hw, hy - ux * hw]];
+      path(shaft); halo(3); path(head, true); halo(0); path(shaft); stroke(3, c); path(head, true); ctx.fillStyle = c; ctx.fill(); stroke(1, c);
+    } else if (it.k === "pen" || it.k === "hl") {
+      const pts = (it.pts.length > 1 ? it.pts : [it.pts[0], [it.pts[0][0] + .01, it.pts[0][1]]]).map(p => [X(p[0]), Y(p[1])]);
+      path(pts); if (it.k === "hl") stroke(26 * .56, RVE_INK[it.c] || "#f5c400", .4); else { halo(3); stroke(3, RVE_INK[it.c] || "#171a22"); }
+    } else if (it.k === "text") {
+      const z = S * 15 / 26; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = `800 ${z}px ${UI_FONT}`; ctx.lineWidth = 4 * w1; ctx.strokeStyle = "#fff"; ctx.strokeText(it.t, x, y + z * .36);
+      ctx.fillStyle = RVE_INK[it.c] || "#171a22"; ctx.fillText(it.t, x, y + z * .36);
+    }
+  }
+}
+let rfmWide = new Map();   // a letter's width at 100px (bold ones apart); emptied when the font has come
+function rfmLines(ctx, cs, w, size) {   // the page in lines of at most w: broken at spaces, a word longer than a line inside it
+  const wide = c => { const key = (c.b ? "b" : "") + c.ch; let x = rfmWide.get(key); if (x === undefined) { ctx.font = `${c.b ? 800 : 500} 100px ${UI_FONT}`; rfmWide.set(key, x = ctx.measureText(c.ch).width); } return x * size / 100; };
+  const lines = []; let line = [], lw = 0, word = [], ww = 0;
+  const next = () => { lines.push(line); line = []; lw = 0; };
+  const put = () => {
+    if (lw + ww > w && line.length) next();
+    for (const c of word) { if (!line.length && c.ch === " ") continue; if (lw + wide(c) > w && line.length) next(); line.push(c); lw += wide(c); }
+    word = []; ww = 0;
+  };
+  for (const c of cs) { if (c.ch === "\n") { put(); next(); continue; } if (c.ch === " ") put(); word.push(c); ww += wide(c); }
+  put(); if (line.length) lines.push(line);
+  return lines;
+}
+function rfmText(ctx, cs, x, y, w, h, size, min, lead = 1.6) {   // the page as big as fits (down to min) with its top at y → its height
+  let lines; for (;;) { lines = rfmLines(ctx, cs, w, size); if (lines.length * size * lead <= h || size <= min) break; size = Math.max(min, size - Math.max(.5, size * .04)); }
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  lines.forEach((ln, i) => {
+    let at = x; for (let a = 0; a < ln.length;) {
+      let z = a; while (z < ln.length && ln[z].b === ln[a].b && ln[z].c === ln[a].c) z++;
+      const t = ln.slice(a, z).map(c => c.ch).join(""); ctx.font = `${ln[a].b ? 800 : 500} ${size}px ${UI_FONT}`; ctx.fillStyle = RFM_TEXT[ln[a].c] || RFM_INK.ink;
+      ctx.fillText(t, at, y + i * size * lead + size * 1.12); at += ctx.measureText(t).width; a = z;
+    }
+  });
+  return lines.length * size * lead;
+}
+function rfmGraph(ctx, k, g, x, y, w, h, upTo, big) {   // the 승률 through the game: all of it pale, as far as move upTo in ink, the scenes come by as dots
+  const X = m => x + m / Math.max(1, g.last) * w, Y = v => y + (1 - v / 100) * h, c = g.curve, at = m => (c.find(p => p[0] >= m) || c[c.length - 1])[1];
+  const trace = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); };
+  const past = c.filter(p => p[0] <= upTo);
+  ctx.lineWidth = k; ctx.strokeStyle = "#e5e4e0"; for (const v of big ? [100, 50, 0] : [50]) { ctx.beginPath(); ctx.moveTo(x, Y(v)); ctx.lineTo(x + w, Y(v)); ctx.stroke(); }
+  if (!big) { trace(c); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = "#d3d1cb"; ctx.stroke(); }
+  if (past.length > 1) {
+    trace(past); ctx.lineTo(X(past[past.length - 1][0]), Y(0)); ctx.lineTo(X(past[0][0]), Y(0)); ctx.closePath(); ctx.fillStyle = "rgba(21, 23, 28, .07)"; ctx.fill();
+    trace(past); ctx.lineJoin = "round"; ctx.lineWidth = (big ? 2.2 : 1.8) * k; ctx.strokeStyle = RFM_INK.ink; ctx.stroke();
+  }
+  for (const d of [...g.dots].sort((a, b) => (b.alt ? 1 : 0) - (a.alt ? 1 : 0))) if (d.k <= upTo) { ctx.beginPath(); ctx.arc(X(d.k), Y(at(d.k)), (big ? 5 : 3.6) * k, 0, 7); ctx.fillStyle = RFM_INK[d.grade] || RFM_INK.mistake; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = "#fff"; ctx.stroke(); }
+}
+function rfmPanel(ctx, L, a, film, calm) {
+  const {s, u, p, mv} = a, {k, px: x, pw: w, fs} = L, bottom = L.py + L.ph, put = (t, at, y, size, weight, color) => { ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = `${weight} ${size}px ${UI_FONT}`; ctx.fillStyle = color; ctx.fillText(t, at, y + size); return ctx.measureText(t).width; };
+  const chars = (t, b, c = "") => [...t].map(ch => ({ch, b, c})), fade = (at, d = .3) => calm ? 1 : Math.max(0, Math.min(1, (u - at) / d));
+  let y = L.py;
+  if (s.kind === "intro") {
+    ctx.globalAlpha = fade(.1, .5);
+    put("복기 리포트", x, y, fs * 1.9, 800, RFM_INK.ink); y += fs * 3.1;
+    for (const [c, name] of [[1, film.black], [2, film.white]]) {
+      const r = fs * .42, cy = y + fs * .66; ctx.beginPath(); ctx.arc(x + r, cy, r, 0, 7); ctx.fillStyle = c === 1 ? "#1b1b1b" : "#fff"; ctx.fill(); if (c === 2) { ctx.lineWidth = Math.max(1, fs * .08); ctx.strokeStyle = "#333"; ctx.stroke(); }
+      y += rfmText(ctx, chars(name, true), x + fs * 1.3, y - fs * .16, w - fs * 1.3, fs * 1.8, fs * 1.15, 10 * k, 1.35) + fs * .25;
+    }
+    rfmText(ctx, chars(film.meta, false).map(c => ({...c, c: "muted"})), x, y + fs * .3, w, fs * 3, fs * .82, 9 * k, 1.45);
+    ctx.globalAlpha = 1; return;
+  }
+  put(s.kicker, x, y, fs * .82, 700, RFM_INK.muted); y += fs * 1.45;
+  const pill = s.kind === "scene" && u >= s.pillAt;
+  if (s.kind === "run" || s.kind === "scene") {
+    const z = fs * 1.7, tw = put(`${mv}수`, x, y, z, 800, RFM_INK.ink);
+    if (pill) {   // 흑의 실수
+      const e = fade(s.pillAt), [bg, ink] = RFM_PILL[s.grade] || RFM_PILL.mistake, f = fs * .82, h = f * 1.95; ctx.font = `750 ${f}px ${UI_FONT}`;
+      const pw = ctx.measureText(s.pill).width + f * 1.7, cx = x + tw + fs * .6 - (1 - rfmEase(e)) * fs * .5, cy = y + z * .64 - h / 2;
+      ctx.globalAlpha = e; ctx.beginPath(); ctx.roundRect(cx, cy, pw, h, h / 2); ctx.fillStyle = bg; ctx.fill(); put(s.pill, cx + f * .85, cy + h / 2 - f * .64, f, 750, ink); ctx.globalAlpha = 1;
+    }
+    y += z * 1.32;
+  } else if (s.kind === "end") { put(s.title, x, y, fs * 1.7, 800, RFM_INK.ink); y += fs * 2.6; }
+  else if (s.title || s.tag) y += rfmText(ctx, [...chars(s.title, true), ...(s.title && s.tag ? chars("  ", true) : []), ...chars(s.tag, true, "blue")], x, y, w, fs * 3.4, fs * 1.2, 11 * k, 1.35) + fs * .3;
+  y += fs * .35;
+  const g = film.graph, legend = (gx, gy) => {
+    let lx = gx + put(g.label, gx, gy, fs * .74, 650, RFM_INK.muted) + fs; if (s.kind !== "end") return;
+    for (const [d, t] of [...RVE_GRADES, ["ref", "참고도"]]) if (g.dots.some(o => o.grade === d)) { ctx.beginPath(); ctx.arc(lx + fs * .25, gy + fs * .48, fs * .22, 0, 7); ctx.fillStyle = RFM_INK[d]; ctx.fill(); lx += fs * .62 + put(t, lx + fs * .62, gy, fs * .74, 600, RFM_INK.muted) + fs * .8; }
+  };
+  if (s.kind === "end") {
+    if (g) { const e = calm ? 1 : rfmEase((u - .4) / 1.8), h = Math.max(0, Math.min(bottom - y - fs * 1.6, w * .42)); legend(x, y); if (h > 30 * k) rfmGraph(ctx, k, g, x + 5 * k, y + fs * 1.6, w - 10 * k, h - 6 * k, e * g.last, true); }
+    return;
+  }
+  let room = bottom - y;
+  if (g && L.wide && L.ph > 430 * k) {   // room under the words: where in the game this is
+    const h = Math.min(L.ph * .17, 120 * k), gy = bottom - h; legend(x, gy - fs * 1.35); rfmGraph(ctx, k, g, x + 5 * k, gy, w - 10 * k, h, mv, false); room -= h + fs * 2.2;
+  }
+  if (p >= 0) { const at = s.pages[p].at, e = fade(at); ctx.globalAlpha = e; rfmText(ctx, s.pages[p].cs, x, y + (1 - rfmEase(e)) * 6 * k, w, room, fs, 11 * k); ctx.globalAlpha = 1; }
+}
+RFM_TEXT.muted = RFM_INK.muted;
+function rfmDraw(ctx, W, H, k, film, t, calm = false) {
+  const L = rfmLayout(W, H, k), a = rfmAt(film, t);
+  ctx.globalAlpha = 1; ctx.fillStyle = RFM_INK.paper; ctx.fillRect(0, 0, W, H);
+  rfmBoard(ctx, L, a, calm); rfmPanel(ctx, L, a, film, calm);
+  return a;
+}
+
+// The player
+let rfm = null;   // while it is open: {film, t, on (playing), at (the last frame's clock), raf, drawn, W, H, k, held: playing before the bar was taken}
+const RFM_SPEEDS = [1, 1.25, 1.5, 2, .75], rfmPrefs = {speed: 1, sound: true};
+try { const p = JSON.parse(localStorage.getItem("kgv.film") || "{}"); if (RFM_SPEEDS.includes(p.speed)) rfmPrefs.speed = p.speed; if (p.sound === false) rfmPrefs.sound = false; } catch { /* not ours */ }
+const rfmClock = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const rfmCalm = matchMedia("(prefers-reduced-motion: reduce)");
+function rfmOpen() {
+  if (!rve || !rvState || rfm) return;
+  if (!rveScenes().length) { rveSay("영상으로 볼 장면이 없습니다"); return; }
+  const film = rfmBuild();
+  rfm = {film, t: 0, on: false, at: 0, raf: 0, drawn: "", W: 0, H: 0, k: 1, held: false};
+  $("rfmTitle").textContent = rve.title;
+  $("rfmTicks").innerHTML = film.marks.map(m => m.grade ? `<i class="${m.grade}" style="left:${(m.t / film.dur * 100).toFixed(2)}%"></i>` : "").join("");
+  $("rfmSeek").max = film.dur; $("rfmEnd").textContent = rfmClock(film.dur); $("rfmFull").hidden = !document.fullscreenEnabled;
+  $("rveFilm").hidden = false; $("reviewDoc").inert = true;
+  history.pushState({kgvReview: "film"}, "");
+  rfmSize(); rfmPrefsShow(); rfmPlayPause(true); $("rfmPlay").focus({preventScroll: true});
+  // the web font comes in pieces, by the letters used: ask for all of the film's, then measure and draw again
+  const words = [...new Set(film.shots.flatMap(s => [s.kicker, s.title, s.tag, s.pill, ...s.pages.map(p => p.cs.map(c => c.ch).join(""))]).concat(film.black, film.white, film.meta, film.graph ? film.graph.label : "", "복기 리포트 0123456789수악실좋은참고도" + LETTERS).join(""))].join("");
+  const me = rfm; Promise.all([500, 700, 800].map(w => document.fonts.load(`${w} 20px ${UI_FONT}`, words))).catch(() => {}).then(() => { rfmWide = new Map(); if (rfm === me) { me.drawn = ""; rfmPaint(); } });
+}
+function rfmClose(fromBack = false) {
+  if (!rfm) return;
+  cancelAnimationFrame(rfm.raf); rfm = null; rfmAwake(false);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  $("rveFilm").hidden = true; $("reviewDoc").inert = false;
+  if (!fromBack && history.state && history.state.kgvReview === "film") history.back();
+  $("rvFilm").focus({preventScroll: true});
+}
+function rfmSize() {
+  const c = $("rfmCanvas"), b = $("rfmStage"), w = b.clientWidth, h = b.clientHeight; if (!rfm || !w || !h) return;
+  const k = Math.min(devicePixelRatio || 1, 3, Math.sqrt(5e6 / (w * h)));   // at most 5M dots a frame
+  Object.assign(rfm, {k, W: Math.round(w * k), H: Math.round(h * k), drawn: ""});
+  c.width = rfm.W; c.height = rfm.H; rfmPaint();
+  const L = rfmLayout(rfm.W, rfm.H, k); $("rveFilm").style.setProperty("--w", Math.round((L.wide ? L.px + L.pw - L.x : Math.max(L.B, Math.min(rfm.W, 480 * k))) / k) + "px");   // the bar as wide as the picture
+}
+function rfmPaint() {   // the moment it is at, on the canvas (when it looks different from the one there) and on the bar
+  const a = rfmAt(rfm.film, rfm.t), key = rfmStill(rfm.film, a);
+  if (!key || key !== rfm.drawn) rfmDraw($("rfmCanvas").getContext("2d", {alpha: false}), rfm.W, rfm.H, rfm.k, rfm.film, rfm.t, rfmCalm.matches);
+  rfm.drawn = key;
+  const s = $("rfmSeek"), now = rfmClock(rfm.t); s.value = rfm.t; s.style.setProperty("--p", rfm.t / rfm.film.dur);
+  if ($("rfmNow").textContent !== now) { $("rfmNow").textContent = now; s.setAttribute("aria-valuetext", `${now} / ${rfmClock(rfm.film.dur)}`); }
+}
+function rfmTick(clock) {
+  if (!rfm || !rfm.on) return;
+  const from = rfm.t; rfm.t = Math.min(rfm.film.dur, from + Math.min(.25, (clock - rfm.at) / 1000) * rfmPrefs.speed); rfm.at = clock;
+  const hit = rfm.film.hits.filter(h => h.t > from && h.t <= rfm.t).pop(); if (hit) rfmClick(hit.taken);
+  rfmPaint();
+  if (rfm.t >= rfm.film.dur) { rfmPlayPause(false); return; }
+  rfm.raf = requestAnimationFrame(rfmTick);
+}
+function rfmPlayPause(on = !rfm.on) {
+  if (on && rfm.t >= rfm.film.dur) rfm.t = 0;   // played through: from the start again
+  rfm.on = on; cancelAnimationFrame(rfm.raf); rfmAwake(on);
+  $("rfmPlay").classList.toggle("on", on); $("rfmPlay").setAttribute("aria-label", on ? "멈춤" : "재생");
+  if (on) { rfm.at = performance.now(); rfm.raf = requestAnimationFrame(rfmTick); if (rfmPrefs.sound) { try { ensureAudioCtx(); soundDecode("stone"); soundDecode("capture"); } catch { /* no audio here */ } } }
+}
+function rfmSeek(t) { rfm.t = Math.max(0, Math.min(rfm.film.dur, t)); rfm.at = performance.now(); rfmPaint(); }
+function rfmJump(d) {   // to the next scene, or back to this one's start (a second time: the one before)
+  const ms = rfm.film.marks.map(m => m.t); rfmSeek(d > 0 ? ms.find(t => t > rfm.t + .05) ?? rfm.film.dur : [...ms].reverse().find(t => t < rfm.t - 2) ?? 0);
+}
+function rfmClick(taken) {   // 돌 소리 — the film's own switch (꾸미기's is off unless chosen on KataGo Cloud)
+  if (!rfmPrefs.sound || document.hidden) return;
+  try { const A = ensureAudioCtx(); Promise.all([soundDecode("stone"), taken ? soundDecode("capture") : null]).then(([s, c]) => { if (rfm && rfm.on) scheduleStoneAudio(A, s, c, taken, true); }); } catch { /* no audio here */ }
+}
+let rfmLock = null;
+async function rfmAwake(on) {   // a phone's screen stays on while it plays
+  try { if (!on) { const l = rfmLock; rfmLock = null; if (l) await l.release(); } else if (!rfmLock && navigator.wakeLock) { const l = await navigator.wakeLock.request("screen"); if (rfm && rfm.on) rfmLock = l; else await l.release(); } } catch { /* not allowed: the screen goes off as usual */ }
+}
+function rfmPrefsShow() {
+  $("rfmSpeed").textContent = `${rfmPrefs.speed}배속`; $("rfmSound").classList.toggle("off", !rfmPrefs.sound); $("rfmSound").setAttribute("aria-pressed", String(rfmPrefs.sound));
+  try { localStorage.setItem("kgv.film", JSON.stringify(rfmPrefs)); } catch { /* private window */ }
+}
+function rfmKey(e) {   // Space 재생·멈춤, ← → 5초, Shift+← → 장면, Esc 닫기
+  if (e.key === "Escape") rfmClose();
+  else if (e.key === " " && !e.target.matches("button")) rfmPlayPause();
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const d = e.key === "ArrowLeft" ? -1 : 1; if (e.shiftKey) rfmJump(d); else rfmSeek(rfm.t + d * 5); }
+  else return;
+  e.preventDefault();
+}
+$("rvFilm").onclick = rfmOpen;
+$("rfmClose").onclick = () => rfmClose();
+$("rfmPlay").onclick = () => rfmPlayPause();
+$("rfmCanvas").onclick = () => { if (rfm) rfmPlayPause(); };
+$("rfmPrev").onclick = () => rfmJump(-1);
+$("rfmNext").onclick = () => rfmJump(1);
+$("rfmSpeed").onclick = () => { rfmPrefs.speed = RFM_SPEEDS[(RFM_SPEEDS.indexOf(rfmPrefs.speed) + 1) % RFM_SPEEDS.length]; rfmPrefsShow(); };
+$("rfmSound").onclick = () => { rfmPrefs.sound = !rfmPrefs.sound; rfmPrefsShow(); };
+$("rfmFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else $("rveFilm").requestFullscreen().catch(() => {}); };
+$("rfmSeek").oninput = ev => { if (!rfm) return; if (rfm.on) { rfm.held = true; rfmPlayPause(false); } rfmSeek(+ev.target.value); };   // held still while the bar is moved
+$("rfmSeek").onchange = () => { if (rfm && rfm.held) { rfm.held = false; rfmPlayPause(true); } };
+new ResizeObserver(() => { if (rfm) rfmSize(); }).observe($("rfmStage"));
+document.addEventListener("visibilitychange", () => { if (document.hidden && rfm && rfm.on) rfmPlayPause(false); });
+addEventListener("popstate", ev => { if (rfm && !(ev.state && ev.state.kgvReview === "film")) rfmClose(true); });
 
 // ------------------------------------------------------------------ analysis helpers (Lizzie conventions: side-to-move %)
 function candidates(node, shown = false) {
