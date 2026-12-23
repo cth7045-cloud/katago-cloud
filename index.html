@@ -160,6 +160,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <section class="livecard hidden" id="dashLive">
         <span class="k" id="dashLiveHead"></span>
         <span class="v" id="dashLiveBig"></span>
+        <span class="eta hidden" id="dashEta"></span>
         <div class="timeline hidden" id="dashSteps"><i></i><i></i><i></i></div>
         <div class="timeline-l hidden" id="dashStepNames"><span>GPU 빌리기·부팅</span><span>KataGo 설치·검증</span><span>분석 준비 완료</span></div>
         <span class="s" id="dashLiveNote"></span>
@@ -221,6 +222,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
           <div class="step" id="step2">KataGo 설치·검증</div>
           <div class="step" id="step3">분석 준비 완료</div>
         </div>
+        <b class="step-eta hidden" id="sessionEta"></b>
         <div class="muted small" id="sessionProgress"></div>
         <div class="row notify-row hidden" id="notifyRow">
           <span class="small muted grow">다른 탭에 가 있어도 준비되면 알려 드립니다.</span>
@@ -1391,7 +1393,7 @@ async function refreshNow(light) {
   if (session && modalSession()) stopModalForGpu();
   showLocalSession(); showModalSession();
   updateAnalysisLinks();
-  dashShow();
+  dashShow(); prepShow();
   watchReady(s && s[0]);
   batchShow();
   // GPU use: one line per session (its per-minute charges add up to charged_krw)
@@ -1648,6 +1650,55 @@ $("noticeBox").addEventListener("toggle", () => {
   markNotices(ids).then(() => { $("noticeBadge").classList.add("hidden"); $("noticeCard").classList.add("hidden");
     $("noticeNote").textContent = notices.length ? `최근 ${noticeDay(notices[0].created_at)}` : "공지가 없습니다"; });
 });
+// ------------------------------------------------------------------ 준비 중 남은 시간 (user 2026-12-23)
+// How long a rental takes to get ready, from 45 days of members' rentals (572): boot 45 s and setup 15 s fit what was left
+// at each moment (half were ready 51 s after renting, three in four after 73 s); a machine new to a 4-card GPU gets the
+// small image and downloads its libraries first (40 + 45 s, then by the speed of the "(230/1149MB)" it reports). A
+// machine's own past boots predicted no better than these. The three bars fill with it and never go back.
+const isPrep = (s) => !!s && ["creating", "booting", "setup"].includes(s.status);
+let prep = null, clockOff = null, clockAsked = false;
+function askClock() {   // a computer whose clock is wrong by minutes: the server's time from our own site's Date header, asked first
+  if (clockAsked) return;
+  clockAsked = true;
+  const t0 = Date.now();
+  fetch("config.js", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout?.(2000) }).then((r) => {
+    const off = Date.parse(r.headers.get("date") || "") + 500 - (t0 + Date.now()) / 2;
+    return Math.abs(off) > 3000 ? off : 0;
+  }).catch(() => 0).then((off) => { clockOff = off; prepShow(); });
+}
+function prepLook(s) {   // { left: seconds, text, fill: [boot bar, setup bar] 0..1 }
+  const now = Date.now() + clockOff, slim = /base/.test(s.image || ""), BOOT = slim ? 40 : 45, SETUP = slim ? 45 : 15;
+  if (prep?.id !== s.id) prep = { id: s.id, fill: [0, 0] };
+  const sec = (t) => Math.max(0, (now - new Date(t).getTime()) / 1000);
+  let left, over;   // over: seconds past the usual time of this step
+  if (s.status !== "setup") {
+    const e = sec(s.created_at);
+    left = Math.max(0, BOOT - e) + SETUP; over = e - BOOT;
+    prep.fill[0] = Math.max(prep.fill[0], over < 0 ? .85 * e / BOOT : .97 - .12 / (1 + over / 30));
+  } else {
+    const e = sec(s.setup_started_at || s.created_at), m = /\((\d+)\/(\d+)MB\)/.exec(s.progress || "");
+    if (m && m[0] !== prep.part) { prep.part = m[0]; prep.end = +m[1] >= 50 && e > 5 ? e + e * (m[2] - m[1]) / m[1] + 12 : 0; }
+    const total = prep.end || SETUP;
+    left = Math.max(0, total - e); over = e - total;
+    prep.fill = [1, Math.max(prep.fill[1], over < 0 ? .85 * e / total : .97 - .12 / (1 + over / 30))];
+  }
+  const half = Math.round(left / 30);   // a minute or more: to the half minute
+  const text = over > (s.status === "setup" ? 10 : 0) ? "조금 더 걸리고 있습니다" : left < 8 ? "곧 준비됩니다"
+    : left <= 57 ? `약 ${Math.ceil(left / 5) * 5}초 남음` : `약 ${Math.floor(half / 2)}분${half % 2 ? " 30초" : ""} 남음`;
+  return { text, fill: prep.fill };
+}
+const setText = (el, t) => { if (el.dataset.t !== t) { el.dataset.t = t; el.textContent = t; } };   // the translator reads each change
+function prepShow() {   // both cards, each second while a GPU gets ready
+  const prepping = isPrep(session), on = prepping && clockOff != null;
+  if (prepping) askClock();
+  $("sessionEta").classList.toggle("hidden", !on); $("dashEta").classList.toggle("hidden", !on);
+  if (!on) { prep = null; return; }
+  const { text, fill } = prepLook(session);
+  setText($("sessionEta"), text); setText($("dashEta"), text);
+  fill.forEach((f, i) => { for (const el of [$("step" + (i + 1)), $("dashSteps").children[i]]) el.style.setProperty("--p", `${(f * 100).toFixed(1)}%`); });
+}
+setInterval(() => { if (isPrep(session) && document.visibilityState === "visible") prepShow(); }, 1000);
+
 // ------------------------------------------------------------------ 홈 현황판의 GPU 카드 · 다른 화면의 실시간 알약 (2026-10-05)
 let gpuState = "", curPage = "hubView", prevActiveSessionId = undefined;
 const isFreeSession = (s) => !!s && Number(s.price_krw_per_hour) === 0 && !(Number(s.charged_krw) > 0);

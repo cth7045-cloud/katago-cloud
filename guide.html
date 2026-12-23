@@ -265,7 +265,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
       </div>
       <h3>준비 과정</h3>
       <div class="duo">
-        <figure class="fig"><img src="guide/gpu-setup.webp" width="700" height="778" alt="준비 중인 GPU 카드: 빌리기·부팅, 설치·검증, 준비 완료 세 단계" loading="lazy"><figcaption>세 단계가 차례로 채워집니다</figcaption></figure>
+        <figure class="fig"><img src="guide/gpu-setup.webp" width="700" height="842" alt="준비 중인 GPU 카드: 빌리기·부팅, 설치·검증, 준비 완료 세 단계" loading="lazy"><figcaption>세 단계가 차례로 채워지고, 남은 시간이 보입니다</figcaption></figure>
         <figure class="fig"><img src="guide/gpu-ready.webp" width="700" height="778" alt="준비된 GPU 카드: 분석 화면 열기와 GPU 종료 버튼" loading="lazy"><figcaption>준비되면 <b>분석 화면 열기</b>가 나타납니다</figcaption></figure>
       </div>
       <p>기다리는 동안 다른 앱에 가 있어도 됩니다. 알림을 켜 두면 준비가 끝날 때 알려 줍니다(<a href="#app">앱 설치·알림</a>). 준비하는 동안은 요금이 들지 않습니다.</p>
@@ -274,7 +274,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
           <li>지금 빌릴 수 있는 GPU 가운데 가격에 비해 성능·안정성이 좋은 것만 추려 보여 줍니다.</li>
           <li><b>VRAM</b>은 그래픽카드 메모리입니다. 목록의 GPU는 모두 KataGo에 충분합니다. PC 화면에는 <b>CPU</b> 칸도 보입니다.</li>
           <li>큰 모델일수록 한 수를 더 정확하게 보지만, 1초에 보는 수(visits/s)가 줄어듭니다.</li>
-          <li>처음 쓰는 서버를 고르면, 같은 GPU 중 시간당 10원 이내로 비싼 <b>써 본 서버</b>가 있을 때 그쪽을 빌립니다(더 빨리 켜짐).</li>
+          <li>처음 쓰는 서버나 켜지는 데 오래 걸리는 서버를 고르면, 같은 GPU 중 시간당 10원 이내로 비싼 <b>빨리 켜지는 서버</b>가 있을 때 그쪽을 빌립니다.</li>
           <li>고른 GPU를 다른 사람이 먼저 빌려 가면 같은 GPU 중 시간당 10원까지 비싼 것을 자동으로 대신 빌립니다(최대 4대 시도). 그래도 없으면 "먼저 빌려 갔다"는 안내가 뜨고 요금은 나가지 않습니다.</li>
           <li>문제가 있었던 서버는 한동안 목록에서 빠집니다(빌리지 못한 서버는 1시간, 준비에 실패한 서버는 하루에서 길게는 30일).</li>
           <li>한 계정은 한 번에 GPU 하나만 씁니다. 쓰는 동안 <b>GPU</b> 화면에 내 GPU 카드와 쓴 시간·요금이 보입니다.</li>
@@ -832,7 +832,7 @@ details.more .table-wrap { margin: 4px 0 8px; }
     <section id="faq" class="faq">
       <h2>자주 묻는 질문</h2>
       <details><summary>"분석 화면 열기"가 안 나타나요.</summary><div>
-        <p>보통 1~2분 걸립니다. ⚡가 붙은 GPU가 더 빠르고, 처음 쓰는 서버는 1~2분 더 걸릴 수 있습니다. 너무 오래 걸리면 GPU가 스스로 꺼지고 "실패"로 표시되며 요금은 자동으로 돌려드립니다. 다른 GPU로 다시 시작하세요.</p></div></details>
+        <p>보통 1~2분 걸립니다. 처음 쓰는 서버는 조금 더 걸릴 수 있습니다. 4분쯤 지나도 준비되지 않으면 GPU가 스스로 꺼지고 "실패"로 표시되며 요금은 자동으로 돌려드립니다. 다른 GPU로 다시 시작하세요.</p></div></details>
       <details><summary>연결이 끊겼다고 나와요.</summary><div>
         <p>폰 화면이 꺼지거나 네트워크가 바뀌면 잠깐 끊겼다가 자동으로 다시 붙습니다. 계속 끊겨 있으면 <b>GPU 대여</b> 화면에서 GPU가 아직 "사용 가능"인지 보세요. 10분 동안 쓰지 않아 자동으로 꺼졌을 수 있습니다.</p></div></details>
       <details><summary>분석이 느려요.</summary><div>
