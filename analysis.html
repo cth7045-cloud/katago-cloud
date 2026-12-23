@@ -868,6 +868,7 @@ button.primary:hover { background: var(--blue-deep); }
 .rv-note .rv-notes { color: #8a92a5; font-size: 12px; }
 .rv-msg { color: var(--muted); font-size: 13px; }
 .rv-msg:empty { display: none; }
+.rv-msg a { display: inline-block; margin-left: 8px; padding: 6px 0; color: var(--blue); font-weight: 600; white-space: nowrap; }
 .rv-pdf { position: fixed; left: -30000px; top: 0; width: 720px; background: #fff; pointer-events: none; }
 .rv-pdf .rv-page { width: auto !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; font-size: 14px; }
 .rv-pdf .rv-page h1 { font-size: 34px; }
@@ -1060,6 +1061,7 @@ body.rve-on #saveMine { display: none !important; }
   .rv-main .rv-fh, .rv-refs.n1 .rv-fh { margin-bottom: -6px; } .rv-refs { row-gap: 28px !important; }
   .rv-flow > .w { display: none; } .rv-flow > .s { display: block; } .rv-pdf .rv-flow > .w { display: block; } .rv-pdf .rv-flow > .s { display: none; }
   .rv-bar { gap: 8px; } .rv-bar .rv-msg:empty, #rvPrint span { display: none; }
+  .rv-bar .rv-msg:has(a) { order: 1; flex-basis: 100%; margin: -6px 0 -4px; }
   .rv-bar > b { display: none; }
   .rv-sum th, .rv-sum td, .rv-list th, .rv-list td { padding: 7px 5px; }
   .rv-bar .seg { min-width: 124px; }
@@ -7591,13 +7593,31 @@ async function rvFontCSS() {
   const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
   return (rvFont = `@font-face{font-family:'SUIT Variable';font-weight:100 900;src:url(${data}) format('woff2');}`);
 }
+// An app's own browser (user report 2026-12-23: a member who opened the report inside KakaoTalk got no file, though the page said
+// 'PDF를 저장했습니다'): KakaoTalk, Naver, Instagram … show the site in a WebView, which can't keep a file made on the page (blob:) —
+// on Android it says it is downloading and saves nothing (Kakao DevTalk 146696). It does keep one sent from an https address as an
+// attachment (146168), so there the PDF goes up to the member's own folder of the private bucket 'pdf' (DB 20261223d, removed after
+// an hour) and its signed address is opened. The file's name is plain ASCII: KakaoTalk refuses others (139570).
+const KAKAO_APP = /KAKAOTALK/i.test(navigator.userAgent);
+const IN_APP = KAKAO_APP || /; wv\)|NAVER\(inapp|Instagram|FBAN|FBAV/i.test(navigator.userAgent)
+  || (/iPhone|iPad|iPod/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent) && navigator.standalone !== true);
+async function rvPdfHand(c, blob, name) {   // → the signed address (an hour), being downloaded
+  const {data: {session}} = await c.auth.getSession(), path = `${session.user.id}/${crypto.randomUUID()}.pdf`, box = c.storage.from("pdf");
+  const up = await box.upload(path, blob, {contentType: "application/pdf"});
+  if (up.error) throw up.error;
+  const {data, error} = await box.createSignedUrl(path, 3600, {download: name});
+  if (error) throw error;
+  location.href = data.signedUrl;   // an attachment: the report stays
+  return data.signedUrl;
+}
 async function rvPdf() {
   if (rvPdfBusy || !rvState) return;
   rvPdfBusy = true; $("rvPrint").disabled = true;
   const say = t => { $("rvMsg").textContent = t; return ++rvMsgNo; }, box = document.createElement("div");
-  let done = 0;
+  let done = 0, client = null;
   try {
     say("PDF 만드는 중…");
+    if (IN_APP && !(client = await mineClient())) throw new Error("앱 안의 브라우저에서는 로그인해야 받을 수 있습니다");
     const [hti, {jsPDF}] = await Promise.all(RV_PDF_LIBS.map(u => import(u)));
     box.className = "rv-pdf"; box.setAttribute("aria-hidden", "true");
     box.innerHTML = rve ? rveHtml(false) : $("rvPages").innerHTML;   // 편집 중: as members would get it
@@ -7646,13 +7666,22 @@ async function rvPdf() {
     }
     const tr = window.kgvLang && typeof kgvLang.t === "function" ? kgvLang.t : x => x, i = root.info;
     const name = [tr("복기 리포트"), i.PB || i.PW ? `${i.PB || "?"} vs ${i.PW || "?"}` : "", i.DT || ""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g, " ").trim();
-    pdf.save(name + ".pdf");
-    done = say("PDF를 저장했습니다");
+    if (client) {
+      say("PDF 받을 준비 중…");
+      const url = await rvPdfHand(client, pdf.output("blob"), `${REVIEW_SITE ? "baduk-review" : "katago-review"}-${(/\d{4}-\d\d-\d\d/.exec(i.DT) || [new Date().toLocaleDateString("sv-SE")])[0]}.pdf`);
+      done = say("PDF 받기를 시작했습니다");
+      for (const [t, href] of [["다시 받기", url], ...(KAKAO_APP ? [["다른 브라우저로 받기", "kakaotalk://web/openExternal?url=" + encodeURIComponent(url)]] : [])]) {
+        const a = document.createElement("a"); a.href = href; a.textContent = t; $("rvMsg").append(" ", a);
+      }
+    } else {
+      pdf.save(name + ".pdf");
+      done = say("PDF를 저장했습니다");
+    }
   } catch (err) {
     say(`PDF를 만들지 못했습니다: ${err && err.message || err}`);
   } finally {
     box.remove(); rvPdfBusy = false; $("rvPrint").disabled = false;
-    if (done) setTimeout(() => { if (rvMsgNo === done) $("rvMsg").textContent = ""; }, 4000);   // unless something else was said since
+    if (done) setTimeout(() => { if (rvMsgNo === done) $("rvMsg").textContent = ""; }, client ? 3300000 : 4000);   // unless something else was said since; the links in it work for an hour
   }
 }
 // Back (user 2026-11-16 "판으로 보기 누른 뒤 뒤로가기 누르면 화면을 아예 나가버리는데 다시 복기 리포트 화면으로"): opening the
