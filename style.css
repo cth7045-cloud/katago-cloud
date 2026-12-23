@@ -1103,8 +1103,28 @@ dialog.tut:focus { outline: none; }
   .us-tag.local { background: #143324; color: #4fd08a; }
 }
 
-/* 복기 요청 화면(.rq-*, 2026-12-03~)은 2026-12-21에 바둑 복기 사이트로 옮김 — review/review.css. 한국어 화면에서만 보이던 표시
-   (data-ko-only)도 쓰는 곳이 없어져 뺌 */
+/* 복기 요청 화면(.rq-*, 2026-12-03~)은 2026-12-21에 바둑 복기 사이트로 옮김 — review/review.css */
+/* ---------- 바둑 복기 신규 오픈 카드 (첫 화면·홈 맨 아래, 2026-12-23). 복기는 한국어로만 하므로 다른 언어에서는 숨김: i18n.js가 html lang을 바꾸면 이 표시가 붙은 곳이 숨음 */
+html:not([lang="ko"]) [data-ko-only] { display: none !important; }
+.promo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 44%); margin-top: 22px; border-radius: 24px; overflow: hidden; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.promo:hover { text-decoration: none; }
+.promo:hover .btn { background: var(--blue-deep); }
+.promo-copy { display: flex; flex-direction: column; align-items: flex-start; padding: 26px; }
+.promo-tag { padding: 2px 10px; border-radius: 999px; background: #e8393d; color: #fff; font-size: 12.5px; font-weight: 800; }
+.promo b { margin-top: 12px; font-size: 24px; font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+.promo-s { margin-top: 8px; color: var(--muted); font-size: 14.5px; line-height: 1.55; word-break: keep-all; }
+.promo-pr { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 14px 0 18px; font-size: 15px; }
+.promo-pr i { margin-left: 4px; font-style: normal; font-weight: 800; }
+.promo .btn { margin-top: auto; }
+.promo-pic { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 0 50%; }
+@media (max-width: 760px) { .promo-pic { object-position: 25% 50%; } }   /* 그림 칸이 좁고 길 때: 표시한 돌이 가운데 오게 */
+@media (max-width: 640px) {
+  .promo { grid-template-columns: minmax(0, 1fr); border-radius: 22px; }
+  .promo-pic { order: -1; height: auto; aspect-ratio: 20 / 9; object-position: 0 18%; }
+  .promo-copy { padding: 18px; align-items: stretch; }
+  .promo-tag { align-self: flex-start; }
+  .promo b { font-size: 22px; }
+}
 /* ---------- 1:1 문의 (#support, 2026-12-21) */
 .tabnav .tn.unread .tn-ico::after { content: ""; position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--panel); }
 .pill.new { background: color-mix(in srgb, var(--blue) 14%, var(--panel)); color: var(--blue); }

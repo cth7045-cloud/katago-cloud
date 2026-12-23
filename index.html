@@ -93,6 +93,18 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
         <button class="primary" type="button" data-install>설치</button>
       </div>
       <div class="panel install-card hidden" data-pcapp></div>
+      <!-- 바둑 복기 신규 오픈 (2026-12-23 사용자 "메인화면 맨 아래에 복기사이트로 이동할 수 있는 링크와 신규오픈 홍보카드를 추가해줘"): 로그인 전 첫 화면과 홈의 맨 아래에
+           같은 카드. 복기는 한국어로만 하므로 한국어 화면에서만(data-ko-only). 요금은 DB review_price·review/index.html과 같게 -->
+      <a class="promo" href="https://baduk-review.onrender.com/" target="_blank" rel="noopener" data-ko-only>
+        <span class="promo-copy">
+          <span class="promo-tag">신규 오픈</span>
+          <b>타이젬·한큐 8~9단의<br>복기 리포트</b>
+          <span class="promo-s">내 기보 한 판을 요청하면 1~3일 안에 완성됩니다. KataGo Cloud 계정과 잔액을 그대로 씁니다.</span>
+          <span class="promo-pr"><span>간단 복기 <i>2,000원</i></span><span>상세 복기 <i>5,000원</i></span></span>
+          <span class="btn primary">바둑 복기로 이동</span>
+        </span>
+        <img class="promo-pic" src="review/promo.webp" width="1080" height="720" alt="" loading="lazy">
+      </a>
     </div>
   </section>
 
@@ -174,6 +186,17 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
         <button class="primary" type="button" data-install>설치</button>
       </div>
       <div class="panel install-card hidden" data-pcapp></div>
+      <!-- 바둑 복기 신규 오픈: 로그인 전 첫 화면과 같은 카드 -->
+      <a class="promo" href="https://baduk-review.onrender.com/" target="_blank" rel="noopener" data-ko-only>
+        <span class="promo-copy">
+          <span class="promo-tag">신규 오픈</span>
+          <b>타이젬·한큐 8~9단의<br>복기 리포트</b>
+          <span class="promo-s">내 기보 한 판을 요청하면 1~3일 안에 완성됩니다. KataGo Cloud 계정과 잔액을 그대로 씁니다.</span>
+          <span class="promo-pr"><span>간단 복기 <i>2,000원</i></span><span>상세 복기 <i>5,000원</i></span></span>
+          <span class="btn primary">바둑 복기로 이동</span>
+        </span>
+        <img class="promo-pic" src="review/promo.webp" width="1080" height="720" alt="" loading="lazy">
+      </a>
     </div>
 
     <!-- GPU 대여 (#gpu) -->
@@ -957,6 +980,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
     <div class="wrap">
       <a href="guide.html">사용 가이드</a>
       <a href="pricing.html">요금 안내</a>
+      <a href="https://baduk-review.onrender.com/" target="_blank" rel="noopener" data-ko-only>바둑 복기</a>
       <a href="policy.html#terms">이용약관</a>
       <a href="policy.html#privacy"><b>개인정보 처리방침</b></a>
       <a href="licenses.html">오픈소스 고지</a>
