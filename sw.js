@@ -59,9 +59,11 @@ self.addEventListener("push", (ev) => {
 self.addEventListener("notificationclick", (ev) => {
   ev.notification.close();
   const url = new URL(ev.notification.data?.url || "./", self.registration.scope).href;
+  const target = new URL(url);
   ev.waitUntil((async () => {
     const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const home = pages.find((c) => new URL(c.url).pathname === new URL(url).pathname) || (ev.notification.data?.exact ? null : pages[0]);
+    const home = pages.find((c) => { const u = new URL(c.url); return u.origin === target.origin && u.pathname === target.pathname; })
+      || (ev.notification.data?.exact ? null : pages[0]);
     if (home) { await home.focus(); if (ev.notification.data?.exact && home.url !== url) await home.navigate(url).catch(() => {}); return; }
     await self.clients.openWindow(url);
   })());

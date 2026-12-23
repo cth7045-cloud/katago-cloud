@@ -391,6 +391,11 @@ dialog.rv-charge { width: min(440px, calc(100vw - 32px)); max-height: calc(100dv
 .ch-past li i { display: block; font-style: normal; color: var(--ink); overflow-wrap: anywhere; }
 .ch-past .pill { flex: none; }
 .rv-pend { min-height: 44px; background: transparent; color: var(--blue); font-size: 14.5px; box-shadow: inset 0 0 0 1px var(--line); }
+.rv-noti { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 14px; background: var(--panel); color: var(--ink); font-size: 14px; font-weight: 650; box-shadow: inset 0 0 0 1px var(--line); }
+.rv-noti::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .55; flex: none; }
+.rv-noti.on { color: var(--good); }
+.rv-noti.on::before { background: var(--good); opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 18%, transparent); }
+@media (prefers-color-scheme: dark) { .rv-noti { background: #23272f; } }
 .rv-pay .rv-link { display: inline; min-height: 0; padding: 0; border-radius: 0; background: none; color: var(--blue); font-size: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .rv-pay .rv-link:hover { background: none; }
 @media (max-width: 640px) { dialog.rv-charge { padding: 18px 20px 22px; } }
