@@ -1567,8 +1567,18 @@ $("engineBox").onclick = async (ev) => {
   const act = b.dataset.eng, v = act === "rollback" ? eng.config.previous?.version : eng.config.test?.version;
   const ask = { apply: `엔진 ${v}을(를) 적용할까요?\n새로 켜는 GPU부터 이 엔진을 씁니다. 문제가 있으면 '이 버전으로 되돌리기'로 돌아갈 수 있습니다.`,
                 rollback: `엔진을 ${v}(으)로 되돌릴까요? 새로 켜는 GPU부터 적용됩니다.`, clear: `시험 엔진 ${v}을(를) 목록에서 뺄까요?` }[act];
-  if (confirm(ask)) await rpc("admin_engine_action", { p_action: act }, "바꿨습니다.");
+  // the copy on our site that a GPU takes when GitHub is slow: v1.19.0 was applied without one (2026-12-18) and 4-card
+  // rentals failed waiting for GitHub (found 2026-12-23)
+  const e = act === "apply" ? eng.config.test : act === "rollback" ? eng.config.previous : null;
+  const lacks = e && !(await engineCopy(e)) ? `\n\n주의: 사이트 engine/ 폴더에 ${e.file} 사본이 없습니다. GitHub가 느릴 때 GPU 준비가 늦어지거나 실패할 수 있으니 사본을 먼저 올리는 것이 좋습니다.` : "";
+  if (confirm(ask + lacks)) await rpc("admin_engine_action", { p_action: act }, "바꿨습니다.");
 };
+async function engineCopy(e) {
+  try {
+    const r = await fetch("engine/" + encodeURIComponent(e.file), { method: "HEAD", cache: "no-store" }), n = Number(r.headers.get("content-length"));
+    return r.ok && (!n || !e.size || n === Number(e.size));
+  } catch { return false; }
+}
 $("updateRows").onclick = async (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.dismiss) return rpc("admin_update_dismiss", { p_update: Number(b.dataset.dismiss) }, "숨겼습니다.");
