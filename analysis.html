@@ -312,6 +312,7 @@ dialog.sheet[open] { display: flex; flex-direction: column; animation: slideIn .
 #menuBody #addNote { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h12v18l-6-4-6 4zM12 7v6M9 10h6'/></svg>"); }
 #menuBody #openNotes { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 3h13v18H5zM9 3v18M12 8h3M12 12h3'/></svg>"); }
 #menuBody #kifuOpen { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8M12 12v8M9 17l3 3 3-3'/></svg>"); }
+#menuBody #pairOpen { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='7' cy='8' r='3'/><circle cx='17' cy='8' r='3'/><path d='M2 19c0-3 2-5 5-5s5 2 5 5M12 19c0-3 2-5 5-5s5 2 5 5'/></svg>"); }
 #menuBody #newGame { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M3 9h18M3 15h18M9 3v18M15 3v18'/></svg>"); }
 #menuBody #sizeLabel { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M3 9h18M3 15h18M9 3v18M15 3v18'/></svg>"); }
 #menuBody #handicapLabel { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='7' cy='7' r='3'/><circle cx='17' cy='7' r='3'/><circle cx='7' cy='17' r='3'/><circle cx='17' cy='17' r='3'/></svg>"); }
@@ -434,14 +435,18 @@ dialog { padding: 0; border: 0; border-radius: 24px; background: var(--panel); c
 dialog::backdrop { background: rgba(23, 26, 34, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 dialog[open] { animation: arrive .35s var(--ease); }
 @keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(.985); } }
-#kifuDlg { width: min(760px, calc(100vw - 16px)); max-height: 82dvh; }
-#kifuDlg[open] { display: flex; flex-direction: column; }
+#kifuDlg, #pairDlg { width: min(760px, calc(100vw - 16px)); max-height: 82dvh; }
+#kifuDlg[open], #pairDlg[open] { display: flex; flex-direction: column; }
 .dlg-row { display: flex; align-items: center; gap: 8px; padding: 14px 18px; flex-wrap: wrap; }
 .dlg-row b { font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
 .dlg-row .spacer { flex: 1; }
 .dlg-row.fox-alt { padding-top: 0; gap: 6px; }
 .dlg-row.fox-alt button { padding: 4px 10px; font-size: 13px; }
 #foxName { flex: 1 1 160px; min-width: 0; }
+#pairForm { padding-top: 0; }
+#pairForm input { flex: 1 1 110px; min-width: 0; }
+#pairForm .muted { flex: 1 0 100%; font-size: 13px; }
+#pairForm .muted, #pairMsg { word-break: keep-all; }
 #mineFindRow { padding-top: 0; padding-bottom: 6px; }
 #mineFindRow[hidden] { display: none; }
 #mineQuery { flex: 1 1 200px; min-width: 0; }
@@ -1293,6 +1298,7 @@ body.playing .menubar #reviewOpen, body.playing .menubar #saveMine { display: no
       <button id="openSgf">기보 파일 열기…</button>
       <button id="openMine" hidden>내 기보 열기</button>
       <button id="kifuOpen">한큐 기보 불러오기…</button>
+      <button id="pairOpen">두 기사 대국 찾기…</button>
       <button id="photoKifu">사진으로 배치 입력…</button>
       <hr>
       <button id="saveSgf">SGF 저장</button>
@@ -1361,6 +1367,22 @@ body.playing .menubar #reviewOpen, body.playing .menubar #saveMine { display: no
   <div class="dlg-msg" id="kifuMsg"></div>
   <div class="dlg-row fox-alt" id="foxAlt" hidden></div>
   <div class="dlg-list"><table><thead><tr><th>날짜</th><th>흑</th><th>백</th><th>결과</th><th>수</th></tr></thead><tbody id="kifuRows"></tbody></table></div>
+</dialog>
+
+<dialog id="pairDlg" aria-label="두 기사 대국 찾기">
+  <div class="dlg-row">
+    <b>두 기사 대국 찾기</b>
+    <span class="spacer"></span>
+    <button id="pairClose">닫기</button>
+  </div>
+  <form class="dlg-row" id="pairForm">
+    <input type="text" id="pairA" placeholder="기사 이름" aria-label="첫째 기사 이름" autocomplete="off" enterkeyhint="next" maxlength="40">
+    <input type="text" id="pairB" placeholder="상대 기사 이름" aria-label="상대 기사 이름" autocomplete="off" enterkeyhint="search" maxlength="40">
+    <button type="submit">검색</button>
+    <span class="muted">한큐바둑 최근 대국(각 약 100판)에서 찾습니다.</span>
+  </form>
+  <div class="dlg-msg" id="pairMsg"></div>
+  <div class="dlg-list"><table><thead><tr><th>날짜</th><th>흑</th><th>백</th><th>결과</th><th>수</th></tr></thead><tbody id="pairRows"></tbody></table></div>
 </dialog>
 
 <dialog id="mineDlg" aria-label="내 기보">
@@ -4796,7 +4818,8 @@ addEventListener("resize", () => { if ($("photoDlg").open) { photoLayout(); phot
 // the member's login, so both go along: 무료 GPU's token is Modal's own (the server does not know it: "로그인이 필요합니다",
 // 2026-12-24) and a rental's stops counting once that GPU ends. The GPU's own page (PC 앱) has only the token.
 const KIFU_API = "https://oufxjpnahaqmlbacrdds.supabase.co/functions/v1/kgv/api/kifu";
-let kifuList = [], kifuBusy = 0;
+const kifuBox = {list: [], busy: 0, dlg: "kifuDlg", msg: "kifuMsg", rows: "kifuRows"};   // 한큐 기보 불러오기
+const pairBox = {list: [], busy: 0, dlg: "pairDlg", msg: "pairMsg", rows: "pairRows"};   // 두 기사 대국 찾기
 const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 async function kifuGet(path) {
   const auth = token && !modalMode ? {"x-kgv-token": token} : {};
@@ -4807,20 +4830,20 @@ async function kifuGet(path) {
   if (!r.ok) throw new Error(body.error || `요청 실패 (${r.status})`);
   return body;
 }
-function kifuMsg(text, bad = false) { $("kifuMsg").textContent = text; $("kifuMsg").classList.toggle("bad", bad); }
-function showKifuList(games) {
-  kifuList = games;
-  $("kifuRows").innerHTML = games.map((g, i) =>
+function kifuMsg(text, bad = false, box = kifuBox) { $(box.msg).textContent = text; $(box.msg).classList.toggle("bad", bad); }
+function showKifuList(games, box = kifuBox) {
+  box.list = games;
+  $(box.rows).innerHTML = games.map((g, i) =>
     `<tr data-i="${i}"><td>${escHtml(g.date)}</td><td>${escHtml(g.black)}</td><td>${escHtml(g.white)}</td><td>${escHtml(g.result)}</td><td>${g.moves}</td></tr>`).join("");
 }
-async function kifuRun(label, work) {  // latest request wins; older answers are dropped
-  const n = ++kifuBusy; kifuMsg(label);
-  try { const r = await work(); if (n === kifuBusy) return r; } catch (err) { if (n === kifuBusy) kifuMsg(err.message, true); }
+async function kifuRun(label, work, box = kifuBox) {  // latest request wins; older answers are dropped
+  const n = ++box.busy; kifuMsg(label, false, box);
+  try { const r = await work(); if (n === box.busy) return r; } catch (err) { if (n === box.busy) kifuMsg(err.message, true, box); }
   return null;
 }
 $("kifuOpen").onclick = () => {
   try { $("foxName").value ||= localStorage.getItem("kgv.foxName") || ""; } catch { /* storage blocked */ }
-  if (!kifuList.length) kifuMsg("닉네임을 입력하고 검색하세요.");
+  if (!kifuBox.list.length) kifuMsg("닉네임을 입력하고 검색하세요.");
   $("kifuDlg").showModal();
 };
 $("kifuClose").onclick = () => $("kifuDlg").close();
@@ -4844,14 +4867,38 @@ $("foxForm").onsubmit = async ev => {
   await foxSearch(name);
 };
 $("foxAlt").addEventListener("click", ev => { const b = ev.target.closest("[data-fox]"); if (b) foxSearch(b.dataset.fox, true); });
-$("kifuRows").addEventListener("click", async ev => {
-  const tr = ev.target.closest("tr"); const g = tr && kifuList[+tr.dataset.i]; if (!g) return;
-  const r = await kifuRun("기보 받는 중…", () => kifuGet(`/fox/game?id=${encodeURIComponent(g.id)}`));
+for (const box of [kifuBox, pairBox]) $(box.rows).addEventListener("click", async ev => {
+  const tr = ev.target.closest("tr"); const g = tr && box.list[+tr.dataset.i]; if (!g) return;
+  const r = await kifuRun("기보 받는 중…", () => kifuGet(`/fox/game?id=${encodeURIComponent(g.id)}`), box);
   if (!r) return;
-  try { loadSgf(r.sgf, true); } catch (err) { kifuMsg("SGF 오류: " + err.message, true); return; }
+  try { loadSgf(r.sgf, true); } catch (err) { kifuMsg("SGF 오류: " + err.message, true, box); return; }
   if (!root.info.PB && !root.info.PW) { Object.assign(root.info, {PB: g.black, PW: g.white, RE: g.result, DT: g.date}); schedule(); }
-  $("kifuDlg").close();
+  $(box.dlg).close();
 });
+// 두 기사 대국 찾기 (user 2026-12-24: "신진서와 박정환 기보를 보고싶다면 두 기사의 이름을 적어서 볼 수 있는 창"): only the games
+// the two played against each other. The server puts both players' lists together (foxPair); Fox gives no more than the
+// latest ~100 games of each, so the message says from which day on the search reaches.
+$("pairOpen").onclick = () => {
+  try { const [a, b] = JSON.parse(localStorage.getItem("kgv.foxPair") || "[]"); $("pairA").value ||= a || ""; $("pairB").value ||= b || ""; } catch { /* storage blocked */ }
+  if (!pairBox.list.length) kifuMsg("두 기사의 이름을 적으면 둘이 둔 대국만 나옵니다.", false, pairBox);
+  $("pairDlg").showModal();
+};
+$("pairClose").onclick = () => $("pairDlg").close();
+$("pairDlg").addEventListener("click", ev => { if (ev.target === $("pairDlg")) $("pairDlg").close(); });   // backdrop
+$("pairForm").onsubmit = async ev => {
+  ev.preventDefault();
+  const a = $("pairA").value.trim(), b = $("pairB").value.trim();
+  if (!a || !b) { kifuMsg("두 기사의 이름을 모두 적어 주세요.", false, pairBox); $(a ? "pairB" : "pairA").focus(); return; }
+  try { localStorage.setItem("kgv.foxPair", JSON.stringify([a, b])); } catch { /* storage blocked */ }
+  showKifuList([], pairBox);   // a failed search must not leave the last pair's games under the new names
+  const r = await kifuRun("찾는 중…", () => kifuGet(`/fox/pair?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`), pairBox);
+  if (!r) return;
+  showKifuList(r.games, pairBox);
+  const [p, q] = r.players.map(x => `${x.name} (${x.dan})`);
+  kifuMsg([p, q, r.games.length ? `${r.games.length}판` : "둘이 둔 대국을 찾지 못했습니다.",
+    r.partial ? "한큐바둑에서 일부 목록을 받지 못했습니다. 다시 찾으면 더 나올 수 있습니다." : r.since ? `${r.since} 전 대국은 빠져 있을 수 있습니다.` : "",
+    r.games.length ? "대국을 누르면 불러옵니다." : ""].filter(Boolean).join(" · "), !r.games.length, pairBox);
+};
 
 // ------------------------------------------------------------------ 내 기보 (saved games with their analysis, website only)
 // The record with its analysis (toSgf's KGA properties) goes to the member's own rows in saved_kifu (RLS, at most 100,
@@ -10308,7 +10355,7 @@ $("candRows").addEventListener("dblclick", ev => { const tr = ev.target.closest(
 // and they go back to the bars in landscape.
 const MENU = [["GPU", ["connStatus", "gpuMeter"]],
               ["대국 정보", ["gameInfo"]],
-              ["기보", ["openSgf", "openMine", "kifuOpen", "photoKifu", "editInfo"]],
+              ["기보", ["openSgf", "openMine", "kifuOpen", "pairOpen", "photoKifu", "editInfo"]],
               ["SGF 파일", ["saveSgf", "copySgf", "pasteSgf"]],
               ["복기", ["strengthOpen", "strengthLevel", "reviewOpen", "addNote", "openNotes"]],
               ["대국", ["newGame", "pass", "gameScore", "gameResign"]],
