@@ -4792,13 +4792,16 @@ $("photoGo").onclick = () => {
 };
 addEventListener("resize", () => { if ($("photoDlg").open) { photoLayout(); photoDraw(); } });
 // ------------------------------------------------------------------ 기보 불러오기 (한큐바둑, through the kgv server)
-// Fox does not allow browser requests, so the web service backend fetches them; it accepts this screen's GPU token.
+// Fox does not allow browser requests, so the web service backend fetches them. It takes the token of a running rental, else
+// the member's login, so both go along: 무료 GPU's token is Modal's own (the server does not know it: "로그인이 필요합니다",
+// 2026-12-24) and a rental's stops counting once that GPU ends. The GPU's own page (PC 앱) has only the token.
 const KIFU_API = "https://oufxjpnahaqmlbacrdds.supabase.co/functions/v1/kgv/api/kifu";
 let kifuList = [], kifuBusy = 0;
 const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 async function kifuGet(path) {
-  const auth = token ? {"x-kgv-token": token}
-    : {Authorization: "Bearer " + ((await (site || await mineClient())?.auth.getSession())?.data.session?.access_token || "")};   // 내 기기 분석에는 site가 없음(2026-10-06 '로그인 만료' 오류)
+  const auth = token && !modalMode ? {"x-kgv-token": token} : {};
+  let jwt = ""; try { jwt = (await (site || await mineClient())?.auth.getSession())?.data.session?.access_token || ""; } catch { /* the token alone */ }   // 내 기기 분석에는 site가 없음(2026-10-06 '로그인 만료' 오류)
+  if (jwt) auth.Authorization = "Bearer " + jwt;
   const r = await fetch(KIFU_API + path, {headers: auth});
   let body = {}; try { body = await r.json(); } catch { /* not json */ }
   if (!r.ok) throw new Error(body.error || `요청 실패 (${r.status})`);
