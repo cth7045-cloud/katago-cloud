@@ -729,8 +729,8 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
     </div>
 
     <!-- 1:1 문의 (#support 목록 · #support/<id> 대화, 2026-12-21 — 사용자 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어",
-         사진 첨부 · 모든 화면 언어 · 운영 관리자만 답함): 회원이 남긴 문의(DB 20261221a support_ask / support_write, 사진은 이 기기에서
-         줄여 Storage 'support'의 <회원 id>/ 폴더에)에 운영 관리자가 admin.html › 1:1 문의에서 답함(알림, 내 정보에 새 답변 숫자) -->
+         사진 첨부 · 모든 화면 언어 · 관리자가 답함): 회원이 남긴 문의(DB 20261221a support_ask / support_write, 사진은 이 기기에서
+         줄여 Storage 'support'의 <회원 id>/ 폴더에)에 관리자가 admin.html › 1:1 문의에서 답함(알림, 내 정보에 새 답변 숫자) -->
     <div class="wrap app narrow hidden" id="supportView">
       <div id="spListPart">
         <a class="back" href="#me">‹ 내 정보</a>
@@ -1410,10 +1410,10 @@ async function refreshNow(light) {
   spBadge().catch(() => {});
 }
 // ------------------------------------------------------------------ 1:1 문의 (#support · #support/<id>, 2026-12-21)
-// user 2026-12-21 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어" (사진 첨부 · 모든 화면 언어 · 운영 관리자만 답함 ·
-// 카카오톡 오픈채팅은 그대로). Threads are read with RLS (own only — an 운영 관리자 could read everyone's, so always by user_id),
+// user 2026-12-21 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어" (사진 첨부 · 모든 화면 언어 · 관리자가 답함 ·
+// 카카오톡 오픈채팅은 그대로). Threads are read with RLS (own only — an admin could read everyone's, so always by user_id),
 // written with DB 20261221a support_ask / support_write; the photos are shrunk here (≤ 2000 px JPEG) and go to Storage
-// 'support' under <my id>/ just before the message; /support/notify then tells the 운영 관리자 (the sweep does it if this fails).
+// 'support' under <my id>/ just before the message; /support/notify then tells the admins (the sweep does it if this fails).
 const SP_CAT = { use: "이용 방법", gpu: "GPU·분석", charge: "충전·환불", bug: "오류 신고", account: "계정", etc: "기타" };
 const SP_STATUS = { open: ["답변 대기", "warn"], answered: ["답변 완료", "good"], closed: ["문의 종료", ""] };
 const SP_SIDE = 2000, SP_MAX = 3;

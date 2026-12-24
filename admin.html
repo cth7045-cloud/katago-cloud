@@ -867,7 +867,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </div>
     </section>
 
-    <!-- 1:1 문의 (2026-12-21 — 사용자 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어", 운영 관리자만 답함): 회원이
+    <!-- 1:1 문의 (2026-12-21 — 사용자 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어", 관리자 모두 답함(2026-12-24)): 회원이
          내 정보 › 1:1 문의에 남긴 것(DB 20261221a). 답하면 그 회원에게 알림, 새 문의는 이 기기 알림(충전 탭에서 켬)으로 -->
     <section class="tab" data-tab="support" hidden>
     <div class="panel">
@@ -1114,11 +1114,12 @@ if (toReviewSite) location.replace("https://baduk-review.onrender.com/admin.html
 let adminReady = false;   // signed in as an admin (the start below): tabs opened before it load nothing yet
 const TABS = ["gpu", "modal", "charges", "support", "members", "engine", "price", "notice", "bank", "stats"];
 // 제한 관리자 (profiles.admin_limited, user 2026-11-04): no 충전·회원·잔액·요금 설정 — the server refuses those too.
+// 1:1 문의 is theirs too (user 2026-12-24 "제한 관리자도 1대1 문의 받을 수 있게 해줘").
 // The sections stay in the page, hidden (load() still fills their fields), only their tabs and cards go.
 let money = true;
 function limitMoney() {
   money = false;
-  for (const t of ["modal", "charges", "support", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
+  for (const t of ["modal", "charges", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
   document.querySelectorAll('.kpis [data-go="members"]').forEach((el) => { el.style.display = "none"; });
   document.querySelector(".kpis").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
   showTab(location.hash.slice(1));
@@ -1136,7 +1137,7 @@ function showTab(name) {
   if (name === "engine" && adminReady && !tuneLoaded) loadTune();   // once, on first view: it runs the member list's search
   if (name === "price" && adminReady) countKorea();   // the member list's search too, each time the tab opens
   if (name === "stats" && adminReady) loadStats();   // 통계 (2026-11-02): read again each time the tab opens
-  if (name === "support" && adminReady && money) loadSupport();
+  if (name === "support" && adminReady) loadSupport();
 }
 $("tabs").onclick = (ev) => { const b = ev.target.closest("button"); if (b) showTab(b.dataset.tab); };
 document.querySelector(".kpis").onclick = (ev) => { const b = ev.target.closest("[data-go]"); if (b) { showTab(b.dataset.go); $("tabs").scrollIntoView({ block: "start", behavior: "smooth" }); } };
@@ -3353,8 +3354,8 @@ $("stMemberTable").querySelector("thead").onclick = (ev) => {
 };
 
 // ------------------------------------------------------------------ 1:1 문의 (2026-12-21)
-// user 2026-12-21 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어" — 운영 관리자만 (DB 20261221a admin_support_*; a 제한
-// 관리자 has no tab and the DB refuses them). The list is read with the 충전 요청 every 15 s (the tab's number = 답변 대기);
+// user 2026-12-21 "사이트 자체에 1ㄷ1 문의할 수 있는 고객센터를 만들고 싶어" — every admin (DB 20261221a admin_support_*, 제한
+// 관리자도 since 20261224b). The list is read with the 충전 요청 every 15 s (the tab's number = 답변 대기);
 // a thread opens in a dialog: the member's messages left, ours right. Photos we add are shrunk like the member's and go to
 // that member's folder (support/<member id>/), so they can read them; /admin/support-replied then tells them.
 const SPA_CAT = { use: "이용 방법", gpu: "GPU·분석", charge: "충전·환불", bug: "오류 신고", account: "계정", etc: "기타" };
@@ -3469,7 +3470,7 @@ $("spaState").onclick = async () => {
   loadSupport();
 };
 
-$("reload").onclick = () => { load(); if (money) { loadCharges(); loadSupport(); } if (location.hash === "#stats") loadStats(); };
+$("reload").onclick = () => { load(); loadSupport(); if (money) loadCharges(); if (location.hash === "#stats") loadStats(); };
 
 const { data } = await sb.auth.getSession();
 if (!data.session) { if (!toReviewSite) location.href = "index.html"; }
@@ -3481,7 +3482,7 @@ else if (!toReviewSite) {
   // 제한 관리자: the money tabs go before the first read (admin_ledger and 충전 요청 are refused for them)
   const { data: me } = await sb.from("profiles").select("admin_limited").single();
   if (me?.admin_limited) limitMoney();
-  const poll = once(load), pollCharges = once(() => (money ? Promise.all([loadCharges(), loadSupport()]) : null));
+  const poll = once(load), pollCharges = once(() => Promise.all([money ? loadCharges() : null, loadSupport()]));
   const pollEngine = once(() => { if (!engDirty && !$("enginePanel").contains(document.activeElement)) return loadEngine(); });
   poll(); setInterval(() => { if (front()) poll(); }, 15000);
   pollCharges(); setInterval(() => { if (front()) pollCharges(); }, 15000); showPush().catch(() => {});
