@@ -4876,8 +4876,42 @@ for (const box of [kifuBox, pairBox]) $(box.rows).addEventListener("click", asyn
   $(box.dlg).close();
 });
 // 두 기사 대국 찾기 (user 2026-12-24: "신진서와 박정환 기보를 보고싶다면 두 기사의 이름을 적어서 볼 수 있는 창"): only the games
-// the two played against each other. The server puts both players' lists together (foxPair); Fox gives no more than the
-// latest ~100 games of each, so the message says from which day on the search reaches.
+// the two played against each other. Fox has no search by opponent and gives the latest ~100 games of an account, so both
+// players' lists (the one-name search, twice) are read and put together: a game that fell off the busier player's list is
+// still in the other's (이세돌–커제 2017~2019). The message says from which day on the search reaches.
+const pairSides = g => [g.black, g.white].map(x => x.replace(/ \S+$/, ""));   // "신진서 P9단" → 신진서
+// One player's list by the names they had in it. Every game has them on one side, so the names that cover the whole list
+// are theirs: a pro is 신진서 in one game, 申真谞 in the next, and has another nickname on the account they play on.
+function pairNames(games, name) {
+  const names = new Map(); let left = games;
+  const take = n => { const mine = left.filter(g => pairSides(g).includes(n)); names.set(n, mine); left = left.filter(g => !mine.includes(g)); };
+  take(name);
+  while (left.length) {
+    const count = new Map(); for (const g of left) for (const n of pairSides(g)) count.set(n, (count.get(n) || 0) + 1);
+    const [top, next] = [...count].sort((x, y) => y[1] - x[1]);
+    if (next && next[1] === top[1]) break;   // the player or a steady opponent: leave it
+    take(top[0]);
+  }
+  return names;
+}
+const pairPut = g => +String(g.id).slice(0, 10);   // the second the game was put on Fox (old games were added years later, so not its date)
+// where a list ends: 0 = shorter than Fox's limit, so nothing was cut off. An account's own cut = the oldest game under its name
+function pairEnd(games, names) {
+  if (games.length < 100) return 0;
+  const main = [...names.values()].filter(l => l.length >= 30);
+  return Math.max(...(main.length ? main : [games]).map(l => Math.min(...l.map(pairPut))));
+}
+function pairGames(p, q) {
+  const [P, Q] = [p, q].map(r => pairNames(r.games, r.user.name.split(" · ")[0])), inP = new Set(p.games.map(g => g.id));
+  const both = new Set(q.games.filter(g => inP.has(g.id)).map(g => g.id)), found = new Map();
+  for (const g of [...p.games, ...q.games]) {
+    const [b, w] = pairSides(g);
+    if (both.has(g.id) || (P.has(b) && Q.has(w)) || (Q.has(b) && P.has(w))) found.set(g.id, g);
+  }
+  const end = Math.min(pairEnd(p.games, P), pairEnd(q.games, Q));
+  return {games: [...found.values()].sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0)),
+    since: end > 0 && isFinite(end) ? new Date((end + 8 * 3600) * 1000).toISOString().slice(0, 10) : ""};   // Fox's clock (UTC+8)
+}
 $("pairOpen").onclick = () => {
   try { const [a, b] = JSON.parse(localStorage.getItem("kgv.foxPair") || "[]"); $("pairA").value ||= a || ""; $("pairB").value ||= b || ""; } catch { /* storage blocked */ }
   if (!pairBox.list.length) kifuMsg("두 기사의 이름을 적으면 둘이 둔 대국만 나옵니다.", false, pairBox);
@@ -4891,13 +4925,18 @@ $("pairForm").onsubmit = async ev => {
   if (!a || !b) { kifuMsg("두 기사의 이름을 모두 적어 주세요.", false, pairBox); $(a ? "pairB" : "pairA").focus(); return; }
   try { localStorage.setItem("kgv.foxPair", JSON.stringify([a, b])); } catch { /* storage blocked */ }
   showKifuList([], pairBox);   // a failed search must not leave the last pair's games under the new names
-  const r = await kifuRun("찾는 중…", () => kifuGet(`/fox/pair?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`), pairBox);
+  const r = await kifuRun("찾는 중…", async () => {
+    const got = await Promise.allSettled([a, b].map(n => kifuGet(`/fox/user?name=${encodeURIComponent(n)}`))), bad = got.filter(x => x.reason);
+    if (bad.length) throw new Error([...new Set(bad.map(x => x.reason.message))].join(" · "));   // names the one that was not found
+    return got.map(x => x.value);
+  }, pairBox);
   if (!r) return;
-  showKifuList(r.games, pairBox);
-  const [p, q] = r.players.map(x => `${x.name} (${x.dan})`);
-  kifuMsg([p, q, r.games.length ? `${r.games.length}판` : "둘이 둔 대국을 찾지 못했습니다.",
-    r.partial ? "한큐바둑에서 일부 목록을 받지 못했습니다. 다시 찾으면 더 나올 수 있습니다." : r.since ? `${r.since} 전 대국은 빠져 있을 수 있습니다.` : "",
-    r.games.length ? "대국을 누르면 불러옵니다." : ""].filter(Boolean).join(" · "), !r.games.length, pairBox);
+  if (r[0].user.name === r[1].user.name) { kifuMsg("두 칸에 같은 사람을 적었습니다. 서로 다른 두 사람을 적어 주세요.", true, pairBox); return; }
+  const {games, since} = pairGames(...r);
+  showKifuList(games, pairBox);
+  kifuMsg([...r.map(x => `${x.user.name.split(" · ")[0]} (${x.user.dan})`), games.length ? `${games.length}판` : "둘이 둔 대국을 찾지 못했습니다.",
+    r.some(x => !x.games.length) ? "한쪽의 대국 목록이 비어 있습니다. 잠시 뒤에 다시 찾아 보세요." : since ? `${since} 전 대국은 빠져 있을 수 있습니다.` : "",
+    games.length ? "대국을 누르면 불러옵니다." : ""].filter(Boolean).join(" · "), !games.length, pairBox);
 };
 
 // ------------------------------------------------------------------ 내 기보 (saved games with their analysis, website only)
