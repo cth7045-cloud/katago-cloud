@@ -224,6 +224,9 @@ dialog.rv-req { width: min(960px, calc(100vw - 48px)); max-width: none; height: 
 .rq-field.need .rv-side, .rq-field.need input { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
 .seg.rv-side button { gap: 8px; padding-inline: 8px; white-space: nowrap; }
 .rv-list-part { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
+.rv-find { display: flex; gap: 8px; flex: none; }
+.rv-find input { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
+.rv-find select { flex: none; max-width: 42%; min-width: 0; text-overflow: ellipsis; }
 .rv-list-part .rq-pick { flex: 1; max-height: none; min-height: 180px; border-radius: 0; }
 .rq-pick td { padding: 11px 6px; white-space: normal; }
 .rq-pick td:first-child { width: 32px; padding-left: 2px; vertical-align: top; }

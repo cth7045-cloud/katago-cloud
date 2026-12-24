@@ -193,7 +193,10 @@
       <div class="rv-pick">
         <div class="seg rv-src" id="rqSrc" role="group" aria-label="기보"><button type="button" data-v="mine" aria-pressed="true">내 기보</button><button type="button" data-v="file" aria-pressed="false">파일 올리기</button></div>
         <div class="rv-list-part" id="rqMinePart">
-          <input type="search" id="rqFind" placeholder="찾기: 제목·대국자·날짜·결과" autocomplete="off" enterkeyhint="search" aria-label="기보 찾기">
+          <div class="rv-find">
+            <input type="search" id="rqFind" placeholder="찾기: 제목·대국자·날짜·결과" autocomplete="off" enterkeyhint="search" aria-label="기보 찾기">
+            <select id="rqFolder" class="hidden" aria-label="분류"></select>
+          </div>
           <div class="scroll-box rq-pick">
             <table><tbody id="rqRows"></tbody></table>
           </div>
@@ -470,7 +473,7 @@ sb.auth.onAuthStateChange((_event, s) => {
   else if (!s) leave();
 });
 function leave() {
-  entered = false; profile = null; rvPushTried = false; mine = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-";
+  entered = false; profile = null; rvPushTried = false; mine = []; folders = []; mineAt = 0; rqRows = []; $("rqList").innerHTML = ""; $("balance").textContent = "-";
   wkReqs = []; wkReports = []; $("wkList").innerHTML = ""; $("wkList").classList.remove("still"); lsSet("rv.op", null);
   chOpen = null; chShow([], null); $("chName").value = "";
   for (const id of ["rqDlg", "chDlg", "askDlg"]) if ($(id).open) $(id).close();
@@ -594,13 +597,23 @@ $("rvNoti").onclick = () => rvTogglePush($("rvNoti"));
 $("wkNoti").onclick = () => rvTogglePush($("wkNoti"));
 
 // ------------------------------------------------------------------ 내 기보 (KataGo Cloud에서 저장한 것 + 여기서 올린 것)
-let mine = [], mineAt = 0;
+let mine = [], folders = [], mineAt = 0;   // folders: KataGo Cloud 내 기보의 분류 (kifu_folders, 2026-12-24 — 여기서는 보고 고르기만)
 async function loadMine() {
   const uid = (await sb.auth.getSession()).data.session?.user?.id;
   if (!uid) return;
-  const { data, error } = await sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,analyzed,board_size,updated_at")
-    .eq("user_id", uid).is("study", null).order("updated_at", { ascending: false }).limit(1000);
+  const [{ data, error }, f] = await Promise.all([
+    sb.from("saved_kifu").select("id,title,black,white,result,game_date,moves,analyzed,board_size,updated_at,folder_id")
+      .eq("user_id", uid).is("study", null).order("updated_at", { ascending: false }).limit(1000),
+    sb.from("kifu_folders").select("id,name").eq("user_id", uid).order("name")]);
+  if (!f.error) folders = f.data || [];
   if (!error) { mine = data || []; mineAt = Date.now(); }
+}
+const folderName = (id) => (folders.find((f) => f.id === id) || {}).name || "";
+function rqFolderShow() {   // 분류 칸: 분류를 만든 회원에게만, 고른 것은 그대로
+  const sel = $("rqFolder"), was = sel.value;
+  sel.innerHTML = `<option value="">모든 분류</option>` + folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("") + `<option value="none">분류 없음</option>`;
+  sel.value = was === "none" || folderName(was) ? was : "";
+  sel.classList.toggle("hidden", !folders.length);
 }
 const sizeTag = (k) => (k.board_size && k.board_size !== 19 ? `<span class="size-tag">${k.board_size}줄</span>` : "");
 function resultWords(re) {   // = index.html: "B+R" also found by 흑 불계승
@@ -712,13 +725,15 @@ function rqPickShow() {   // 내 기보 (any with moves), one picked; a game ask
   const words = $("rqFind").value.toLowerCase().split(/\s+/).filter(Boolean);
   const busy = new Set(making ? [] : rqRows.filter((q) => q.status === "requested" || q.status === "working").map((q) => q.kifu_id));
   if (busy.has(rqKifu)) { rqKifu = null; if (rqSrc === "mine") rqGameShow(); }
-  const games = mine.filter((k) => k.moves > 0 && words.every((w) => [k.title, k.black, k.white, k.game_date, resultWords(k.result)].join(" ").toLowerCase().includes(w)));
+  const fid = folders.length ? $("rqFolder").value : "";
+  const games = mine.filter((k) => k.moves > 0 && (!fid || (fid === "none" ? !folderName(k.folder_id) : k.folder_id === fid)) &&
+    words.every((w) => [k.title, k.black, k.white, k.game_date, resultWords(k.result), folderName(k.folder_id)].join(" ").toLowerCase().includes(w)));
   $("rqRows").innerHTML = games.map((k) => {
     const on = busy.has(k.id);
-    const date = k.game_date && !String(k.title).includes(k.game_date) ? k.game_date : "", meta = [date, resultSay(k.result), making && k.analyzed ? analyzedSay(k) : ""].filter(Boolean).join(" · ");
+    const date = k.game_date && !String(k.title).includes(k.game_date) ? k.game_date : "", meta = [date, resultSay(k.result), fid ? "" : folderName(k.folder_id), making && k.analyzed ? analyzedSay(k) : ""].filter(Boolean).join(" · ");
     return `<tr class="${on ? "muted" : "pick"}"><td><input type="radio" name="rqKifu" value="${k.id}"${on ? " disabled" : ""}${k.id === rqKifu ? " checked" : ""} aria-label="${esc(k.title)} 고르기"></td>` +
       `<td>${sizeTag(k)}<b>${esc(k.title)}</b>${meta ? `<span class="mine-meta">${esc(meta)}</span>` : ""}</td><td class="num">${on ? "요청 중" : k.moves + "수"}</td></tr>`;
-  }).join("") || `<tr><td colspan="3" class="muted">${mine.some((k) => k.moves > 0) ? "찾는 기보가 없습니다." : "아직 저장한 기보가 없습니다."}</td></tr>`;
+  }).join("") || `<tr><td colspan="3" class="muted">${!mine.some((k) => k.moves > 0) ? "아직 저장한 기보가 없습니다." : fid && !words.length ? "이 분류에는 기보가 없습니다." : "찾는 기보가 없습니다."}</td></tr>`;
   rqSum();
 }
 // 내 돌·내 기력은 꼭 넣는다 (2026-12-22 사용자 "내돌은 흑,백중 필수 선택하게 하고 기력도 필수로"): 비운 채 결제를 누르면 그 칸으로 데려간다
@@ -804,7 +819,7 @@ async function rqOpenDlg(make) {
   $("rqHead").textContent = make ? "새 복기 리포트" : "복기 요청"; $("rqDlg").setAttribute("aria-label", $("rqHead").textContent);
   for (const el of $("rqDlg").querySelectorAll("[data-only]")) el.classList.toggle("hidden", el.dataset.only !== (make ? "make" : "ask"));
   $("mkTitle").value = "";
-  rqKifu = null; rqSide = ""; rqViewOf = ""; rqSrc = "mine"; rqUp = null; $("rqFind").value = ""; $("rqNote").value = ""; $("rqFileIn").value = ""; $("rqFileErr").textContent = "";
+  rqKifu = null; rqSide = ""; rqViewOf = ""; rqSrc = "mine"; rqUp = null; $("rqFind").value = ""; $("rqFolder").value = ""; rqFolderShow(); $("rqNote").value = ""; $("rqFileIn").value = ""; $("rqFileErr").textContent = "";
   // 내 기력 (user 2026-12-04 "복기 요청할 때 본인의 기력 적는칸"): what they wrote last time
   $("rqRank").value = (rqRows.find((q) => q.my_rank) || {}).my_rank || "";
   rvKind(rqKind); rqMissSet("");
@@ -821,6 +836,7 @@ $("rqSide").onclick = (e) => {
 $("rqRank").oninput = () => { if (rqMiss === "rank") { rqMissSet(""); rqSum(); } };
 $("rqSrc").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) { rqSrc = b.dataset.v; rqSrcShow(); } };
 $("rqFind").oninput = rqPickShow;
+$("rqFolder").onchange = rqPickShow;
 $("rqRows").addEventListener("click", (e) => {   // the whole row picks it
   const tr = e.target.closest("tr"), r = tr && tr.querySelector("input"); if (!r || r.disabled) return;
   r.checked = true; rqKifu = r.value; rqSrcShow(); $("rqForm").querySelector(".rv-req-body").scrollTop = 0;
