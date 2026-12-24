@@ -3049,9 +3049,9 @@ async function libShow() {
   if (kind === "famous") { if (libYear) parts.push(`<span>${esc(libFamousItem(libYear)?.title || "")}</span>`); }
   else if (libYear === "latest") parts.push(`<span>최신 대국</span>`);
   else if (kind === LIB_NODATE && libYear) { if (libTour && libTour !== "*") parts.push(`<span>${esc(libTour)}</span>`); }
-  else if (LIB_ONLY_TOUR[kind] && libYear) parts.push(`<span>${libYear}년</span>`);
+  else if (LIB_ONLY_TOUR[kind] && libYear) parts.push(`<span>${esc(libYear)}년</span>`);   // esc: the year is read from the address (2026-12-24)
   else if (libYear) {
-    parts.push(libTour !== null ? `<button type="button" class="quiet" data-crumb="year">${libYear}년</button>` : `<span>${libYear}년</span>`);
+    parts.push(libTour !== null ? `<button type="button" class="quiet" data-crumb="year">${esc(libYear)}년</button>` : `<span>${esc(libYear)}년</span>`);
     if (libTour && libTour !== "*") parts.push(`<span>${esc(libTour)}</span>`);
     else if (libTour === "*") parts.push(`<span>전체</span>`);
   }

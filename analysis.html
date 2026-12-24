@@ -1880,7 +1880,9 @@ let token = hashParams.get("t") || "";   // set once later when this screen join
 // When the page is served by the website (not by the GPU itself), #u= names the member's own GPU.
 // The GPU's own address: a named tunnel on our domain (2026-09-28), or a quick tunnel (the fallback, and the PC app).
 const GPU_HOST = /^[a-z0-9-]+\.(trycloudflare\.com|katago\.dpdns\.org)$/;
-const GPU_URL = /^https:\/\/[a-z0-9-]+\.(trycloudflare\.com|katago\.dpdns\.org)$/;
+// #u= is taken from the address, so only our own tunnels (2026-12-24): anybody can open a quick tunnel, and a link with one made this
+// page talk to a stranger's server. Website sessions have had only the named tunnel since 2026-09-29; the PC app's page is on the GPU itself.
+const GPU_URL = /^https:\/\/[a-z0-9-]+\.katago\.dpdns\.org$/;
 let remoteGpu = GPU_URL.test(hashParams.get("u") || "") ? hashParams.get("u") : "";   // changes if the GPU's tunnel restarts (watchGpu)
 let ws = null, qn = 0, liveId = null, autoId = null, autoLine = [], autoDone = 0;
 let workAt = 0, hiddenAt = document.hidden ? performance.now() : 0;   // the "keep" below (자동분석·대국 리포트 still answering, screen not long hidden)
@@ -3072,7 +3074,7 @@ function autoButton() {   // 자동분석 n/N while running, 재분석 once the 
   const done = bj ? bj.done : autoDone;
   $("autoAnalyze").classList.toggle("on", !!q);
   // the count on a line of its own on a phone held upright, where the button is a quarter of the width (2026-10-10)
-  if (q) $("autoAnalyze").innerHTML = `■ 자동분석 취소 <span class="count">${done}/${q.todo}</span>`;
+  if (q) $("autoAnalyze").innerHTML = `■ 자동분석 취소 <span class="count">${Number(done) || 0}/${Number(q.todo) || 0}</span>`;
   else $("autoAnalyze").textContent = mainLine().every(analysed) ? "재분석" : "자동분석";
   $("autoAnalyze").title = q ? "누르면 자동분석을 멈춥니다. 이미 분석된 수의 결과는 남습니다." : "";
 }
@@ -4273,11 +4275,14 @@ function analysisModels() {   // the models behind the saved analysis; a node lo
   walk(root);
   return [...n].sort((a, b) => b[1] - a[1]).map(([m]) => m);
 }
+// A record can come from anybody (a file, a 기보 공유 link): only numbers and board points are taken from its analysis (2026-12-24)
+const AN_MOVE = /^(pass|[A-HJ-T]\d{1,2})$/i, anNum = v => v === null || v === undefined ? v : Number(v);
 function unpackAnalysis(text) {
   try {
     const o = JSON.parse(text);
-    return {rootInfo: {winrate: o.r[0], scoreLead: o.r[1], scoreStdev: o.r[2], visits: o.r[3]},
-            moveInfos: o.m.map(([move, winrate, scoreLead, visits, prior, pv], order) => ({move, winrate, scoreLead, visits, prior, order, pv: pv ? pv.split(" ") : []}))};
+    return {rootInfo: {winrate: anNum(o.r[0]), scoreLead: anNum(o.r[1]), scoreStdev: anNum(o.r[2]), visits: anNum(o.r[3])},
+            moveInfos: o.m.filter(m => AN_MOVE.test(m[0])).map(([move, winrate, scoreLead, visits, prior, pv], order) => ({move, winrate: anNum(winrate), scoreLead: anNum(scoreLead),
+              visits: anNum(visits), prior: anNum(prior), order, pv: typeof pv === "string" && pv ? pv.split(" ").filter(m => AN_MOVE.test(m)) : []}))};
   } catch { return null; }
 }
 function toSgf(withAnalysis = true, upTo = null, marks = null) {   // upTo: only the moves leading to that node (오답노트)
@@ -5623,7 +5628,7 @@ function showNoteMistakes() {
   $("noteAddRows").innerHTML = noteRows.map((r, i) => {
     const best = candidates(r.n.parent)[0];
     return `<tr data-i="${i}"><td><input type="checkbox" data-c="${i}" checked aria-label="${r.n.depth}수 담기"></td><td>${r.n.depth} ${colorName(r.n.move.c)}</td>` +
-      `<td>${noteMove(r.n)}</td><td>${best ? best.move : "—"}</td><td class="loss">${lossText(r.loss.points)}</td><td class="w">−${Math.max(0, r.loss.wr).toFixed(1)}%</td></tr>`;
+      `<td>${noteMove(r.n)}</td><td>${best ? escHtml(best.move) : "—"}</td><td class="loss">${lossText(r.loss.points)}</td><td class="w">−${Math.max(0, r.loss.wr).toFixed(1)}%</td></tr>`;
   }).join("");
   $("noteAll").checked = true;
   const analysed = lineThrough(cur).filter(n => n.move && moveLoss(n)).length;
