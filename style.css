@@ -1201,11 +1201,13 @@ dialog.sp-view img { display: block; max-width: 94vw; max-height: 88vh; border-r
 .rd-h2 { margin: 40px 0 14px; font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
 .rd-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .rd-book { display: grid; grid-template-columns: 150px minmax(0, 1fr); overflow: hidden; border-radius: 24px; background: var(--panel); box-shadow: var(--shadow); }
-.rd-book svg { display: block; width: 150px; height: 100%; min-height: 186px; background: #e2b86c; }
+.rd-book svg { display: block; width: 150px; height: 100%; min-height: 170px; background: #e2b86c; }
 .rd-book > div { display: flex; flex-direction: column; padding: 20px 20px 18px; }
-.rd-book b { margin-bottom: 6px; font-size: 22px; font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
-.rd-book i { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: auto; padding-top: 12px; font-size: 16px; font-style: normal; font-weight: 800; }
-.rd-book em { color: var(--muted); font-size: 13.5px; font-style: normal; font-weight: 600; }
+.rd-book b { font-size: 22px; font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+.rd-book small { margin-top: 4px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.rd-book dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: auto 0 0; padding-top: 14px; font-size: 16px; }
+.rd-book dt { color: var(--muted); font-weight: 600; }
+.rd-book dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rd-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 40px 0 6px; }
 .rd-hd .rd-h2 { margin: 0; }
 .rd-row:hover b { color: var(--blue); }

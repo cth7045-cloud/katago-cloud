@@ -11,9 +11,10 @@
       white: "ppcpcekcdqcnocdgcgefdfgegcffhdhcibjcbgchbfaefcagfebdcigbhbckdjbebbcbdbba", view: [-.7, -.7, 11.5, 8.6] },
   ];
   const CATS = ["미스터리", "AI 소식", "기보 소식", "바둑계"];
-  const BOOKS = [
-    { title: "AI 정석", sub: "카타고가 지금 가장 많이 두는 정석과 이제 안 두는 정석", price: "2,000원", black: "ddcd", white: "ccdc", view: [-.7, -.7, 6.4, 8.4] },
-    { title: "AI 포석", sub: "첫 스무 수로 보는 요즘 포석과 자리마다의 집 차이", price: "2,000원", black: "ddpdcnqnqfjddk", white: "ppdpfqkqnccfpk", view: [-.7, -.7, 14, 18.7] },
+  const PRICES = [["간단", "2,000원"], ["상세", "5,000원"]];   // 한 권에 두 가지 (사용자 2026-12-26 "5000원 하나 더 추가할까")
+  const BOOKS = [   // 설명 문장은 넣지 않음 (사용자 2026-12-26 "설명을 빼자")
+    { title: "AI 정석", black: "ddcd", white: "ccdc", view: [-.7, -.7, 6.4, 8.4] },
+    { title: "AI 포석", black: "ddpdcnqnqfjddk", white: "ppdpfqkqnccfpk", view: [-.7, -.7, 14, 18.7] },
   ];
   const HOME = new URL(".", document.currentScript.src).href;
   const at = (s) => (s || "").match(/../g)?.map((p) => [p.charCodeAt(0) - 97, p.charCodeAt(1) - 97]) || [];
@@ -26,7 +27,7 @@
   }
   const day = (s) => { const [, m, d] = s.split("-").map(Number); return `${m}월 ${d}일`; };
   const url = (it) => `${HOME}${it.id}.html`;
-  const book = (k) => `<div class="rd-book">${pic(k)}<div><b>${k.title}</b><span class="rd-sub">${k.sub}</span><i>${k.price}<em>준비 중</em></i></div></div>`;
+  const book = (k) => `<div class="rd-book">${pic(k)}<div><b>${k.title}</b><small>준비 중</small><dl>${PRICES.map(([n, p]) => `<dt>${n}</dt><dd>${p}</dd>`).join("")}</dl></div></div>`;
   const row = (it) => `<a class="rd-row" href="${url(it)}"><span><small>${it.cat}<em>${day(it.date)}</em></small><b>${it.title}</b><span class="rd-sub">${it.sub}</span></span>${pic(it)}</a>`;
   window.kcRead = function (el, items = ITEMS) {
     const top = items[0], rest = items.length > 1 ? items.slice(1) : items;   // 표지에 나온 글은 '전체'에서 뺌 (한 편뿐이면 그대로)
