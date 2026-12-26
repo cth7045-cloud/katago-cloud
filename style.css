@@ -1192,17 +1192,24 @@ dialog.sp-view img { display: block; max-width: 94vw; max-height: 88vh; border-r
 /* ---------- 읽을거리 (#read·read/index.html, 2026-12-26): read/list.js가 그린다. 표지·그림의 나무색은 밝게/어둡게 같음 */
 @media (max-width: 640px) { html[lang="ko"] .tabnav { grid-template-columns: repeat(6, minmax(0, 1fr)); } }   /* 한국어만 메뉴 여섯 칸 */
 .rd-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border-radius: 28px; overflow: hidden; background: #e2b86c; color: #1b1610; }
-.rd-top:hover, .rd-parts a:hover, .rd-row:hover { text-decoration: none; }
+.rd-top:hover, .rd-row:hover { text-decoration: none; }
 .rd-copy { align-self: center; padding: 34px 10px 34px 36px; }
 .rd-copy small { display: block; font-size: 14px; font-weight: 700; }
 .rd-copy b { display: block; margin: 10px 0 12px; font-size: clamp(30px, 4vw, 44px); font-weight: 800; letter-spacing: -.045em; line-height: 1.12; }
 .rd-copy > span { display: block; max-width: 24em; font-size: 15.5px; }
 .rd-top svg { display: block; width: 100%; height: 300px; }
-.rd-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; margin-top: 14px; }
-.rd-parts a { padding: 15px 2px; border-bottom: 1px solid var(--line); color: var(--ink); font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
-.rd-parts a:hover, .rd-row:hover b { color: var(--blue); }
+.rd-h2 { margin: 40px 0 14px; font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
+.rd-books { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.rd-book { display: grid; grid-template-columns: 150px minmax(0, 1fr); overflow: hidden; border-radius: 24px; background: var(--panel); box-shadow: var(--shadow); }
+.rd-book svg { display: block; width: 150px; height: 100%; min-height: 186px; background: #e2b86c; }
+.rd-book > div { display: flex; flex-direction: column; padding: 20px 20px 18px; }
+.rd-book b { margin-bottom: 6px; font-size: 22px; font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+.rd-book i { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: auto; padding-top: 12px; font-size: 16px; font-style: normal; font-weight: 800; }
+.rd-book em { color: var(--muted); font-size: 13.5px; font-style: normal; font-weight: 600; }
 .rd-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 40px 0 6px; }
-.rd-hd h2 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
+.rd-hd .rd-h2 { margin: 0; }
+.rd-row:hover b { color: var(--blue); }
+.rd-none { margin: 0; padding: 26px 0; color: var(--muted); font-size: 15px; }
 .rd-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .rd-cats button { flex: none; min-height: 40px; padding: 7px 14px; background: var(--soft); color: var(--muted); font-size: 14.5px; box-shadow: none; }
 .rd-cats button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
@@ -1212,13 +1219,18 @@ dialog.sp-view img { display: block; max-width: 94vw; max-height: 88vh; border-r
 .rd-row em { margin-left: 8px; font-style: normal; font-weight: 500; color: var(--muted); }
 .rd-row b { display: block; margin: 3px 0 2px; font-size: 19px; font-weight: 800; letter-spacing: -.03em; line-height: 1.35; }
 .rd-sub { display: block; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+@media (max-width: 900px) { .rd-book { grid-template-columns: 112px minmax(0, 1fr); } .rd-book svg { width: 112px; } }
 @media (max-width: 640px) {
   .rd-top { grid-template-columns: minmax(0, 1fr); border-radius: 24px; }
   .rd-copy { padding: 22px 20px 14px; }
   .rd-copy b { margin: 6px 0 8px; font-size: 32px; }
   .rd-top svg { height: 170px; }
-  .rd-parts { grid-template-columns: minmax(0, 1fr); }
-  .rd-hd { margin-top: 30px; }
+  .rd-h2 { margin: 30px 0 12px; }
+  .rd-books { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .rd-book svg { min-height: 150px; }
+  .rd-book > div { padding: 16px; }
+  .rd-book b { font-size: 20px; }
+  .rd-hd { margin: 30px 0 4px; }
   .rd-row { grid-template-columns: minmax(0, 1fr) 92px; gap: 14px; padding: 16px 0; }
   .rd-row svg { width: 92px; height: 80px; }
   .rd-row b { font-size: 17px; }
