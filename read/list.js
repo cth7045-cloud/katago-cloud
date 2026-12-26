@@ -4,6 +4,11 @@
 // 유료 모음집은 이름·값만 여기 두고, 본문은 공개되면 안 되므로 DB에 둔다. 아직 책이 없어 '준비 중'(누를 수 없음).
 {
   const ITEMS = [
+    { id: "komi-2027", cat: "AI 소식", date: "2026-12-27", title: "AI가 덤을 바꿨다",
+      sub: "1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄고 무승부가 생깁니다. 바둑 AI는 무엇을 보았을까요.",
+      // 카타고끼리 두어 흑 184칸·백 177칸으로 끝난 바둑의 왼쪽 위
+      black: "fagahaebfbgbhbibecfcgcicddedfdmdaeeefeiejelemebfcfdfefhfifkflfmfagdggghgigkglgahbhhhihjhkhbiciiijikilibjjjkj",
+      white: "iajajblbmbhcjckclcmcgdhdidjdkdldgehekeffgfbgcgegfgmgchdhehfhghlhmhdifigihimicjejfjijljmj", view: [-.7, -.7, 11.5, 8.6] },
     { id: "mystery-1", cat: "미스터리", date: "2026-12-26", title: "바둑 AI 미스터리",
       sub: "끝나지 않는 바둑, 신의 한 수, 귀가 붉어진 한 수. 전설로 남은 장면을 카타고에게 다시 물었습니다.",
       // 표지 그림: 흑·백 자리(두 글자씩)와 보이는 범위 [왼쪽, 위, 오른쪽, 아래] — 안성준–최철한 2013년의 장생

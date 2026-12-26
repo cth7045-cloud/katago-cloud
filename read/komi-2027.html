@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>AI가 덤을 바꿨다 · KataGo Cloud</title>
+<meta name="description" content="1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄고 무승부가 생깁니다. 바둑 AI는 무엇을 보았을까요.">
+<link rel="canonical" href="https://katago-cloud.com/read/komi-2027.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="KataGo Cloud">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="AI가 덤을 바꿨다">
+<meta property="og:description" content="1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄고 무승부가 생깁니다. 바둑 AI는 무엇을 보았을까요.">
+<meta property="og:url" content="https://katago-cloud.com/read/komi-2027.html">
+<meta property="og:image" content="https://katago-cloud.com/read/komi-2027.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e3b96f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4a3517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../icons/icon-light-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#17130d;--mute:#6a6257;--line:#e4dfd6;--wood:#e3b96f;--board:#e3b96f;--soft:#f6f3ee;--red:#c42a1c;--mark:#c42a1c;--x0:#1b1a18;--x1:#b9b1a3}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15120e;--ink:#f1ebe0;--mute:#a99f90;--line:#352e25;--wood:#4a3517;--board:#b88d4b;--soft:#1e1913;--red:#ff7a63;--x0:#5b5145;--x1:#f7f5ef}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,.fig{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif;font-weight:800;line-height:1.18;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,84px);letter-spacing:-.03em}h2{font-size:clamp(29px,4vw,42px);letter-spacing:-.02em}
+p{margin:0 0 1em;max-width:36em}a{color:inherit;text-underline-offset:3px}
+.in{max-width:1160px;margin:auto;padding-inline:max(5vw,18px)}
+.cover{background:var(--wood)}.cover .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:44px}
+.cover .t{padding-bottom:44px}.cover p{font-size:18px;margin-top:22px}.issue{font-weight:600;font-size:15px;margin-bottom:18px}
+.cover .p{padding-bottom:34px}.cover svg{display:block;width:100%;height:auto}.cover .cap{font-size:14px;margin-top:12px;color:inherit}
+section{padding-block:clamp(52px,7vw,96px);border-bottom:1px solid var(--line)}
+.s{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px);align-items:start}
+.s.f .pic{order:2}.txt h2{margin-bottom:24px}
+.pic svg{display:block;width:100%;height:auto}.cap{font-size:14px;line-height:1.6;color:var(--mute);margin:12px 0 0}
+.ans{margin-top:28px;padding-top:20px;border-top:2px solid var(--ink)}.ans b{display:block;font-size:14px;font-weight:600;color:var(--mute)}.fig{font-size:clamp(34px,5vw,50px);margin:6px 0 8px;font-variant-numeric:tabular-nums}.ans p{margin:0;font-size:16px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:22px;background:none;color:inherit;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:16px 0 0;border-top:1px solid var(--line)}.res div{padding:12px 0}.res dt{font-size:14px;color:var(--mute)}.res dd{margin:0;font-size:19px;font-weight:600}.res dd.new{color:var(--red)}
+.bars{display:grid;gap:26px}.bars b{display:block;font-size:16px;font-weight:600;line-height:1.5;margin-bottom:8px}
+.bar{display:flex;gap:2px;height:44px}.bar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .B{background:#1b1a18;color:#fff;box-shadow:inset 0 0 0 1px var(--x0)}.bar .D{background:var(--mark);color:#fff}.bar .W{background:#f7f5ef;color:#1b1a18;box-shadow:inset 0 0 0 1px var(--x1)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(28px,5vw,72px);margin-top:clamp(32px,4vw,52px)}.pick>div{border-top:2px solid var(--ink);padding-top:20px}.pick h3{font:600 20px/1.45 "IBM Plex Sans KR",sans-serif;margin:0 0 12px}.pick p{margin-bottom:20px}.pick>div{display:flex;flex-direction:column}.pick .bars{margin-top:auto}
+.odds{display:grid;gap:34px}.odds b{display:block;font-size:16px;font-weight:600;margin-bottom:12px}.go{display:flex;flex-wrap:wrap;gap:7px;background:var(--board);padding:16px}.go i{width:26px;height:26px;border-radius:50%;background:#1b1a18}.go i.r{background:var(--mark)}
+.hist{display:grid;gap:18px}.hist div{display:grid;grid-template-columns:7.6em minmax(0,1fr) 3.6em;gap:12px;align-items:center;font-size:15px}.hist span:last-child{font-weight:600;text-align:right}.hist svg{display:block;width:100%;height:auto;max-width:300px}.hist .now{color:var(--red);font-weight:600}
+.last{background:var(--soft);border:0}.last .cn{display:grid;gap:14px;margin-top:8px}.cn div{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:12px;align-items:center;font-size:16px}.cn s{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600}.cn i{height:30px;background:var(--mark)}
+@media(max-width:760px){.cover .in,.s,.pick{grid-template-columns:minmax(0,1fr)}.cover .in{padding-top:36px;gap:26px}.cover .t{padding-bottom:0}.s.f .pic{order:0}.s .txt{display:contents}.s .txt .hd{order:-1}.s .txt .hd h2{margin:0}.s .txt .bd{order:3}.pick{gap:44px}.go i{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.top{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;font-size:15px;font-weight:600}.top a,.end a{text-decoration:none}.cover .in{padding-top:20px}
+.end .in{display:flex;flex-wrap:wrap;gap:10px 24px;padding-block:30px 40px;font-size:15px;font-weight:600}.end p{flex-basis:100%;max-width:none;margin:6px 0 0;font-size:13px;font-weight:400;color:var(--mute)}
+@media(max-width:760px){.cover .in{padding-top:16px}}
+</style>
+<script src="../theme.js"></script></head><body>
+<header class="cover"><div class="in"><div class="top"><a href="./" data-list>‹ 읽을거리</a><a href="../">KataGo Cloud</a></div><div class="t"><div class="issue">AI 소식</div><h1>AI가 덤을 바꿨다</h1>
+<p>1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄어듭니다. 반집이 사라진 자리에 무승부가 생깁니다. 바둑 AI가 꾸준히 해 온 말을 사람이 받아들인 셈입니다.</p></div>
+<div class="p"><svg id="fin" role="img" aria-label="흑 184칸, 백 177칸으로 끝난 바둑판"></svg><p class="cap">AI끼리 끝까지 둔 바둑입니다. 작은 네모가 집입니다. 흑 184칸, 백 177칸, 새 규칙이라면 무승부입니다.</p></div></div></header>
+<main>
+<section id="one"><div class="in s"><div class="pic"><svg id="b1" role="img" aria-label="361칸 바둑판을 흑과 백이 나누어 가진 그림"></svg><div class="btn" id="bt1"></div><dl class="res"><div><dt>지금까지, 덤 7집반</dt><dd id="r1"></dd></div><div><dt>1월 1일부터, 덤 7집</dt><dd id="r2"></dd></div></dl></div>
+<div class="txt"><div class="hd"><h2>바뀌는 것은 단 한&nbsp;칸</h2></div><div class="bd">
+<p>중국 바둑은 집만 세지 않습니다. 돌이 놓인 자리까지 더해, 361칸을 누가 얼마나 차지했는지 셉니다.</p>
+<p>흑이 184칸이면 백은 177칸입니다. 흑이 딱 7칸 많습니다. 지금까지는 여기서 덤 7집반을 빼 백이 반집을 이겼습니다. 이제는 비깁니다.</p>
+<p>흑이 183칸이면 여전히 백이 이기고, 185칸이면 여전히 흑이 이깁니다. 규칙이 바뀌어 결과가 달라지는 것은 흑이 184칸을 차지한 바둑뿐입니다.</p>
+<p>중국바둑협회는 이 규칙을 1년 동안 시범으로 써 보기로 했습니다.</p></div></div></div></section>
+
+<section id="ai"><div class="in s f"><div class="pic"><div class="bars" id="b2"></div><p class="cap">카타고가 덤 7집으로 둔 1,721판. 위쪽은 같은 바둑에 덤 7집반을 넣어 다시 센 것입니다.</p></div>
+<div class="txt"><div class="hd"><h2>AI끼리는 넷 중 한 판이&nbsp;비긴다</h2></div><div class="bd">
+<p>덤 7집반은 2002년에 정한 값입니다. 사람들은 이만하면 공평하다고 여겼습니다. AI가 나온 뒤에는 달랐습니다. 중국바둑협회 창하오 주석은 새 규칙을 설명하며, AI 시대에 흑의 첫 승률은 40%쯤에 그친다고 말했습니다.</p>
+<p>공개 바둑 AI 카타고(KataGo)는 이미 덤 7집으로 두고 있습니다. 1,721판 가운데 419판이 비겼습니다. 옛 규칙이라면 이 419판은 모두 백의 반집승입니다.</p>
+<p>백이 앞서 있던 것은 거의 이 한 칸 때문이었습니다.</p>
+<div class="ans"><b>빈 바둑판에서 카타고가 본 흑의 승률</b><div class="fig">33% → 46%</div><p>덤을 반집 줄였을 뿐인데 반반에 가까워집니다.</p></div></div></div></div></section>
+
+<section id="draw"><div class="in"><div class="s"><div class="hd"><h2>그런데 비기면 누가&nbsp;이기나</h2></div><div>
+<p>우승자를 가리는 대회는 무승부로 끝낼 수 없습니다. 그래서 새 규칙은 두 가지 방법을 두고, 대회마다 미리 고르게 했습니다. 어느 쪽을 고르느냐에 따라 전혀 다른 바둑이 됩니다.</p></div></div>
+<div class="pick"><div><h3>비기면 백이 이긴다</h3><p>옛 규칙과 결과가 똑같습니다. 덤의 숫자만 달라졌을 뿐입니다. 새해에 열리는 아마추어 대회 만보배와 어린이 대회 친황다오배가 이 방법을 골랐습니다.</p><div class="bars" id="b3"></div></div>
+<div><h3>비기면 먼저 손을 뗀 쪽이 이긴다</h3><p>더 둘 곳이 없다고 먼저 말한 쪽이 이깁니다. 카타고는 이 규칙으로도 이미 491판을 두었습니다. 흑과 백이 거의 반반씩 이겼습니다.</p><div class="bars" id="b4"></div></div></div></div></section>
+
+<section id="human"><div class="in s"><div class="pic"><div class="odds" id="b5"></div><p class="cap">돌 하나가 한 판, 붉은 돌이 비기는 판입니다.</p></div>
+<div class="txt"><div class="hd"><h2>사람의 바둑은 덜 기울어&nbsp;있었다</h2></div><div class="bd">
+<p>덤 7집반으로 둔 프로 대국 1만 6,815판을 모아 보았습니다. 백이 이긴 판은 53%입니다. 카타고끼리 둘 때의 64%에는 못 미칩니다.</p>
+<p>새 규칙으로 다시 세면 비기는 판은 744판, 스물세 판에 한 판입니다. 프로의 바둑은 끝까지 가기 전에 돌을 거두는 일이 많기 때문입니다. 집을 센 바둑만 보면 다섯 판에 한 판이 넘습니다.</p>
+<p>그래도 큰 무대에서는 기울기가 더 보입니다. 2018년부터 춘란배에서 둔 239판은 백이 57%를 이겼고, 얼마 전 8강과 준결승은 여섯 판 가운데 다섯 판이 백의 승리였습니다.</p></div></div></div></section>
+
+<section id="hist"><div class="in s f"><div class="pic"><div class="hist" id="b6"></div></div>
+<div class="txt"><div class="hd"><h2>커지기만 하던 덤이&nbsp;줄었다</h2></div><div class="bd">
+<p>1930년대의 기보를 펼쳐 보면 대부분 덤이 없습니다. 먼저 두는 흑이 유리하다는 것이 분명해질수록 덤은 조금씩 커졌습니다.</p>
+<p>2002년 일본기원은 1만 5천 판에서 흑이 51.86%를 이겼다는 통계를 내놓고 덤을 6집반으로 올리기로 했습니다. 같은 해 중국은 7집반으로 올렸습니다.</p>
+<p>사람은 1만 5천 판을 모아 2%의 기울기를 찾아냈습니다. AI는 돌 하나 없는 바둑판을 보고, 이번에는 너무 많이 올렸다고 답했습니다.</p></div></div></div></section>
+
+<section id="korea"><div class="in s"><div class="pic"><div class="bars" id="b7"></div></div>
+<div class="txt"><div class="hd"><h2>한국의 6집반은&nbsp;괜찮을까</h2></div><div class="bd">
+<p>집만 세는 한국 바둑에서는 6집반이 잘 맞습니다. 덤 6집반으로 둔 프로 대국 6만 5천 판에서 흑과 백은 거의 정확히 절반씩 이겼습니다. 카타고끼리 두어도 흑이 46%를 이깁니다.</p>
+<p>한국과 일본이 덤을 바꾼다는 소식은 아직 없습니다. 다만 란커배처럼 중국 규칙으로 두는 세계대회에서는 한국 기사들도 새 덤을 만나게 될 수 있습니다. 어느 대회부터인지는 아직 알려지지 않았습니다.</p></div></div></div></section>
+
+<section id="god" class="last"><div class="in s f"><div class="pic"><div class="cn" id="b8"></div><p class="cap">카타고가 덤 7집으로 둔 바둑에서 비긴 판의 비율.</p></div>
+<div class="txt"><div class="hd"><h2>강해질수록 더 자주&nbsp;비긴다</h2></div><div class="bd">
+<p>카타고의 무승부는 늘고 있습니다. 예전에는 다섯 판에 한 판이 조금 넘었는데, 최근 두 해는 네 판에 한 판을 넘습니다.</p>
+<p>바둑에 완벽한 수순이 있다면 그 끝은 이미 정해져 있습니다. 만약 그 답이 흑의 일곱 집이라면, 바둑의 신끼리 둔 바둑은 언제나 비길 것입니다. AI는 강해지면서 그쪽으로 조금씩 다가가는 것처럼 보입니다.</p></div></div></div></section>
+</main>
+<footer class="end"><div class="in"><a href="./" data-list>‹ 읽을거리</a><a href="../">KataGo Cloud</a><p>KataGo Cloud는 KataGo 개발자와 관계없는 개인 서비스입니다.</p></div></footer>
+<script>{
+const D={"fin": "bbbbbBBBWWwwwwWWwwwbbbbBBBBBWwWWWBBWWwbbbbBBBWBWWWWBBbBWWbbbBBBWWWWWWBbBbBWBBbbbBBWWBBWBBbBBbBBbBBBBWWBBbBBBBBbBBbBWWBWWBBBbBBWWBBbbBBBWWWWWBBBBWWBbbbBBbBBWwWWWBBBBWBBBBBWbBWwWWwwWBBWWWBBWBWbBWWWwwWWWWWWwWBWWWBBBWWWWWWWBWwwWBWwWBWWWWBWWBBBBWWwWwWBBBBWWBBBBWBBWWWWWBBBBWBBBbBWWBBWwWBBBbWWWWWBBWwWBBBWwWBbbWwwwWBBWWWWBWWWWBbbwWWWBbBWwWWWwwwWBBbwwwWBBBWwwWwwwwWWBb", "old": [36, 64], "neu": [36, 24, 39], "btn": [48, 52], "kr": [50, 50], "krai": [46, 54], "trend": [["2024년까지", 22], ["2025년부터", 28]]};const $=i=>document.getElementById(i);
+const WD="#4b3517",BK="#1b1a18",WH="#f7f5ef",grid=()=>{let h=`<rect width="19" height="19" fill="var(--board)"/>`;for(let i=0;i<19;i++)h+=`<path d="M${i+.5} .5V18.5M.5 ${i+.5}H18.5" stroke="${WD}" stroke-width="${i%18?.03:.06}"/>`;return h};
+// 표지: 마지막 장면. 대문자 = 돌, 소문자 = 집
+{let h="";[...D.fin].forEach((c,i)=>{const x=i%19+.5,y=(i/19|0)+.5,f=/b/i.test(c)?BK:WH;h+=c<"a"?`<circle cx="${x+.03}" cy="${y+.05}" r=".46" fill="#000" opacity=".2"/><circle cx="${x}" cy="${y}" r=".46" fill="${f}"/>`:`<rect x="${x-.15}" y="${y-.15}" width=".3" height=".3" fill="${f}"/>`});const v=$("fin");v.setAttribute("viewBox","0 0 19 19");v.innerHTML=grid()+h}
+// 한 칸: 361칸을 위에서부터 흑, 나머지 백. 184번째 칸이 결과를 바꾸는 자리
+const V=[[183,"백 2집반승","백 2집승"],[184,"백 반집승","무승부"],[185,"흑 1집반승","흑 2집승"]],one=k=>{const[n,a,b]=V[k];let h="";for(let i=0;i<361;i++)h+=`<rect x="${i%19+.04}" y="${(i/19|0)+.04}" width=".92" height=".92" fill="${i==183&&n==184?"#c42a1c":i<n?BK:WH}"/>`;
+$("b1").setAttribute("viewBox","0 0 19 19");$("b1").innerHTML=`<rect width="19" height="19" fill="var(--board)"/>`+h;$("r1").textContent=a;$("r2").textContent=b;$("r2").className=k==1?"new":"";[...$("bt1").children].forEach((e,i)=>e.setAttribute("aria-pressed",i==k))};
+$("bt1").innerHTML=V.map((v,i)=>`<button data-i="${i}">흑 ${v[0]}칸</button>`).join("");$("bt1").onclick=e=>{const b=e.target.closest("button");if(b)one(+b.dataset.i)};one(1);
+// 가로 막대: [이름, 흑, 비김, 백, 글자]
+const bars=(id,a)=>$(id).innerHTML=a.map(([t,b,d,w])=>`<div>${t?`<b>${t}</b>`:""}<div class="bar" role="img" aria-label="흑 ${b}%${d?`, 비김 ${d}%`:""}, 백 ${w}%"><i class="B" style="flex:${b} 0 0">흑 ${b}%</i>${d?`<i class="D" style="flex:${d} 0 0">비김 ${d}%</i>`:""}<i class="W" style="flex:${w} 0 0">백 ${w}%</i></div></div>`).join("");
+bars("b2",[["옛 규칙, 덤 7집반",D.old[0],0,D.old[1]],["새 규칙, 덤 7집",...D.neu]]);bars("b3",[["",D.old[0],0,D.old[1]]]);bars("b4",[["",D.btn[0],0,D.btn[1]]]);bars("b7",[["프로 대국, 덤 6집반",D.kr[0],0,D.kr[1]],["카타고, 덤 6집반",D.krai[0],0,D.krai[1]]]);
+$("b5").innerHTML=[["AI끼리는 네 판에 한 판",4],["프로기사는 스물세 판에 한 판",23]].map(([t,n])=>`<div><b>${t}</b><div class="go" role="img" aria-label="${t}">${"<i></i>".repeat(n-1)}<i class="r"></i></div></div>`).join("");
+// 덤을 백돌로: 반집은 반쪽 돌
+const st=n=>{let h="";for(let i=0;i<Math.ceil(n);i++){const x=i*24+11;h+=n-i<1?`<path d="M${x} 2a9 9 0 0 0 0 18z" fill="${WH}" stroke="#8d8372"/>`:`<circle cx="${x}" cy="11" r="9" fill="${WH}" stroke="#8d8372"/>`}return`<svg viewBox="0 0 192 22" aria-hidden="true">${h}</svg>`};
+$("b6").innerHTML=[["1930년대",0,"없음"],["1950년 무렵",4.5,"4집반"],["1955년",5.5,"5집반"],["2002년 일본",6.5,"6집반"],["2002년 중국",7.5,"7집반"],["2027년 중국",7,"7집"]].map(([y,n,t],i)=>`<div${i==5?' class="now"':""}><span>${y}</span>${n?st(n):"<span></span>"}<span>${t}</span></div>`).join("");
+$("b8").innerHTML=D.trend.map(([t,n])=>`<div><span>${t}</span><s><i style="width:${n*2.6}%"></i>${n}%</s></div>`).join("");
+}
+// 로그인한 회원은 메뉴가 있는 목록으로, 읽은 것은 관리자 통계의 기능별 사용률에 (10분 안은 한 번)
+try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))){for(const a of document.querySelectorAll("[data-list]"))a.href="../#read";
+import("../app.js").then(m=>m.sb.rpc("touch_feature",{p_feature:"read"})).catch(()=>{})}}catch{}
+// #이야기로 들어오면: 바둑판·글꼴이 들어오며 글이 길어진 뒤 그 자리로 다시 (그 사이 읽는 사람이 움직였으면 그대로)
+{const t=location.hash&&document.getElementById(location.hash.slice(1));let moved=false;for(const e of["wheel","touchstart","keydown","pointerdown"])addEventListener(e,()=>{moved=true},{once:true,passive:true});
+const go=()=>{if(t&&!moved)t.scrollIntoView({behavior:"instant"})};go();document.fonts?.ready.then(go);addEventListener("load",go)}
+</script></body></html>
