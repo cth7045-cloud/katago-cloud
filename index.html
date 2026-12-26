@@ -1288,6 +1288,7 @@ async function enter() {
   if (curPage === "libraryView" && !libLoaded) libShow();   // opened at #library: showPage ran before the profile
   if (curPage === "usageView") showUsage(); else if (curPage === "meView") usRowVal();   // the same for #me/usage and #me
   if (curPage === "supportView") spRoute();   // the same for #support
+  if (curPage === "readView") readTouch();   // the same for #read
   if (location.hash.startsWith("#study/bank")) loadBank();
   else if (location.hash === "#study") bankData().catch(() => {});
   // every 4 s while the page is in front; in the background only while a GPU is on or a 기보 분석 waits for one (its
@@ -3410,6 +3411,8 @@ function showStudyPart() {   // 학습방 (#study): 오답노트 · 내 연구 �
   else if (!part && profile && !bankIdx && !memberHides("bank")) bankData().catch(() => {});   // 학습방: 문제 은행 read ahead
   $("studyBack").classList.toggle("hidden", !part);
 }
+// 관리자 통계 › 기능별 사용률의 읽을거리 (10분 안은 한 번 — DB touch_feature)
+function readTouch() { sb.rpc("touch_feature", { p_feature: "read" }).then(() => {}, () => {}); }
 function showPage() {
   // 복기 요청은 2026-12-21부터 따로 바둑 복기 사이트에 (사용자 "복기 요청 서비스를 사이트 별도로 렌더에 만들어서 분리해줘" — 이 사이트에선
   // 완전히 뺌): 예전 링크·공지의 #reviews는 한국어면 그 사이트로, 다른 언어면 (예전처럼) 내 기보로
@@ -3430,7 +3433,10 @@ function showPage() {
   if (profile) dashShow();
   if (page === "mineView") showMineFolder();
   if (page === "studyView") showStudyPart();
-  if (page === "readView" && !$("readList").firstChild) window.kcRead?.($("readList"));
+  if (page === "readView") {
+    if (!$("readList").firstChild) window.kcRead?.($("readList"));
+    if (profile) readTouch();
+  }
   if (page === "libraryView") {
     const was = [libKind, libYear, libTour].join("|"); libFromHash();
     if (profile && (!libLoaded || was !== [libKind, libYear, libTour].join("|"))) libShow();

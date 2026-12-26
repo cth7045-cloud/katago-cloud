@@ -193,8 +193,9 @@ s+=`<path d="${d.map((q,i)=>(i?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1
 for(const[n,t,dy,an]of D.lab){const q=d.find(e=>e[0]==n);if(q)s+=`<circle cx="${X(n)}" cy="${Y(q[1])}" r="5.5" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/><text x="${X(n)}" y="${Y(q[1])+dy}" text-anchor="${an||"middle"}" font-size="14" font-weight="600" fill="var(--ink)">${t}</text>`}
 for(const n of[60,70,80,90,100])s+=`<text x="${X(n)}" y="${h-6}" text-anchor="middle" font-size="13" fill="var(--mute)">${n}수</text>`;ch.innerHTML=s};const ro=new ResizeObserver(dr);ro.observe(ch);
 }
-// 로그인한 회원은 메뉴가 있는 목록으로
-try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))for(const a of document.querySelectorAll("[data-list]"))a.href="../#read"}catch{}
+// 로그인한 회원은 메뉴가 있는 목록으로, 읽은 것은 관리자 통계의 기능별 사용률에 (10분 안은 한 번)
+try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))){for(const a of document.querySelectorAll("[data-list]"))a.href="../#read";
+import("../app.js").then(m=>m.sb.rpc("touch_feature",{p_feature:"read"})).catch(()=>{})}}catch{}
 // #이야기로 들어오면: 바둑판·글꼴이 들어오며 글이 길어진 뒤 그 자리로 다시 (그 사이 읽는 사람이 움직였으면 그대로)
 {const t=location.hash&&document.getElementById(location.hash.slice(1));let moved=false;for(const e of["wheel","touchstart","keydown","pointerdown"])addEventListener(e,()=>{moved=true},{once:true,passive:true});
 const go=()=>{if(t&&!moved)t.scrollIntoView({behavior:"instant"})};go();document.fonts?.ready.then(go);addEventListener("load",go)}

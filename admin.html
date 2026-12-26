@@ -357,7 +357,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 .st-paid-btns button { min-height: 26px; padding: 2px 8px; font-size: 11px; }
 .st-edit-link { display: inline-block; margin-top: 2px; padding: 2px 7px; min-height: 0; font-size: 11px; font-weight: 600; border-radius: 6px; background: var(--st-soft); color: var(--st-atxt); border: 1px solid var(--st-bd); cursor: pointer; }
 .st-edit-link:hover { filter: brightness(.95); }
-.st-fg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.st-fg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 .st-fg-card { padding: 14px 16px; display: grid; gap: 12px; align-content: start; }
 .st-fg-cat { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
 .st-fg-item { display: grid; gap: 4px; font-size: 12px; }
@@ -662,7 +662,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
           <div class="st-dt-bar">
             <div class="st-dt-tabs" id="stDetailTabs" role="tablist" aria-label="상세 통계">
               <button type="button" class="st-tab-btn on" data-dt="members">회원별 현황 <span class="cnt" id="stCntMembers"></span></button>
-              <button type="button" class="st-tab-btn" data-dt="features">기능별 사용률 <span class="cnt" id="stCntFeatures">9</span></button>
+              <button type="button" class="st-tab-btn" data-dt="features">기능별 사용률 <span class="cnt" id="stCntFeatures">10</span></button>
               <button type="button" class="st-tab-btn" data-dt="gpus">GPU 전체 표 <span class="cnt" id="stCntGpus"></span></button>
               <button type="button" class="st-tab-btn" data-dt="health">운영 건강도</button>
             </div>
@@ -2412,7 +2412,7 @@ $("pushTest").onclick = async () => {
 // ── 통계 v2 (2026-11-23 개편) ─────────────────────────────────────────────────────────────────────
 // one read of the database function admin_stats; costs come in dollars and are shown at today's exchange rate.
 // GPU 대여 counts leave out the failed ones; 회원 = everyone but the operating admins (탈퇴 회원·제한 관리자 포함).
-// 기능별 사용률: GPU 2가지 + 카테고리 '기보'(3가지)·'학습'(4가지)의 9가지 기능.
+// 기능별 사용률: GPU 2가지 + 카테고리 '기보'(3가지)·'학습'(4가지) + 읽을거리(2026-12-26, 목록이나 글을 연 회원)의 10가지 기능.
 const FEATURES = {
   gpu: ["GPU 대여 분석", "GPU"],
   device: ["내 기기로 분석", "GPU"],
@@ -2423,6 +2423,7 @@ const FEATURES = {
   tree: ["역대 기보 수순 탐색", "학습"],
   notes: ["오답노트", "학습"],
   research: ["내 연구", "학습"],
+  read: ["읽을거리", "읽을거리"],
 };
 const CHARGE_STATE = { approved: "승인", pending: "대기", rejected: "거절", canceled: "취소" };
 const MODEL_COLORS = ["#a78bfa", "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#818cf8", "#2dd4bf", "#f97316"];
@@ -3163,7 +3164,7 @@ function drawStatMembers() {
 
 function drawStFeatures() {
   const total = Number(stData.summary?.members || 0) || 1;
-  const byCat = { GPU: [], 기보: [], 학습: [] };
+  const byCat = { GPU: [], 기보: [], 학습: [], 읽을거리: [] };
   for (const f of stData.features || []) {
     const [label, cat] = FEATURES[f.k] || [f.k, "학습"];
     (byCat[cat] || byCat.학습).push({ ...f, label });
