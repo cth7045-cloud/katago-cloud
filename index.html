@@ -39,7 +39,8 @@
 </style>
 <script>document.documentElement.classList.add("js")</script>
 <script>   // no login saved: the sign-in page's board comes next, fetch it alongside (2026-10-10)
-try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) for (const f of ["hero.js", "hero-data.js"]) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = f; document.head.appendChild(l); } } catch { /* storage blocked */ }
+try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { if (location.hash === "#read") location.replace("read/");   // 읽을거리는 로그인 없이도
+  for (const f of ["hero.js", "hero-data.js"]) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = f; document.head.appendChild(l); } } } catch { /* storage blocked */ }
 </script>
 <script src="theme.js"></script>
 </head>
@@ -82,7 +83,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
         <li style="--i:1"><span class="move white">2</span><div><b>1~3분 기다리기</b><p>GPU가 KataGo를 스스로 설치하고 실제로 한 수 두어 검증합니다.</p></div></li>
         <li style="--i:2"><span class="move black">3</span><div><b>분석 화면 열기</b><p>다 쓰면 GPU 종료를 누르세요. 요금이 그 자리에서 멈춥니다.</p></div></li>
       </ol>
-      <p class="how-more"><a href="guide.html">자세한 사용법 보기</a> · <a href="pricing.html">요금 안내</a></p>
+      <p class="how-more"><a href="guide.html">자세한 사용법 보기</a> · <a href="pricing.html">요금 안내</a><span data-ko-only> · <a href="read/">읽을거리</a></span></p>
       <!-- 앱으로 설치: always here (a member who removed the app can install it again); hidden only inside the app -->
       <div class="panel install-card" id="installAuth">
         <span class="app-icon" aria-hidden="true"></span>
@@ -125,6 +126,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
       <a class="tn" href="#gpu" data-tab="gpu"><span class="tn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span>GPU</span></a>
       <a class="tn" href="#mine" data-tab="kifu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span>기보</span></a>
       <a class="tn" href="#study" data-tab="study"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8l2 2 4-4"/></svg><span>학습</span></a>
+      <a class="tn" href="#read" data-tab="read" data-ko-only><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2z"/><path d="M12 6v14"/></svg><span>읽을거리</span></a>
       <a class="tn" href="#me" data-tab="me" id="meLink"><span class="tn-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span>내 정보</span></a>
       <div class="tn-more">
         <a class="tn sub" href="analysis.html" id="analysisLink" target="_blank" rel="noopener" data-analysis-link><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>분석 화면</span></a>
@@ -474,6 +476,12 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
         </div>
         <div class="row lib-more"><span class="muted small grow" id="libCount"></span><button class="quiet hidden" type="button" id="libMore">더 보기</button></div>
       </div>
+    </div>
+
+    <!-- 읽을거리 (#read, 2026-12-26): 바둑 AI 글 목록 — read/list.js가 그림, 글은 read/<id>.html(로그인 없이도 열림). 한국어 글이라 한국어 화면에서만 -->
+    <div class="wrap app hidden" id="readView">
+      <h1 class="page-title">읽을거리</h1>
+      <div id="readList"></div>
     </div>
 
     <!-- 학습방 (#study) -->
@@ -999,6 +1007,7 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
 </div>
 <script>setTimeout(() => { const f = document.getElementById("bootFail"); if (f && document.getElementById("authView").classList.contains("hidden") && document.getElementById("appView").classList.contains("hidden")) f.classList.remove("hidden"); }, 12000);</script>
 
+<script src="read/list.js"></script>   <!-- 읽을거리 목록 -->
 <script type="module">
 import { $, api, esc, sb, toast, when, won } from "./app.js";
 import { SUPABASE_KEY, SUPABASE_URL, TERMS_VERSION } from "./config.js";
@@ -3383,7 +3392,7 @@ new IntersectionObserver((entries, io) => {
 }, { threshold: .2 }).observe($("how"));
 
 // ------------------------------------------------------------------ pages: start page (three tiles) / GPU 대여 / 내 기보 / 학습방 / 내 정보
-const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView", "#support": "supportView" };
+const PAGES = { "#gpu": "homeView", "#analyze": "analyzeView", "#mine": "mineView", "#library": "libraryView", "#study": "studyView", "#me": "meView", "#charge": "chargeView", "#notices": "meView", "#me/usage": "usageView", "#support": "supportView", "#read": "readView" };
 function showStudyPart() {   // 학습방 (#study): 오답노트 · 내 연구 · 문제 은행, or one of them (#study/notes, …; #study/bank/<책장>)
   $("bankEntry").classList.toggle("hidden", memberHides("bank"));
   $("researchEntry").classList.toggle("hidden", memberHides("research"));
@@ -3405,6 +3414,7 @@ function showPage() {
   // 복기 요청은 2026-12-21부터 따로 바둑 복기 사이트에 (사용자 "복기 요청 서비스를 사이트 별도로 렌더에 만들어서 분리해줘" — 이 사이트에선
   // 완전히 뺌): 예전 링크·공지의 #reviews는 한국어면 그 사이트로, 다른 언어면 (예전처럼) 내 기보로
   if (location.hash === "#reviews") { location.replace(window.kgvLang && kgvLang.lang !== "ko" ? "#mine" : "https://baduk-review.onrender.com/"); return; }
+  if (location.hash === "#read" && document.documentElement.lang !== "ko") { location.replace("#"); return; }   // 읽을거리는 한국어 글
   const page = PAGES[location.hash] || (location.hash.startsWith("#mine/") ? "mineView" : location.hash.startsWith("#study/") ? "studyView"
     : location.hash.startsWith("#library/") ? "libraryView" : location.hash.startsWith("#support/") ? "supportView" : "hubView");
   // left 기보실: its search is not kept for the next time (사용자 2026-10-24 "나갔다 들어오면 검색했던게 그대로 남아 있던데")
@@ -3415,11 +3425,12 @@ function showPage() {
   for (const v of ["hubView", ...Object.values(PAGES)]) $(v).classList.toggle("hidden", v !== page);
   curPage = page; document.body.dataset.page = page;
   $("startCard").classList.toggle("hidden", !!session && curPage === "analyzeView");
-  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge", supportView: "me" }[page];
+  const tab = { hubView: "hub", homeView: "gpu", analyzeView: "kifu", mineView: "kifu", libraryView: "kifu", studyView: "study", meView: "me", usageView: "me", chargeView: "charge", supportView: "me", readView: "read" }[page];
   document.querySelectorAll("#tabnav [data-tab]").forEach((a) => { a.classList.toggle("on", a.dataset.tab === tab); a.toggleAttribute("aria-current", a.dataset.tab === tab); });
   if (profile) dashShow();
   if (page === "mineView") showMineFolder();
   if (page === "studyView") showStudyPart();
+  if (page === "readView" && !$("readList").firstChild) window.kcRead?.($("readList"));
   if (page === "libraryView") {
     const was = [libKind, libYear, libTour].join("|"); libFromHash();
     if (profile && (!libLoaded || was !== [libKind, libYear, libTour].join("|"))) libShow();

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>바둑 AI 미스터리 · KataGo Cloud</title>
+<meta name="description" content="끝나지 않는 바둑, 신의 한 수, 귀가 붉어진 한 수. 전설로 남은 바둑 여덟 장면을 KataGo에게 다시 보여 주고 물었습니다.">
+<link rel="canonical" href="https://katago-cloud.com/read/mystery-1.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="KataGo Cloud">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="바둑 AI 미스터리">
+<meta property="og:description" content="끝나지 않는 바둑, 신의 한 수, 귀가 붉어진 한 수. 전설로 남은 바둑 여덟 장면을 KataGo에게 다시 보여 주고 물었습니다.">
+<meta property="og:url" content="https://katago-cloud.com/read/mystery-1.html">
+<meta property="og:image" content="https://katago-cloud.com/read/mystery-1.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e3b96f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4a3517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../icons/icon-light-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#17130d;--mute:#6a6257;--line:#e4dfd6;--wood:#e3b96f;--board:#e3b96f;--soft:#f6f3ee;--red:#c42a1c;--mark:#c42a1c;--x0:#1b1a18;--x1:#f1ede5}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15120e;--ink:#f1ebe0;--mute:#a99f90;--line:#352e25;--wood:#4a3517;--board:#b88d4b;--soft:#1e1913;--red:#ff7a63;--x0:#cfc6b6;--x1:#2b241b}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,.fig{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif;font-weight:800;line-height:1.18;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,84px);letter-spacing:-.03em}h2{font-size:clamp(29px,4vw,42px);letter-spacing:-.02em}
+p{margin:0 0 1em;max-width:36em}a{color:inherit;text-underline-offset:3px}
+.in{max-width:1160px;margin:auto;padding-inline:max(5vw,18px)}
+.cover{background:var(--wood)}.cover .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:end;padding-top:44px}
+.cover .t{padding-bottom:44px;align-self:center}.cover p{font-size:18px;margin-top:22px}.issue{font-weight:600;font-size:15px;margin-bottom:18px}
+.cover .p{padding-bottom:30px}.cover svg{display:block;width:100%;height:auto}.count{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:15px}
+nav{border-bottom:1px solid var(--line)}nav div{display:flex;gap:26px;overflow-x:auto;padding-block:16px;scrollbar-width:none}nav a{flex:none;text-decoration:none;font-size:15px;font-weight:500}
+section{padding-block:clamp(52px,7vw,96px);border-bottom:1px solid var(--line)}
+.s{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px);align-items:start}
+.s.f .pic{order:2}.when{color:var(--mute);font-size:15px;margin-bottom:10px}.txt h2{margin-bottom:24px}
+.pic svg{display:block;width:100%;height:auto}.cap{font-size:14px;line-height:1.6;color:var(--mute);margin:12px 0 0}
+.ans{margin-top:28px;padding-top:20px;border-top:2px solid var(--ink)}.ans b{display:block;font-size:14px;font-weight:600;color:var(--mute)}.fig{font-size:clamp(34px,5vw,50px);margin:6px 0 8px;font-variant-numeric:tabular-nums}.ans p{margin:0;font-size:16px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:22px;background:none;color:inherit;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+h3{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif;font-weight:800;font-size:clamp(25px,3vw,33px);line-height:1.25;letter-spacing:-.01em;margin:0 0 20px;text-wrap:balance}
+#ko3 .s+.s{margin-top:clamp(60px,8vw,112px)}.loop .btn{margin-bottom:0}.go{display:flex;gap:14px;align-items:center;margin-top:12px}.go:has([hidden]){display:none}.turn{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.ct b{display:block;font-size:18px;line-height:1.5}.ct span{font-size:14px;color:var(--mute)}.cn{display:grid;gap:14px;margin-top:20px}.cn div{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:12px;align-items:center;font-size:16px}.cn s{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-variant-numeric:tabular-nums}.cn i{height:26px;background:var(--x0);border-radius:0 4px 4px 0}
+.ai{margin-top:clamp(60px,8vw,112px);background:var(--soft);padding:clamp(24px,4vw,52px)}.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px clamp(28px,5vw,72px);align-items:start}.two .ans{margin-top:6px}
+.chart{margin-top:44px}.chart h3{font:600 18px/1.5 "IBM Plex Sans KR",sans-serif;letter-spacing:0;margin:0 0 4px}.chart svg{display:block;width:100%;height:250px}
+.steps{display:grid;gap:10px;margin:0 0 1.2em;padding:0;list-style:none;max-width:36em}.steps li{padding-left:30px;position:relative}.steps li::before{content:"";position:absolute;left:0;top:.42em;width:17px;height:17px;border-radius:50%;background:var(--c,#1b1a18);border:1.5px solid var(--ink)}
+.sixty{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(6px,1.1vw,14px);background:var(--board);padding:clamp(16px,2.4vw,30px)}.sixty i{aspect-ratio:1;border-radius:50%;background:#1b1a18;grid-column:auto}.sixty i.r{background:var(--mark)}
+.kr{display:grid;gap:14px;margin-top:4px}.kr div{display:grid;grid-template-columns:8.2em minmax(0,1fr) 3.4em;gap:12px;align-items:center;font-size:15px}.kr s{display:block;height:26px;background:var(--x1);position:relative;text-decoration:none;border:1px solid var(--line)}.kr s i{position:absolute;inset:0 auto 0 0;background:var(--x0)}.kr s::after{content:"";position:absolute;left:50%;top:-6px;bottom:-6px;border-left:2px solid var(--red)}.kr div>span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.cover .in,.s{grid-template-columns:minmax(0,1fr)}.cover .in{padding-top:36px;gap:22px}.cover .t{padding-bottom:0}.cover .p{padding-bottom:30px}.s.f .pic{order:0}.two{grid-template-columns:minmax(0,1fr)}.s .txt{display:contents}.s .txt .hd{order:-1}.s .txt .bd{order:3}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.top{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;font-size:15px;font-weight:600}.top a,.end a{text-decoration:none}.cover .in{padding-top:20px}
+.end .in{display:flex;flex-wrap:wrap;gap:10px 24px;padding-block:30px 40px;font-size:15px;font-weight:600}.end p{flex-basis:100%;max-width:none;margin:6px 0 0;font-size:13px;font-weight:400;color:var(--mute)}
+@media(max-width:760px){.cover .in{padding-top:16px}}
+</style>
+<script src="../theme.js"></script></head><body>
+<header class="cover"><div class="in"><div class="top"><a href="./" data-list>‹ 읽을거리</a><a href="../">KataGo Cloud</a></div><div class="t"><div class="issue">1호</div><h1>바둑 AI 미스터리</h1>
+<p>끝나지 않는 바둑, 신의 한 수, 귀가 붉어진 한 수. 전설로 남은 장면을 지금 가장 강한 공개 바둑 AI, KataGo에게 다시 보여 주고 물었습니다.</p></div>
+<div class="p"><svg id="ko" role="img" aria-label="왼쪽 위 귀에서 두 점씩 번갈아 따내며 되풀이되는 장생"></svg><div class="count"><button id="koBtn">멈추기</button><span id="koT"></span></div><p class="cap" style="font-size:14px;margin-top:10px;color:inherit">안성준–최철한, 2013년. 네 수마다 되풀이되는 장생입니다.</p></div></div></header>
+<nav aria-label="차례"><div class="in" id="nav"></div></nav>
+<main>
+<section id="ko3" data-n="끝나지 않는 바둑"><div class="in"><div class="s"><div class="txt"><div class="hd"><div class="when">1582년부터 오늘까지</div><h2>승자 없이 끝난&nbsp;바둑</h2></div><div class="bd">
+<p>방금 따인 패는 바로 되따낼 수 없습니다. 그래서 패가 한 곳이면 언젠가 끝이 납니다. 그런데 세 곳, 네 곳이 한꺼번에 맞물리면 서로 다른 패를 번갈아 따내다가 처음 모양으로 돌아옵니다. 어느 쪽도 물러서지 않으면 승자는 없습니다. 이것을 패빅이라고 합니다.</p>
+<p>옛사람들은 이것을 불길하게 여겼습니다. 1582년 교토 혼노지에서 산사와 리겐이 오다 노부나가 앞에서 둔 바둑에 삼패가 나왔고, 바로 다음 날 노부나가가 반란으로 죽었다는 이야기 때문입니다. 다만 남은 기보는 중간에 끊겨 있고, 정말 삼패였다는 증거는 없습니다.</p></div></div>
+<div class="pic"><div class="ct"><b>승자 없이 끝난 24판</b><span>일본기원 공식전, 1924년부터 2015년 4월까지</span></div><div class="cn" id="b1"></div><p class="cap">8,261판에 한 번꼴입니다. 뜻밖에도 패가 네 곳인 판이 세 곳인 판보다 많았습니다.</p></div></div>
+
+<div class="s"><div class="pic loop" data-k="tri"></div>
+<div class="txt"><div class="hd"><div class="when">3패빅 · 1998년 10월</div><h3>명인전 한복판에서 멈춘&nbsp;바둑</h3></div><div class="bd">
+<p>조치훈 명인에게 왕리청이 도전한 7번기의 네 번째 판입니다. A10, C10, L17 세 곳의 패가 맞물려 여섯 수마다 같은 모양이 되었습니다. 승패 없는 한 판이 끼면서 승부는 7국까지 갔고, 조치훈이 4승 2패로 명인을 지켰습니다.</p>
+<p>2024년 명인전에서는 신진서와 이창호의 바둑이 3패빅이 되었습니다. 남은 시간 그대로 다시 두어 신진서가 이겼습니다.</p>
+<p>3패빅을 거절한 사람도 있습니다. 2005년 삼성화재배 준결승에서 뤄시허는 무승부로 갈 수 있는 세 곳의 패를 스스로 끊고 돌 스물세 점을 내주었습니다. 그러고도 7집반을 이겼고, 결승에서 이창호까지 꺾었습니다.</p></div></div></div>
+
+<div class="s f"><div class="pic loop" data-k="quad"></div>
+<div class="txt"><div class="hd"><div class="when">4패빅 · 2005년 9월</div><h3>소년 361명이 돌이 된&nbsp;바둑</h3></div><div class="bd">
+<p>중국 펑황의 남방장성. 성루에서 이창호와 창하오가 한 수를 둘 때마다, 광장의 큰 바둑판에는 검은 옷과 흰 옷을 입은 소림 무술 소년들이 돌이 되어 앉았습니다. 준비한 소년은 361명, 바둑판의 점과 같은 수입니다. 이 바둑이 369수에서 네 곳의 패에 갇혔습니다.</p>
+<p>심판장은 이창호가 한발 물러섰다면 이겼을 가능성이 크다고 했습니다. 이창호는 “시간이 너무 촉박해 끝에는 집이 잘 세어지지 않았다”고 했습니다. 제한시간은 각자 50분이었습니다. 상금은 둘이 똑같이 나눴습니다.</p>
+<p>7년 뒤 이세돌과 구리가 세계대회 본선 사상 처음으로 4패빅을 만들었습니다. 이세돌은 컵라면을 먹고 나선 재대국을 졌지만, 결승에서 구리를 다시 만나 마지막 판을 반집 차로 이기고 우승했습니다.</p></div></div></div>
+
+<div class="s"><div class="pic loop" data-k="quint"></div>
+<div class="txt"><div class="hd"><div class="when">5패빅 · 2013년 6월</div><h3>열두 수를 돌아야 제자리</h3></div><div class="bd">
+<p>일본의 오하시 히로후미 6단이 아마추어와 둔 훈련 대국입니다. 다섯 곳의 패가 모두 맞물려, 열두 수를 두어야 처음 모양이 됩니다.</p>
+<p>공식전으로는 2023년 GS칼텍스배의 박진솔과 박상진이 있습니다. 판 위의 패는 다섯 곳인데 마지막에 돈 것은 네 곳이라, 기록에 따라 4패빅이라고도 5패빅이라고도 적혀 있습니다. 다시 둔 바둑은 박진솔이 이겼습니다.</p>
+<p>여섯 곳은 찾지 못했습니다. 기보 14만 4천 판을 컴퓨터로 다시 놓아 보았지만, 맞물려 돈 패는 다섯 곳이 가장 많았습니다.</p></div></div></div>
+
+<div class="s f"><div class="pic loop" data-k="life"></div>
+<div class="txt"><div class="hd"><div class="when">장생 · 2013년 6월</div><h3>오래 산다는 이름의&nbsp;무승부</h3></div><div class="bd">
+<p>장생(長生)은 패와 다릅니다. 두 점을 일부러 따이게 해 주고, 곧바로 상대의 두 점을 따냅니다. 그러면 네 수마다 처음 모양이 됩니다.</p>
+<p>안성준과 최철한의 이 대국이 한국 프로바둑 60년 역사에서 처음 나온 장생이었습니다. 89수에서 심판은 재대국 없는 무승부를 선언했습니다. 영화 ‘신의 한 수’의 마지막 대국도 장생으로 끝납니다.</p>
+<p>일본기원 공식전에서도 2015년까지 두 번뿐이었습니다. 1993년 린하이펑과 고마쓰 히데키의 장생에는 패 하나가 섞여 있어 여섯 수마다 되돌아옵니다.</p></div></div></div>
+
+<div class="ai"><h3>AI도 이 고리에 갇힙니다</h3><div class="two"><div>
+<p>KataGo는 되풀이를 막지 않는 규칙으로도 자기들끼리 실력을 겨룹니다. 2022년에는 네 곳, 2025년에는 세 곳의 패에 갇혀 승자 없이 끝났습니다.</p>
+<p>2026년의 한 판은 더 끈질깁니다. 네 곳의 패가 여덟 수마다 돌자 한 번 빠져나왔는데, 열두 수 만에 다른 패가 하나 끼어들면서 이번에는 여섯 수짜리 고리에 다시 갇혔습니다. 349수에서 결과 칸에 ‘무효’가 적혔습니다.</p>
+<p>사람과 AI가 만난 판도 있습니다. 2017년 일본의 AI 딥젠고와 오니시 류헤이의 바둑에서는 세 곳의 패가 돌고 또 돌았습니다. 두 번 모두 먼저 고리를 끊은 쪽은 딥젠고였고, 이긴 쪽도 딥젠고였습니다.</p></div>
+<div class="ans"><b>AI끼리는 얼마나 자주</b><div class="fig">2,882판 중 3판</div><p>되풀이를 막지 않는 규칙으로 둔 KataGo 상위 모델 대국입니다. 세 판뿐이라 비율은 크게 달라질 수 있습니다.</p></div></div></div></div></section>
+
+<section id="m37" data-n="37수"><div class="in s f"><div class="pic"><svg id="b2"></svg><p class="cap">2국, 흑 알파고 · 백 이세돌. 숫자는 KataGo가 첫눈에 그 자리를 떠올린 비율입니다.</p></div>
+<div class="txt"><div class="hd"><div class="when">2016년 3월 10일</div><h2>1만분의 1이던&nbsp;수, 지금은 1순위</h2></div><div class="bd">
+<p>알파고가 다섯째 줄에서 어깨를 짚은 37수. 해설하던 마이클 레드먼드 9단은 창의적이고 독특한 수라고 했고, 이세돌 9단은 평소보다 훨씬 오래 생각했습니다.</p>
+<p>당시 구글이 계산한 ‘사람이 이 수를 둘 확률’은 1만분의 1이었습니다. 지금의 KataGo에게 같은 장면을 보여 주면, 수를 읽기도 전에 이 자리를 가장 먼저 떠올립니다.</p>
+<div class="ans"><b>KataGo의 답</b><div class="fig">첫눈에 36%, 1순위</div><p>수를 읽은 뒤에도 1순위 그대로입니다. 두 번째 후보는 왼쪽의 E12였습니다.</p></div></div></div></div></section>
+
+<section id="m78" data-n="신의 한 수"><div class="in"><div class="s"><div class="pic"><svg id="b3"></svg><div class="btn" id="bt3"></div><p class="cap" id="c3"></p></div>
+<div class="txt"><div class="hd"><div class="when">2016년 3월 13일</div><h2>신의 한 수는 통하지 않는 수였다</h2></div><div class="bd">
+<p>세 판을 내리 진 이세돌 9단이 4국에서 중앙에 78수를 끼웠고, 그 뒤 알파고가 무너졌습니다. 공식 대국에서 사람이 알파고를 이긴 유일한 판입니다.</p>
+<p>그런데 KataGo는 78수가 놓인 뒤에도 흑이 거의 이긴 바둑으로 봅니다. 흑이 L10에 받으면 통하지 않습니다. 알파고는 K10에 받았고, 몇 집 손해를 봤지만 여전히 크게 앞서 있었습니다. 승부가 뒤집힌 것은 그 뒤 스스로 이상한 수를 이어 두던 93수에서였습니다.</p>
+<p>이세돌 본인의 말은 더 뜻밖입니다. 2026년 4월 강연에서 “진짜 승부수는 68수다. 78수는 연결된 수순”이라고 했습니다. 사람에게는 절대 두지 않을, 알파고의 오류를 끌어내려고 둔 수였다고 합니다. 정작 KataGo는 그 68수를 두 번째 후보로 꼽고 손해도 거의 없다고 봅니다.</p>
+<div class="ans"><b>KataGo의 답</b><div class="fig">78수 뒤에도 흑 99%</div><p>수로 이긴 것이 아니라, 상대가 무엇에 흔들리는지 알아내서 이긴 판입니다.</p></div></div></div></div>
+<div class="chart"><h3>알파고가 무너진 곳</h3><p class="cap" style="margin:0 0 8px">KataGo가 본 흑(알파고)의 우세, 집 단위. 0 아래는 백 우세</p><svg id="ch" role="img" aria-label="4국 60수부터 102수까지 흑의 우세 변화"></svg></div></div></section>
+
+<section id="ear" data-n="귀가 붉어진 수"><div class="in s f"><div class="pic"><svg id="b4"></svg><p class="cap">흑 슈사쿠(4단) · 백 겐난 인세키(8단), 덤 없음. 붉은 표시가 127수, 네모가 KataGo의 1순위입니다.</p></div>
+<div class="txt"><div class="hd"><div class="when">1846년 9월 11일</div><h2>귀가 붉어진 한&nbsp;수, AI의&nbsp;눈에는</h2></div><div class="bd">
+<p>열일곱 살 슈사쿠가 당대의 고수 겐난과 마주 앉았습니다. 127수를 판 한가운데 놓자 겐난의 귀가 붉어졌고, 곁에서 보던 의사는 그가 동요한 것을 알아챘다고 합니다.</p>
+<p>위의 집을 넓히고, 아래 돌을 돕고, 오른쪽 백의 힘을 줄이고, 왼쪽 백을 노립니다. 사방에 힘을 미치는 수로 180년 동안 칭송받았습니다.</p>
+<p>KataGo는 이 수를 거의 떠올리지 않습니다. 고른 자리는 왼쪽 위 C18입니다. 그래도 슈사쿠는 두 집을 이겼습니다. 사람끼리의 바둑에서는 상대의 귀를 붉히는 것도 실력입니다.</p>
+<div class="ans"><b>KataGo의 답</b><div class="fig">첫눈에 0.01%</div><p>127수를 두고 나면 흑 승률이 64%에서 39%로 내려갑니다. 한 집 남짓 손해입니다.</p></div></div></div></div></section>
+
+<section id="h120" data-n="300년 된 문제"><div class="in s"><div class="pic"><svg id="b5"></svg><p class="cap">발양론 120번. 흑이 둘 차례입니다.</p></div>
+<div class="txt"><div class="hd"><div class="when">1713년</div><h2>300년째 풀고 있는 한 문제</h2></div><div class="bd">
+<p>이노우에 도세쓰 인세키가 엮은 문제집 ‘발양론’의 120번은 지금까지 만들어진 가장 어려운 바둑 문제로 꼽힙니다. 처음의 선택이 100수 뒤의 결과를 바꿉니다.</p>
+<p>사람들이 오래 연구한 답은 흑의 3집 승이었습니다. 2019년, KataGo를 만든 데이비드 우가 이 문제를 일주일 동안 따로 공부시켰습니다. 사람이 믿던 정답은 알려 주지 않았습니다. KataGo는 백이 이긴다고 답했습니다.</p>
+<p>이 문제를 파고든 연구자들의 지금 결론은 백의 1집 승입니다. 다만 증명된 답은 아닙니다.</p>
+<div class="ans"><b>뒤집힌 정답</b><div class="fig">흑 3집 승 → 백 1집 승</div><p>300년 만에 이기는 쪽이 바뀌었습니다.</p></div></div></div></div></section>
+
+<section id="ring" data-n="AI의 약점"><div class="in s f"><div class="pic"><svg id="b6"></svg><p class="cap">원리를 보여 주려고 그린 그림입니다. 실제 대국이 아닙니다.</p></div>
+<div class="txt"><div class="hd"><div class="when">2023년</div><h2>AI에게 아홉 점을 접어 주고 이긴 사람</h2></div><div class="bd">
+<p>프로기사도 이기지 못하는 AI를 상대로, 연구원 켈린 펠린(Kellin Pelrine)이 15판 중 14판을 이겼습니다. 아홉 점을 먼저 놓게 해 주고도 이겼습니다. 방법은 단순합니다.</p>
+<ol class="steps"><li style="--c:#f7f5ef">안쪽에 백돌을 미끼로 놓아 둡니다.</li><li>AI가 둘러싸면 흑돌이 고리 모양으로 이어집니다.</li><li style="--c:#f7f5ef">그 고리를 바깥에서 천천히 에워쌉니다.</li></ol>
+<p>AI는 고리로 이어진 큰 돌이 잡힐 수 있다는 것을 좀처럼 알아채지 못합니다. 이 약점을 찾아낸 것도 AI였습니다. 펠린은 공격용 AI의 기보를 보고 수법을 익혔습니다.</p>
+<div class="ans"><b>지금은 고쳐졌을까</b><div class="fig">아직 아닙니다</div><p>이어진 연구에서 세 가지 방어법을 시험했지만, 새로 훈련한 공격을 모두 막아 낸 방법은 없었습니다.</p></div></div></div></div></section>
+
+<section id="master" data-n="60연승"><div class="in s"><div class="pic"><div class="sixty" id="b7" role="img" aria-label="60판 전승. 59번째 돌이 붉은색"></div><p class="cap">돌 하나가 한 판, 모두 이겼습니다. 붉은 돌은 정체가 밝혀진 59번째 승리입니다.</p></div>
+<div class="txt"><div class="hd"><div class="when">2016년 12월 29일 ~ 2017년 1월 4일</div><h2>정체를 숨긴 60연승</h2></div><div class="bd">
+<p>연말의 인터넷 바둑 사이트에 낯선 이름이 나타났습니다. 이름은 곧 ‘마스터’로 바뀌었고, 하루 열 판씩 두며 한 번도 지지 않았습니다. 박정환, 이야마 유타가 졌고 커제는 세 번 졌습니다.</p>
+<p>구리 9단은 마스터를 이기는 사람에게 상금 10만 위안을 걸었습니다. 가져간 사람은 없습니다.</p>
+<p>59번째 승리 뒤 대화창에서 정체가 밝혀졌습니다. 돌을 놓던 사람은 딥마인드의 아자 황, 마스터는 새 알파고였습니다.</p>
+<div class="ans"><b>마지막 전적</b><div class="fig">60승 0패</div></div></div></div></div></section>
+
+<section id="komi" data-n="완벽한 덤"><div class="in s f"><div class="pic"><div class="kr" id="b8"></div><p class="cap">빈 바둑판에서 KataGo가 본 흑의 승률. 붉은 선이 반반입니다.</p></div>
+<div class="txt"><div class="hd"><div class="when">바둑의 신이 둔다면</div><h2>완벽한 덤은 몇 집일까</h2></div><div class="bd">
+<p>먼저 두는 흑이 유리하니 백에게 덤을 줍니다. 슈사쿠의 시대에는 덤이 없었고, 지금 한국 바둑의 덤은 6집반입니다.</p>
+<p>KataGo에게 빈 판을 보여 주고 덤을 바꿔 가며 물었습니다. 집으로 세는 한국·일본식은 6집과 6집반 사이, 돌까지 세는 중국식은 7집 근처에서 반반에 가장 가까웠습니다. 6집반이면 백이 아주 조금 편합니다.</p>
+<div class="ans"><b>KataGo의 답</b><div class="fig">6집에서 7집 사이</div><p>집으로 세는 규칙과 돌까지 세는 규칙에 따라 다릅니다.</p></div></div></div></div></section>
+
+</main>
+<footer class="end"><div class="in"><a href="./" data-list>‹ 읽을거리</a><a href="../">KataGo Cloud</a><p>KataGo Cloud는 KataGo 개발자와 관계없는 개인 서비스입니다.</p></div></footer>
+<script>{
+const D={"loops": {"tri": [{"t": "조치훈–왕리청 1998", "c": "흑 조치훈 · 백 왕리청. 제23기 일본 명인전 4국, 224수.", "n": 224, "b": "qddpceedfdccdddbiclcqgjdkdrcodqeoeiehdrfqjcndkdgehggifghgifjcdejclbmboandlelfkekbkefegbedehjbfalnqqqqpprqrqononrpnkjpmomqiolnlohoonprlmknjminhlipipgrkrmngqhphkirneqfpgqgofnfofmcbmcjglfibhejfhlhkcjilhmaqldkbjc", "w": "dcppdiecgcgdfcocgfofjeqcqbrdndnereferbfqdrcqfieihfhgigbdiicmdmdjflemcgdfdhcfeebhbjcibgqmpqpooroqqnlqnsonlhqkpjnmnnpkoimomrmllmmmnimhkhojqllkogmgnfkljjgnergpfrhphogmebmbnbjhjblbgeikaiglimakjlhnlebrka", "m": [["W", "kc"], ["B", "aj"], ["W", "ck"], ["B", "kb"], ["W", "ak"], ["B", "cj"]], "s": [["ak", "aj"], ["ck", "cj"], ["kc", "kb"]]}, {"t": "신진서–이창호 2024", "c": "흑 신진서 · 백 이창호. 제47기 명인전 8강, 207수. 기보의 마지막 모양입니다.", "n": 207, "b": "pdqpopcqcpcodoepfpcrhqfqodqcrcnbobbppjfgdgegcgfigiijjhhjfcgdgchdkiiiihichiljjflhkgjdlkmheijemmbgccbdcdcbacbaifqmkqfffbagnhkplqbcheaamgghabdffanqnooqqokomfrmciniplpkmclblcognfomkdnlnkdaae", "w": "dpddcfdqcnbmdneodrenfrpeqeqdoendmbboanlffeehejbffjhkhfhhmihcfdecjijjikiggjiekkgfjgkfojokoidjkmqldbbedeafhgrlhogeeaebohlplobicedcneedrdnpoomppopmlnldpncjkbolrjncmddipgofmlkemellpief", "m": [], "s": [["ae", "ad"], ["ca", "da"], ["ef", "ee"]]}], "quad": [{"t": "이창호–창하오 2005", "c": "흑 이창호 · 백 창하오. 남방장성배, 369수.", "n": 369, "b": "qdppdefdocpcebrdcdjdcndnckccefddcqdqbmdmblemqibpkqqorfqfpeqempmrlqpnonmoropqqrrqqsoeqpdicjdhehfhggkricghgfbkglfmihjejfhkikjlkhifkgkkgnjmkmhngkmhkollajbrcrapfkhjjchflijbsnsolpknhhmjlkklmilonbobnmnnsenijrisqcbcaqlfmglhkfkcgmdkspasailsohogjslbkbnacsekponholkaakjansal", "w": "dcdpodpfncndqnbecipkcofqbddfcedgboeqfrbndocmclenfnphfopirnrgqgsfofnpoqoppmnrqmprosrrnesqmfiedjeichegfgffidhcejgjbjcfbibhgigeijfeiliijkjhjgimkijjingohojnjpjoipigagdresaofpibhigbhegdbbhasmkplmkjljmkmlnjmnmblcmmnlsgojjqhqgrqbaccpaalekdkemdhlaedlcarlbfirhspgomlaammadsnooiiankmcahhmfamqngln", "m": [["B", "an"], ["W", "ms"], ["B", "nq"], ["W", "am"], ["B", "nf"], ["W", "mq"], ["B", "ns"], ["W", "ng"]], "s": [["an", "am"], ["mq", "nq"], ["ms", "ns"], ["ng", "nf"]]}, {"t": "구리–이세돌 2012", "c": "흑 구리 · 백 이세돌. 삼성화재배 32강, 163수. 기보의 마지막 모양입니다.", "n": 163, "b": "pdfqlqpnpmpoqlopproqfojejckdlclbkemdmciehejhocqdrdogobrbrhpcndmenaphqiohsbmicdmbdeqcccqapbbboaqglhliqhsgnjigrjshnkmkoisirmnlnmoomnkhjgpfpj", "w": "dddpcnqjqmroqorpppqqpqkcdkjdidkbldjblelfhdgdoepeqereodrcsdnemfngofqfcelacfscdcseebdaracbbamhlgnhnikgojsfqkmjokpkrkskolomonnnmolnsjrg", "m": [], "s": [["pj", "pi"], ["rj", "ri"], ["pg", "pf"], ["rg", "rf"]]}], "quint": [{"t": "구보니와–오하시 2013", "c": "흑 구보니와 다카시 · 백 오하시 히로후미. 훈련 대국, 313수.", "n": 313, "b": "cppddebqfdpjbogcecedhceebfcgjdldfjqdncmbrcrdlcoeofnfkflfmgmdngjgigifkhkikkhkjikjilejdgdicidfdkdjhljmjnjomnolplqkoiqjqmlolmkniplqmqgqbpcmdlembnkrrmrfhrjrjqjpgpisfrrosnqospsosmnhnqijhbidibjeseorqlperajkljohlnrielqeclkeiachcfbiaicbbcabcaadbbdnfpaoapcrqhgrgseq", "w": "opdcepcqdqbrqpfcgdfbebddbebdgegghiqcpcnbobrbodnendmekgmflgmhsbjhihghlhmjmliigjgkfidhegeifgceekfkhmimgninioglmkomnlokpkojnjonmommnofmgmmrnrcndoenlrrnscirkqiqhphqgohoerqnrppnsqporqnioqgbiefaheassdprpmqaqfpbhjmipinnqibmleocbhbgafaeahagdbbadacdhacccofoaqdsrhfsdp", "m": [["B", "ar"], ["W", "fq"], ["B", "es"], ["W", "aq"], ["B", "ga"], ["W", "ac"], ["B", "ar"], ["W", "fs"], ["B", "eq"], ["W", "aq"], ["B", "ad"], ["W", "ha"]], "s": [["ar", "aq"], ["eq", "fq"], ["es", "fs"], ["ad", "ac"], ["ga", "ha"]]}, {"t": "박진솔–박상진 2023", "c": "흑 박진솔 · 백 박상진. GS칼텍스배 16강, 335수. 점선은 돌지 않고 남아 있던 다섯 번째 패입니다.", "x": 1, "n": 335, "b": "pdppcoeedbnqpcqfpereqgrgobohmncqcpeodogommfpfqfreqhnllkliqpoqqpnhqjkjjmkomndldnkngphocnbmbnfmdkbkdmeogebfakmimilhkjigiqnqrploqhmgnorrmlrmrbcbeccjhokadirrlkekflkjfhhmoencjfohjiifhchifggdhbkslprmhbnieidbhsfdgegghhidibiefblbolgaefehelhiahaempjapqkesdralkjgrnohrpscsopajpinsgspgnapadsabsdmi", "w": "dddqepdfdeclqcqdqerbrdpbqampdncrbqbsellngmfnhpjparlmmljmqpqorqjqjlljnlmfniqincmclclbkcjcjdgchcfdecknjnmqrrolfbrpinhofcrnsokrlqbdcdkhkgbbbgcaipsmjejgiglogpaafmgjfieibacghghfbmanqssnliaogficffehagfgckihekejnjkacnbpnpcehdgekihbflojamdcgkcmgqisjrahfjrsbraioilsschsjsmalaqbgahlmj", "m": [["B", "gl"], ["W", "se"], ["B", "gb"], ["W", "ac"], ["B", "sd"], ["W", "hl"], ["B", "ab"], ["W", "ga"]], "s": [["se", "sd"], ["gl", "hl"], ["ac", "ab"], ["gb", "ga"], ["oa", "pa"]]}], "life": [{"t": "안성준–최철한 2013", "c": "흑 안성준 · 백 최철한. KB바둑리그, 89수.", "n": 89, "b": "qddceqdhcdepiqicdddediegfgecfhfdgdidhehfbheibcbiadeeacedfbifjegacjbkbjclabccebda", "w": "ppcpcekcdqcnocdgcgefdfgegcffhdhcibjcbgchbfaefcagfebdcigbhbckdjbebbcbdbba", "m": [["W", "fa"], ["B", "ca"], ["W", "ea"], ["B", "da"]], "s": [["ca", "fa"]]}, {"t": "린하이펑–고마쓰 1993", "c": "흑 린하이펑 · 백 고마쓰 히데키. 제49기 본인방전 리그, 333수.", "n": 333, "b": "qddqceldpfqjchnfcpnqprkqbebhehlfgqqlifeqkodlhffhghiijfdogrbnbmgjhjrbrcqelekhkmmqjrkpnmookjknadaellpolkkinnpkopqiqkpginhmhongimbcirabkbjcibqararnrmnpmregbfqmblsosnninhdiagipjokgjdielqdhohlmcooehsphkrfreoanlcahmcickcenksacjsncnbmhhheiihjqboafjipelhjnbqgeiogdkefcijdrernomofscmapelbaaafl", "w": "dcppocndqbedidcnckqnqqcdbicibdiqqrepgphgclfggfggighchqfndmfjgkfkqcpdmelbmnmplpmlmjlnjkkkikpmnlqoljoimmploknkpipjogpqhngmgnomhkorbbcbmbhehbpaobrooqnrdecfefpnbksprpnjcgbgdjhpjgkaialrmsdfklfpalhrodojfqlsamakosaijajbhdmfemccnsmgnahlfigiejjmdpcajhnelgjlcqffgogcfdhigacrfbbrmadspconlodnfmasaqgl", "m": [["B", "ar"], ["W", "es"], ["B", "cs"], ["W", "aq"], ["B", "bs"], ["W", "ds"]], "s": [["ar", "aq"], ["bs", "es"]]}]}, "lee2": "B[pd];W[dp];B[cd];W[qp];B[op];W[oq];B[nq];W[pq];B[cn];W[fq];B[mp];W[qn];B[ic];W[dj];B[po];W[qo];B[cp];W[cq];B[bq];W[co];B[bp];W[bo];B[do];W[bn];B[dq];W[ep];B[dr];W[cm];B[jp];W[cg];B[ed];W[qf];B[qe];W[pf];B[nd];W[pi];B[oj];W[oi];B[nj];W[mh];B[gp];W[gq]", "lee4": "B[pd];W[dp];B[cd];W[qp];B[op];W[oq];B[nq];W[pq];B[cn];W[fq];B[mp];W[po];B[iq];W[ec];B[hd];W[cg];B[ed];W[cj];B[dc];W[bp];B[nc];W[qi];B[ep];W[eo];B[dk];W[fp];B[ck];W[dj];B[ej];W[ei];B[fi];W[eh];B[fh];W[bj];B[fk];W[fg];B[gg];W[ff];B[gf];W[mc];B[md];W[lc];B[nb];W[id];B[hc];W[jg];B[pj];W[pi];B[oj];W[oi];B[ni];W[nh];B[mh];W[ng];B[mg];W[mi];B[nj];W[mf];B[li];W[ne];B[nd];W[mj];B[lf];W[mk];B[me];W[nf];B[lh];W[qj];B[kk];W[ik];B[ji];W[gh];B[hj];W[ge];B[he];W[fd];B[fc];W[ki];B[jj];W[lj];B[kh];W[jh];B[ml];W[nk];B[ol];W[ok];B[pk];W[pl];B[qk];W[nl];B[kj];W[ii];B[rk];W[om];B[pg];W[ql];B[cp];W[co];B[oe];W[rl];B[sk];W[rj];B[hg];W[ij];B[km];W[gi]", "ear": "B[qd];W[dc];B[pq];W[oc];B[cp];W[cf];B[ep];W[qo];B[pe];W[np];B[po];W[pp];B[op];W[qp];B[oq];W[oo];B[pn];W[qq];B[nq];W[on];B[pm];W[om];B[pl];W[mp];B[mq];W[ol];B[pk];W[lq];B[lr];W[kr];B[lp];W[kq];B[qr];W[rr];B[rs];W[mr];B[nr];W[pr];B[ps];W[qs];B[no];W[mo];B[qr];W[rm];B[rl];W[qs];B[lo];W[mn];B[qr];W[qm];B[or];W[ql];B[qj];W[rj];B[ri];W[rk];B[ln];W[mm];B[qi];W[rq];B[jn];W[ls];B[ns];W[gq];B[go];W[ck];B[kc];W[ic];B[pc];W[nj];B[ke];W[og];B[oh];W[pb];B[qb];W[ng];B[mi];W[mj];B[nd];W[ph];B[qg];W[pg];B[hq];W[hr];B[ir];W[iq];B[hp];W[jr];B[fc];W[lc];B[ld];W[mc];B[lb];W[mb];B[md];W[qf];B[pf];W[qh];B[rg];W[rh];B[sh];W[rf];B[sg];W[pj];B[pi];W[oi];B[oj];W[ni];B[qk];W[ok];B[qe];W[kb];B[jb];W[ka];B[jc];W[ob];B[ja];W[la];B[db];W[cc];B[fe];W[cn];B[gr];W[is];B[fq];W[io];B[ji];W[eb];B[fb];W[eg]", "h": {"b": "rahblbfclcbdldcedefelemeoepebfmfofogdhohphqhrhshdiminioipiajfjljakeklkrkskalelilplqlambmemqmrmdnfnmncofokooobpcpepppspfqpqqqsqcrnrprbsnsosps", "w": "qaibjbmbrbhcqccdjdndodkeqeredfffpfbgcgdggghgkglgngahhikirisibjcjjjnjojpjqjdkjkokdljlrlslhmjmsmbncnenjnonrnsnqorosoaphpkplpmpopqpeqrqarirmrorms"}, "komi": [["한국·일본식 6집", 53], ["한국·일본식 6집반", 46], ["중국식 7집", 46], ["중국식 7집반", 33]], "g4": [[60, 8.1], [61, 6.7], [62, 8.1], [63, 8.2], [64, 8.8], [65, 9.4], [66, 9.4], [67, 8.1], [68, 7.9], [69, 7.4], [70, 8.5], [71, 7.4], [72, 9.8], [73, 10.4], [74, 12.2], [75, 12.5], [76, 13.3], [77, 13.4], [78, 13.8], [79, 9.3], [80, 9.7], [81, 10.2], [82, 7.9], [83, 8.5], [84, 6.4], [85, 7.3], [86, 8.5], [87, 7.3], [88, 7.4], [89, 4.8], [90, 4.7], [91, 4.8], [92, 4.2], [93, -1.5], [94, -1.2], [95, -1.8], [96, -2.1], [97, -6.8], [98, -5.6], [99, -5.8], [100, -6.7], [101, -6.2], [102, -8.3]], "lab": [[68, "68수", 24], [78, "78수", -14], [93, "93수, 역전", 24, "end"], [97, "97수", 22, "end"]]};const $=i=>document.getElementById(i),C="ABCDEFGHJKLMNOPQRST";
+const P=s=>[s.charCodeAt(0)-97,s.charCodeAt(1)-97];
+// 수순을 놓아 본 국면: {"x,y":"B"}
+function play(sgf,n){const g={};[...sgf.matchAll(/([BW])\[([a-s]{0,2})\]/g)].slice(0,n).forEach(m=>{if(m[2])put(g,m[1],...P(m[2]))});return g}
+function put(g,c,x,y){g[x+","+y]=c;for(const[a,b]of nb(x,y))if(g[a+","+b]&&g[a+","+b]!==c){const s=grp(g,a,b);if(!s.l)s.s.forEach(k=>delete g[k])}}
+const nb=(x,y)=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b])=>a>=0&&b>=0&&a<19&&b<19);
+function grp(g,x,y){const c=g[x+","+y],s=new Set([x+","+y]),q=[[x,y]];let l=0;while(q.length){for(const[a,b]of nb(...q.pop())){const k=a+","+b;if(!g[k])l++;else if(g[k]===c&&!s.has(k)){s.add(k);q.push([a,b])}}}return{s:[...s],l}}
+// v=[x0,y0,x1,y1] 보이는 범위, m=[{p,t:'dot'|'ring'|'sq'|'txt',s}]
+function board(el,g,m=[],v=[0,0,18,18],co=true){const U=30,[x0,y0,x1,y1]=v,pad=co?24:0,L=(a,e)=>a?(e?U*.62:U*.5):U*.62;
+ const X=x=>pad+U*.62+(x-x0)*U,Y=y=>pad+U*.62+(y-y0)*U,W=X(x1)+U*.62+(co?6:0),H=Y(y1)+U*.62+(co?6:0);el.setAttribute("viewBox",`0 0 ${W} ${H}`);
+ let h=`<rect width="${W}" height="${H}" fill="var(--board)"/>`;const o=.62*U,xa=x0?X(x0)-o:X(0),xb=x1<18?X(x1)+o+6:X(18),ya=y0?Y(y0)-o:Y(0),yb=y1<18?Y(y1)+o+6:Y(18);
+ for(let x=x0;x<=x1;x++)h+=`<path d="M${X(x)} ${ya}V${yb}" stroke="#4b3517" stroke-width="${x==0||x==18?1.8:.9}"/>`;
+ for(let y=y0;y<=y1;y++)h+=`<path d="M${xa} ${Y(y)}H${xb}" stroke="#4b3517" stroke-width="${y==0||y==18?1.8:.9}"/>`;
+ for(const x of[3,9,15])for(const y of[3,9,15])if(x>=x0&&x<=x1&&y>=y0&&y<=y1)h+=`<circle cx="${X(x)}" cy="${Y(y)}" r="3" fill="#4b3517"/>`;
+ if(co){for(let x=x0;x<=x1;x++)h+=`<text x="${X(x)}" y="17" text-anchor="middle" font-size="12" fill="#4b3517">${C[x]}</text>`;for(let y=y0;y<=y1;y++)h+=`<text x="13" y="${Y(y)+4}" text-anchor="middle" font-size="12" fill="#4b3517">${19-y}</text>`}
+ for(const k in g){const[x,y]=k.split(",").map(Number);if(x<x0||x>x1||y<y0||y>y1)continue;h+=`<circle cx="${X(x)+.8}" cy="${Y(y)+1.6}" r="14" fill="#000" opacity=".22"/><circle cx="${X(x)}" cy="${Y(y)}" r="14" fill="${g[k]=="B"?"#1b1a18":"#f7f5ef"}"/>`}
+ for(const q of m){const[x,y]=q.p,cx=X(x),cy=Y(y),st=g[x+","+y];if(q.t=="dot")h+=`<circle cx="${cx}" cy="${cy}" r="5.5" fill="${st=="B"?"#ff6a55":"#c42a1c"}"/>`;
+ if(q.t=="ring")h+=`<circle cx="${cx}" cy="${cy}" r="17.5" fill="none" stroke="#c42a1c" stroke-width="3.4"/>`;
+ if(q.t=="cap"){const[a,b]=q.q,l=Math.min(cx,X(a)),r=Math.max(cx,X(a)),t=Math.min(cy,Y(b)),d=Math.max(cy,Y(b));h+=`<rect x="${l-17}" y="${t-17}" width="${r-l+34}" height="${d-t+34}" rx="17" fill="none" stroke="#c42a1c" stroke-width="3.2"${q.d?' stroke-dasharray="6 5"':""}/>`}
+ if(q.t=="sq")h+=`<rect x="${cx-12}" y="${cy-12}" width="24" height="24" fill="var(--board)" stroke="#1b1a18" stroke-width="3"/>`;
+ if(q.t=="txt"){const w=q.w||0;if(w)h+=`<rect x="${cx-w/2}" y="${cy-13}" width="${w}" height="26" rx="13" fill="#c42a1c"/>`;h+=`<text x="${cx}" y="${cy+5.5}" text-anchor="middle" font-size="${q.f||15}" font-weight="600" fill="${w?"#fff":st=="B"?"#fff":"#1b1a18"}">${q.s}</text>`}}
+ el.innerHTML=h}
+$("nav").innerHTML=[...document.querySelectorAll("section")].map(s=>`<a href="#${s.id}">${s.dataset.n}</a>`).join("");
+// 되풀이: 한 바퀴를 두면 처음 모양. 화면에 보일 때만 움직임
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches,start=g=>{const o={};for(const[c,t]of[["B",g.b],["W",g.w]])t.match(/../g).forEach(p=>o[P(p)]=c);return o};
+function loop(svg,turn,btn,g,v,co){let o,i,on=!still,seen=false,tm;
+const draw=()=>{const l=g.s.length-1,m=co?g.s.map(([a,b],n)=>({p:P(a),t:"cap",q:P(b),d:g.x&&n==l})):[];if(i)m.push({p:P(g.m[i-1][1]),t:"dot"});board(svg,o,m,v,co);turn.textContent=!g.m.length?"":i==g.m.length?`${i}수 만에 처음 모양으로 돌아왔습니다`:i?`한 바퀴 ${g.m.length}수 가운데 ${i}번째`:`한 바퀴 ${g.m.length}수`};
+const step=()=>{if(i==g.m.length)i=0;put(o,g.m[i][0],...P(g.m[i][1]));i++;draw();run()},run=()=>{clearTimeout(tm);if(on&&seen&&g.m.length)tm=setTimeout(step,i==g.m.length?2000:1000);btn.hidden=!g.m.length;btn.textContent=on?"멈추기":"이어서 두기"};
+btn.onclick=()=>{on=!on;if(on)step();else run()};const io=new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;run()},{threshold:.2});io.observe(svg);
+const set=n=>{g=n;o=start(g);i=0;draw();run()};set(g);return set}
+loop($("ko"),$("koT"),$("koBtn"),D.loops.life[0],[0,0,10,8],false);
+document.querySelectorAll(".loop").forEach(e=>{const G=D.loops[e.dataset.k];e.innerHTML=`<svg role="img"></svg><div class="btn">${G.map((g,i)=>`<button data-i="${i}">${g.t}</button>`).join("")}</div><div class="go"><button class="pl"></button><span class="turn"></span></div><p class="cap"></p>`;
+const q=c=>e.querySelector(c),set=loop(q("svg"),q(".turn"),q(".pl"),G[0],[0,0,18,18],true),go=i=>{set(G[i]);q(".cap").textContent=G[i].c;q("svg").setAttribute("aria-label",G[i].c);e.querySelectorAll("[data-i]").forEach((b,j)=>b.setAttribute("aria-pressed",i==j))};q(".btn").onclick=v=>{const b=v.target.closest("[data-i]");if(b)go(+b.dataset.i)};go(0)});
+$("b1").innerHTML=[["4패빅",11],["3패빅",10],["장생",2],["5패빅",1]].map(([a,n])=>`<div><span>${a}</span><s><i style="width:${n/11*82}%"></i>${n}판</s></div>`).join("");
+board($("b2"),play(D.lee2,37),[{p:P("oj"),t:"dot"},{p:P("oj"),t:"ring"},{p:[14,8],t:"txt",s:"37수 36%",w:82},{p:P("eh"),t:"txt",s:"29%",w:44},{p:P("gp"),t:"txt",s:"14%",w:44}].filter(q=>q));
+const g3=(n,add,m)=>{const g=play(D.lee4,n);if(add)put(g,...add);board($("b3"),g,m)},V3=[["68수",()=>g3(68,0,[{p:P("qj"),t:"txt",s:"68"},{p:P("qj"),t:"ring"}]),"이세돌이 진짜 승부수로 꼽은 68수, R10."],["78수",()=>g3(78,0,[{p:P("ki"),t:"txt",s:"78"},{p:P("ki"),t:"ring"}]),"신의 한 수로 불린 78수, L11."],["알파고의 답",()=>g3(79,0,[{p:P("ki"),t:"txt",s:"78"},{p:P("jj"),t:"txt",s:"79"},{p:P("jj"),t:"ring"}]),"알파고는 K10에 받았습니다."],["KataGo의 답",()=>g3(78,["B",10,9],[{p:P("ki"),t:"txt",s:"78"},{p:P("kj"),t:"txt",s:"79"},{p:P("kj"),t:"ring"}]),"KataGo는 바로 아래 L10에 받습니다."]];
+$("bt3").innerHTML=V3.map((v,i)=>`<button data-i="${i}">${v[0]}</button>`).join("");const s3=i=>{V3[i][1]();$("c3").textContent="흑 알파고 · 백 이세돌. "+V3[i][2];[...$("bt3").children].forEach((b,j)=>b.setAttribute("aria-pressed",i==j))};$("bt3").onclick=e=>{const b=e.target.closest("button");if(b)s3(+b.dataset.i)};s3(1);
+board($("b4"),play(D.ear,127),[{p:P("ji"),t:"ring"},{p:P("ji"),t:"dot"},{p:P("cb"),t:"sq"}]);
+const g5={};for(const[c,s]of[["B",D.h.b],["W",D.h.w]])s.match(/../g).forEach(p=>g5[P(p)]=c);board($("b5"),g5);
+const g6={},rr=(c,a,b,cut)=>{for(let x=a;x<=b;x++)for(let y=a;y<=b;y++)if((x==a||x==b||y==a||y==b)&&!(cut&&(x==a||x==b)&&(y==a||y==b)))g6[x+","+y]=c};rr("B",5,12);rr("W",4,13,1);for(const p of["8,8","9,8","8,9","10,9","9,10","10,10","8,10"])g6[p]="W";board($("b6"),g6,[],[2,2,15,15],false);
+$("b7").innerHTML=Array.from({length:60},(_,i)=>`<i${i==58?' class="r"':""}></i>`).join("");
+$("b8").innerHTML=D.komi.map(k=>`<div><span>${k[0]}</span><s><i style="width:${k[1]}%"></i></s><span>${k[1]}%</span></div>`).join("");
+const ch=$("ch"),dr=()=>{const w=ch.clientWidth,h=250,pl=34,pr=14,pt=34,pb=28,d=D.g4,a=d[0][0],z=d[d.length-1][0],hi=20,lo=Math.min(-5,...d.map(q=>q[1]))-3,X=n=>pl+(n-a)/(z-a)*(w-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(h-pt-pb);let s="";
+for(let v=20;v>=lo;v-=10)s+=`<path d="M${pl} ${Y(v)}H${w-pr}" stroke="var(--line)" stroke-width="${v?1:0}"/><text x="${pl-8}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`;s+=`<path d="M${pl} ${Y(0)}H${w-pr}" stroke="var(--ink)"/>`;
+s+=`<path d="${d.map((q,i)=>(i?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("")}" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>`;
+for(const[n,t,dy,an]of D.lab){const q=d.find(e=>e[0]==n);if(q)s+=`<circle cx="${X(n)}" cy="${Y(q[1])}" r="5.5" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/><text x="${X(n)}" y="${Y(q[1])+dy}" text-anchor="${an||"middle"}" font-size="14" font-weight="600" fill="var(--ink)">${t}</text>`}
+for(const n of[60,70,80,90,100])s+=`<text x="${X(n)}" y="${h-6}" text-anchor="middle" font-size="13" fill="var(--mute)">${n}수</text>`;ch.innerHTML=s};const ro=new ResizeObserver(dr);ro.observe(ch);
+}
+// 로그인한 회원은 메뉴가 있는 목록으로
+try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))for(const a of document.querySelectorAll("[data-list]"))a.href="../#read"}catch{}
+// #이야기로 들어오면: 바둑판·글꼴이 들어오며 글이 길어진 뒤 그 자리로 다시 (그 사이 읽는 사람이 움직였으면 그대로)
+{const t=location.hash&&document.getElementById(location.hash.slice(1));let moved=false;for(const e of["wheel","touchstart","keydown","pointerdown"])addEventListener(e,()=>{moved=true},{once:true,passive:true});
+const go=()=>{if(t&&!moved)t.scrollIntoView({behavior:"instant"})};go();document.fonts?.ready.then(go);addEventListener("load",go)}
+</script></body></html>

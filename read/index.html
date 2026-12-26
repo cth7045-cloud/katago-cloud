@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>   // 로그인한 회원은 메뉴가 있는 같은 화면으로
+try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) location.replace("../#read"); } catch { /* storage blocked */ }
+</script>
+<meta name="theme-color" content="#fafbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)">
+<title>읽을거리 · KataGo Cloud</title>
+<meta name="description" content="바둑 AI에 얽힌 이야기와 소식을 바둑판 그림과 함께 읽는 곳. 첫 글은 바둑 AI 미스터리입니다.">
+<link rel="canonical" href="https://katago-cloud.com/read/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KataGo Cloud">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="읽을거리 · KataGo Cloud">
+<meta property="og:description" content="바둑 AI에 얽힌 이야기와 소식을 바둑판 그림과 함께 읽는 곳.">
+<meta property="og:url" content="https://katago-cloud.com/read/">
+<meta property="og:image" content="https://katago-cloud.com/read/mystery-1.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../icons/icon-light-180.png">
+<link rel="stylesheet" href="../style.css">
+<script src="../theme.js"></script>
+<script src="../biz.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="../"><span class="mark" aria-hidden="true"></span>KataGo Cloud</a>
+    <a href="../">홈으로</a>
+  </div>
+</header>
+<main class="wrap app">
+  <h1 class="page-title">읽을거리</h1>
+  <div id="readList"></div>
+  <noscript><p><a href="mystery-1.html">바둑 AI 미스터리</a></p></noscript>
+</main>
+<footer class="site-foot">
+  <div class="wrap">
+    <a href="../guide.html">사용 가이드</a>
+    <a href="../pricing.html">요금 안내</a>
+    <a href="../policy.html#terms">이용약관</a>
+    <a href="../policy.html#privacy"><b>개인정보 처리방침</b></a>
+    <span class="grow"></span>
+    <span class="muted">© 2026 KataGo Cloud</span>
+    <p class="foot-note">KataGo Cloud는 KataGo 개발자와 관계없는 개인 서비스입니다.</p>
+    <p class="foot-biz" data-biz hidden></p>
+  </div>
+</footer>
+<script src="list.js"></script>
+<script>kcRead(document.getElementById("readList"));</script>
+</body>
+</html>
