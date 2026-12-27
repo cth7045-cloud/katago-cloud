@@ -5,7 +5,7 @@
 {
   const ITEMS = [
     { id: "komi-2027", cat: "AI 소식", date: "2026-12-27", title: "AI가 덤을 바꿨다",
-      sub: "1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄고 무승부가 생깁니다. 바둑 AI는 무엇을 보았을까요.",
+      sub: "2027년 1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄고 무승부가 생깁니다. 바둑 AI는 무엇을 보았을까요.",
       // 카타고끼리 두어 흑 184칸·백 177칸으로 끝난 바둑의 왼쪽 위
       black: "fagahaebfbgbhbibecfcgcicddedfdmdaeeefeiejelemebfcfdfefhfifkflfmfagdggghgigkglgahbhhhihjhkhbiciiijikilibjjjkj",
       white: "iajajblbmbhcjckclcmcgdhdidjdkdldgehekeffgfbgcgegfgmgchdhehfhghlhmhdifigihimicjejfjijljmj", view: [-.7, -.7, 11.5, 8.6] },
