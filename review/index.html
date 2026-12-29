@@ -469,6 +469,10 @@ $("termsNo").onclick = async () => {
 };
 
 sb.auth.onAuthStateChange((_event, s) => {
+  if (s && !entered) {   // 정석 글 편집 화면(read/edit.html)이 로그인하러 보낸 것이면 그 글로 돌아감
+    let id = ""; try { id = sessionStorage.getItem("kgv.pieceBack") || ""; sessionStorage.removeItem("kgv.pieceBack"); } catch {}
+    if (/^[0-9a-f-]{36}$/.test(id)) { entered = true; location.replace("read/edit.html#" + id); return; }
+  }
   if (s && !entered) { entered = true; setTimeout(enter, 0); }
   else if (!s) leave();
 });

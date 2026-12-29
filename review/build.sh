@@ -19,6 +19,7 @@ for f in app.js config.js theme.js biz.js; do cp "$root/$f" "$out/"; done
 icons="s#icons/icon-\([a-z]*\)-192\.png#icons/icon-\1-96.png#g; s#icons/icon-\([a-z0-9-]*\)\.png#icons/icon-\1.png?v=$V#g"
 sed -e "$icons" "$root/style.css" > "$out/style.css"
 cp -R "$root/assets" "$out/assets"
+mkdir -p "$out/read"; cp "$root/read/edit.html" "$root/read/edit.js" "$root/read/piece.css" "$root/read/piece.js" "$out/read/"   # 정석 글 편집 화면(운영 관리자만, 2026-12-29) — 두 사이트 어디서든 열리게
 sed -e "$icons" -e 's/^<html lang="ko">$/<html lang="ko" data-site="review">/' -e 's#^</head>$#<link rel="stylesheet" href="report.css">\n</head>#' "$root/analysis.html" > "$out/analysis.html"
 grep -q '^<html lang="ko" data-site="review">$' "$out/analysis.html" || { echo 'build: analysis.html has no <html lang="ko"> line' >&2; exit 1; }
 grep -q '^<link rel="stylesheet" href="report.css">$' "$out/analysis.html" || { echo 'build: analysis.html has no </head> line' >&2; exit 1; }
