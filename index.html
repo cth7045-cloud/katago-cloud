@@ -1262,6 +1262,10 @@ $("termsNo").onclick = async () => {
 let entered = false;
 sb.auth.onAuthStateChange((_event, s) => {
   if (_event === "PASSWORD_RECOVERY") { $("pwResetError").textContent = ""; $("pwResetDlg").showModal(); }
+  if (s && !entered) {   // 정석 글 편집 화면(read/edit.html)이 로그인하러 보낸 것이면 그 글로 돌아감
+    let id = ""; try { id = sessionStorage.getItem("kgv.pieceBack") || ""; sessionStorage.removeItem("kgv.pieceBack"); } catch {}
+    if (/^[0-9a-f-]{36}$/.test(id)) { entered = true; location.replace("read/edit.html#" + id); return; }
+  }
   if (s && !entered) { entered = true; setTimeout(enter, 0); }   // INITIAL_SESSION / SIGNED_IN
   else if (!s) leave();                                            // no session / SIGNED_OUT
 });

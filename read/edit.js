@@ -496,7 +496,7 @@ addEventListener("keydown", (ev) => {
 const fail = (t) => { $("edMsg").textContent = t; $("edOnly").style.display = "none"; $("edShow").hidden = true; };
 const { data: { session } } = await sb.auth.getSession();
 if (!pid) location.replace("../admin.html#read");
-else if (!session) location.replace("../index.html");
+else if (!session) { try { sessionStorage.setItem("kgv.pieceBack", pid); } catch {} location.replace("../index.html"); }   // 로그인하면 이 글로 돌아옴(index.html)
 else {
   const { data, error } = await sb.from("read_pieces").select("doc,rev").eq("id", pid).maybeSingle();
   if (error || !data) fail(error ? "불러오지 못했습니다: " + error.message : "글을 찾지 못했습니다.");
