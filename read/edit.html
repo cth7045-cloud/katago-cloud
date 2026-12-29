@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>글 편집 · KataGo Cloud</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<link rel="icon" href="../icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<link rel="stylesheet" href="piece.css">
+<style>
+/* 편집 화면(운영 관리자만): 글은 읽는 모양 그대로 두고, 고치는 데 쓰는 것만 덧그린다 */
+html{scroll-padding-top:120px}[hidden]{display:none!important}
+#edBar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);font-size:15px;line-height:1.3}
+#edBar .row{display:flex;align-items:center;gap:4px;max-width:1160px;margin:auto;padding:6px max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px))}
+#edState{color:var(--mute);font-size:14px;white-space:nowrap;margin-right:auto;padding-left:6px}#edState.bad{color:light-dark(#a3271f,#ee9086)}
+#edBar #edTools{max-width:none;padding-inline:max(12px,(100% - 1136px)/2)}
+#edTools{position:absolute;top:100%;left:0;right:0;background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;min-height:46px;border-top:1px solid var(--line)}
+.eb{all:unset;box-sizing:border-box;cursor:pointer;flex:none;min-width:34px;height:34px;padding:0 10px;display:inline-grid;place-items:center;border-radius:8px;font:500 14px/1 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);white-space:nowrap}
+.eb:hover,.eb.on{background:var(--on)}.eb:focus-visible{outline:2px solid var(--b)}.eb[disabled]{opacity:.35;pointer-events:none}.eb.main{background:var(--ink);color:var(--bg)}
+.eb.sm{height:30px;min-width:30px;padding:0 8px;font-size:13px;color:var(--mute)}.eb.sm:hover{color:var(--ink)}
+#edJump{font:500 14px/1 "IBM Plex Sans KR",sans-serif;height:34px;max-width:190px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 6px}
+.eu{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:13px;color:var(--mute);margin:0 0 6px -8px}.r>.eu,.two>.eu{grid-column:1/-1}.r>.eu{margin-bottom:calc(8px - clamp(20px,4vw,48px))}.two>.eu{margin-bottom:calc(8px - clamp(16px,3vw,36px))}
+.eu .sp{margin-right:auto}figure>.eu{margin:4px 0 0 -8px}.endadd{margin:28px 0 0 -8px}
+.piece [contenteditable]{outline:none;border-radius:3px;caret-color:var(--b)}
+@media(hover:hover){.piece [contenteditable]:hover{box-shadow:0 0 0 1px var(--line)}}.piece [contenteditable]:focus{box-shadow:0 0 0 2px var(--b)}
+.piece [contenteditable]:empty::before{content:attr(data-ph);color:var(--mute);font-weight:400}
+.cover [contenteditable]:hover,.cover [contenteditable]:focus{box-shadow:0 0 0 2px light-dark(#fff,#15120e)}
+.piece [data-f]{cursor:pointer;position:relative}.piece [data-f]:focus-visible{outline:3px solid var(--b)}@media(hover:hover){.piece [data-f]:hover{outline:3px solid var(--b)}}
+.piece select.kd{font:600 14px/1 "IBM Plex Sans KR",sans-serif;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:5px 4px;max-width:100%}
+.ed-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.ed-h i,.ed-h span{min-width:1em}.ed-h span{flex:0 1 auto}
+ol.st li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;padding:12px 8px 12px 6px}ol.st li>span.no{margin-top:2px}
+.toc a{color:var(--mute);text-decoration:none}.find{opacity:.6}.find a{pointer-events:none}
+.stick{position:static}.ghost{color:var(--mute);font-size:14px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw - 20px);max-height:calc(100dvh - 20px);border-radius:14px;box-shadow:0 20px 60px #0006;font-size:16px;line-height:1.55;overflow:auto}
+dialog::backdrop{background:#0008}dialog .pad{padding:16px 18px}dialog h4{font-size:18px;font-weight:600;margin:0 0 10px}
+.foot{display:flex;justify-content:flex-end;gap:6px;padding:10px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--bg)}
+.pick{display:grid;gap:0;margin:0 -8px}.pick button{all:unset;cursor:pointer;padding:10px 8px;border-radius:8px;overflow-wrap:anywhere}.pick button:hover,.pick button:focus-visible{background:var(--on)}.pick small{color:var(--mute);margin-left:8px;font-size:14px}.pick .in2{padding-left:24px}
+#edPick input,#edSec input,#edSec select{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;padding:8px 10px;margin:4px 0 14px}#edSec label{font-size:14px;color:var(--mute)}
+#edFig{width:min(620px,100vw - 12px)}#edFig .pad{padding:12px}
+#fgBox{max-width:min(100%,calc((100dvh - 290px)*var(--ar,1.3)));min-width:min(100%,280px);margin:auto;touch-action:manipulation;cursor:crosshair}#fgBox svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.tl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;margin-top:8px}.tl .n{min-width:5.5em;text-align:center;color:var(--ink)}.tl label{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 8px}.tl input[type=checkbox]{width:17px;height:17px;accent-color:var(--b)}
+.ston{width:16px;height:16px;border-radius:50%;border:1px solid #6b6152;background:#f8f6f0;display:inline-block;vertical-align:-3px;margin-right:6px}.ston.k{background:#1b1a18}
+#edToast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:15px;max-width:calc(100vw - 32px)}
+#edView{min-height:60vh}#edMsg{padding:60px 20px;text-align:center}
+#edMore{display:none}
+@media(max-width:640px){#edJump,#edCheck,#edHist{display:none}#edMore{display:inline-grid;font-size:20px}.eb{padding:0 8px}#edBar .row{gap:0}}
+</style>
+<script src="../theme.js"></script>
+</head><body>
+<header id="edBar">
+  <div class="row">
+    <a class="eb" id="edBack" href="../admin.html#read" aria-label="글 목록으로" style="text-decoration:none">‹ 목록</a>
+    <span id="edState" role="status"></span>
+    <span id="edOnly" style="display:contents">
+      <button class="eb" id="edUndo" type="button" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="eb" id="edRedo" type="button" aria-label="다시 하기" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <select id="edJump" aria-label="구역으로 가기"></select>
+      <button class="eb" id="edCheck" type="button">점검</button>
+      <button class="eb" id="edHist" type="button">예전 저장본</button>
+      <button class="eb" id="edMore" type="button" aria-label="더 보기">⋯</button>
+    </span>
+    <button class="eb main" id="edShow" type="button">미리 보기</button>
+  </div>
+  <div class="row" id="edTools" hidden></div>
+</header>
+<div id="edMsg">불러오는 중…</div>
+<div id="edPage" class="piece" hidden></div>
+<div id="edView" hidden></div>
+
+<dialog id="edPick"><div class="pad"><h4></h4><input type="search" placeholder="찾기" hidden><div class="pick"></div></div><div class="foot"><button class="eb" type="button" data-x>닫기</button></div></dialog>
+<dialog id="edSec"><form method="dialog"><div class="pad"><h4>구역 설정</h4>
+  <label>차례에 보일 이름<input id="scToc" maxlength="40"></label>
+  <label>이 구역의 변화는 누가 둘 차례인가<input id="scWho" maxlength="40" placeholder="예: 머리를 맞은 백"></label>
+  <label>'종류로 찾기'에 이 구역도 한 수로 넣기<select id="scKind"><option value="">넣지 않음</option></select></label>
+  <label>거기에 보일 이름<input id="scName" maxlength="60"></label></div>
+  <div class="foot"><button class="eb" value="">취소</button><button class="eb main" value="ok">적용</button></div></form></dialog>
+<dialog id="edFig" aria-label="그림 편집"><div class="pad">
+  <div id="fgBox"></div>
+  <div class="tl"><button class="eb" type="button" data-g="first" aria-label="처음으로">«</button><button class="eb" type="button" data-g="prev" aria-label="앞 수">‹</button><span class="n" id="fgAt"></span><button class="eb" type="button" data-g="next" aria-label="다음 수">›</button><button class="eb" type="button" data-g="last" aria-label="끝으로">»</button>
+    <button class="eb" type="button" data-g="pop">한 수 지우기</button><button class="eb" type="button" data-g="pass">한 번 쉬기</button><button class="eb" type="button" data-g="from">다음 수부터 1</button></div>
+  <div class="tl" id="fgTool"><button class="eb" type="button" data-t="play"></button><button class="eb" type="button" data-t="mark">글자</button><button class="eb" type="button" data-t="tri">▲ 세모</button><button class="eb" type="button" data-t="sq">■ 네모</button><button class="eb" type="button" data-t="zb"><span><span class="ston k"></span>놓인 돌</span></button><button class="eb" type="button" data-t="zw"><span><span class="ston"></span>놓인 돌</span></button></div>
+  <div class="tl"><button class="eb sm" type="button" data-g="w-">가로 −</button><button class="eb sm" type="button" data-g="w+">가로 ＋</button><button class="eb sm" type="button" data-g="h-">세로 −</button><button class="eb sm" type="button" data-g="h+">세로 ＋</button>
+    <label><input type="checkbox" id="fgNum">번호</label><label><input type="checkbox" id="fgNav">한 수씩 넘기기</label><label><input type="checkbox" id="fgLive">따낸 돌 들어내기</label></div>
+</div><div class="foot"><button class="eb" type="button" data-g="no">취소</button><button class="eb main" type="button" data-g="ok">적용</button></div></dialog>
+<div id="edToast" hidden></div>
+<script src="piece.js"></script>
+<script src="edit.js" type="module"></script>
+</body></html>

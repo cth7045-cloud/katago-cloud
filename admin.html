@@ -85,7 +85,7 @@ tr.jobrow > td { background: var(--soft); padding: 6px 8px 10px; }
 }
 .atabs button { white-space: nowrap; }
 #bkBookForm { grid-template-columns: 180px 1.4fr 1fr auto; }
-#bkBookForm select, .bk-pick select { width: 100%; }
+#bkBookForm select, .bk-pick select, #rpForm select { width: 100%; }
 .rqa-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rqa-head h2 { flex: 1; margin: 0; }
 .rqa-head label.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
@@ -117,6 +117,8 @@ dialog.spa-dlg { width: min(720px, calc(100vw - 32px)); }
 .bk-chips button.done { background: #e5f5ec; color: var(--good); }
 @media (prefers-color-scheme: dark) { .bk-chips button.done { background: rgba(31, 157, 85, .2); } }
 .bk-row input[type=text] { flex: 1 1 160px; min-width: 0; }
+#rpGone { margin-top: 12px; }
+.rp-act { text-align: right; white-space: nowrap; }
 .bk-row input.sub { flex: 1 1 120px; }
 .bk-row select { flex: 0 1 170px; min-width: 0; }
 .bk-row .n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right; }
@@ -131,7 +133,7 @@ dialog.spa-dlg { width: min(720px, calc(100vw - 32px)); }
 #bkCards .bank-item.fix { box-shadow: inset 0 0 0 2px var(--blue); }
 #bkPages { flex-wrap: nowrap; overflow-x: auto; contain: inline-size; padding-bottom: 4px; }
 #bkPages button { flex: none; }
-@media (max-width: 720px) { #bkBookForm { grid-template-columns: 1fr; } .bk-book { padding-left: 8px; } }
+@media (max-width: 720px) { #bkBookForm, #rpForm { grid-template-columns: 1fr; } .bk-book { padding-left: 8px; } }
 .notice-form { display: grid; gap: 14px; max-width: 640px; }
 .notice-form .seg, .notice-form button.primary { justify-self: start; }
 #topupForm { grid-template-columns: 1.4fr auto 180px 1.4fr auto; }
@@ -147,7 +149,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 .charge-item .req { flex: 1 1 180px; min-width: 0; }
 .charge-item .req > b { display: block; }
 .charge-item .req .muted b { font-weight: 700; color: var(--ink); }
-#pushTest[hidden], #pushOn[hidden], #pushOff[hidden] { display: none; }
+#pushTest[hidden], #pushOn[hidden], #pushOff[hidden], #rpGone[hidden] { display: none; }
 .charge-item .btns { display: flex; gap: 6px; margin-left: auto; }
 .charge-item .btns button { min-height: 38px; }
 .charge-item .memo { flex: 1 1 100%; width: 100%; min-width: 0; min-height: 38px; }
@@ -451,6 +453,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
       <button data-tab="engine" role="tab">엔진·모델<span class="n" id="updCount" hidden></span></button>
       <button data-tab="price" role="tab">요금 설정</button>
       <button data-tab="notice" role="tab">공지</button>
+      <button data-tab="read" role="tab">읽을거리</button>
       <button data-tab="bank" role="tab">문제 은행</button><button data-tab="stats" role="tab">통계</button>
     </nav>
 
@@ -982,6 +985,28 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </div>
     </section>
 
+    <!-- 읽을거리 (2026-12-29 사용자 "정석 편집좀 내가 해서 올리고싶은데 편집할 수 있게 해줘"): 파는 글(AI 정석·AI 포석)의 목록. 본문은 DB read_pieces에만,
+         고치는 화면은 read/edit.html. 운영 관리자만(제한 관리자는 탭이 없고 DB도 막음). 회원에게는 아직 안 보인다. -->
+    <section class="tab" data-tab="read" hidden>
+    <div class="panel">
+      <h2>AI 정석·AI 포석</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>제목</th><th>모음집</th><th>고친 때</th><th></th></tr></thead>
+        <tbody id="rpRows"><tr><td colspan="4" class="muted">불러오는 중…</td></tr></tbody>
+      </table></div>
+      <button class="btn" type="button" id="rpGone" hidden></button>
+    </div>
+    <div class="panel">
+      <h2>새 글</h2>
+      <form id="rpForm" class="admin-form bank-form">
+        <label class="field">모음집<select id="rpBook"><option value="joseki">AI 정석</option><option value="fuseki">AI 포석</option></select></label>
+        <label class="field">종류<select id="rpTier"><option value="short">간단</option><option value="long">상세</option></select></label>
+        <label class="field">제목<input id="rpTitle" maxlength="60" required></label>
+        <button class="primary" type="submit">만들기</button>
+      </form>
+    </div>
+    </section>
+
     <!-- 문제 은행 (user 2026-10-23 "답 수정" · "문제 새로 추가"): the problems stay in problems/; what is changed here is kept
          in bank_edits / bank_books and laid over them. The editing itself is on the analysis screen (답 고치기 · 새 문제). -->
     <section class="tab" data-tab="bank" hidden>
@@ -1112,14 +1137,14 @@ const STATE = { creating: ["준비 중", "warn"], booting: ["준비 중", "warn"
 const toReviewSite = location.hash === "#review";
 if (toReviewSite) location.replace("https://baduk-review.onrender.com/admin.html");
 let adminReady = false;   // signed in as an admin (the start below): tabs opened before it load nothing yet
-const TABS = ["gpu", "modal", "charges", "support", "members", "engine", "price", "notice", "bank", "stats"];
+const TABS = ["gpu", "modal", "charges", "support", "members", "engine", "price", "notice", "read", "bank", "stats"];
 // 제한 관리자 (profiles.admin_limited, user 2026-11-04): no 충전·회원·잔액·요금 설정 — the server refuses those too.
 // 1:1 문의 is theirs too (user 2026-12-24 "제한 관리자도 1대1 문의 받을 수 있게 해줘").
 // The sections stay in the page, hidden (load() still fills their fields), only their tabs and cards go.
 let money = true;
 function limitMoney() {
   money = false;
-  for (const t of ["modal", "charges", "members", "price"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
+  for (const t of ["modal", "charges", "members", "price", "read"]) { TABS.splice(TABS.indexOf(t), 1); $("tabs").querySelector(`[data-tab="${t}"]`)?.remove(); }
   document.querySelectorAll('.kpis [data-go="members"]').forEach((el) => { el.style.display = "none"; });
   document.querySelector(".kpis").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
   showTab(location.hash.slice(1));
@@ -1134,6 +1159,7 @@ function showTab(name) {
   if (name === "modal" && adminReady) loadModalBilling();
   if (name === "notice") loadNoticeList();
   if (name === "bank" && adminReady) loadBankAdmin();
+  if (name === "read" && adminReady) loadPieces();
   if (name === "engine" && adminReady && !tuneLoaded) loadTune();   // once, on first view: it runs the member list's search
   if (name === "price" && adminReady) countKorea();   // the member list's search too, each time the tab opens
   if (name === "stats" && adminReady) loadStats();   // 통계 (2026-11-02): read again each time the tab opens
@@ -3471,6 +3497,40 @@ $("spaState").onclick = async () => {
   loadSupport();
 };
 
+// ---------- 읽을거리 (파는 글 목록) ----------
+let rpList = [], rpAll = false;
+async function loadPieces() {
+  const { data, error } = await sb.from("read_pieces").select("id,book,tier,title,updated_at,deleted_at").order("created_at").order("id");
+  if (error) { $("rpRows").innerHTML = `<tr><td colspan="4" class="error">${esc(error.message)}</td></tr>`; return; }
+  rpList = data; const gone = data.filter((x) => x.deleted_at).length;
+  $("rpGone").hidden = !gone; $("rpGone").textContent = rpAll ? "지운 글 숨기기" : `지운 글 ${gone}편 보기`;
+  $("rpRows").innerHTML = data.filter((x) => rpAll || !x.deleted_at).map((x) => `<tr data-id="${esc(x.id)}"><td>${x.deleted_at ? esc(x.title) : `<a href="read/edit.html#${esc(x.id)}"><b>${esc(x.title)}</b></a>`}</td>`
+    + `<td>${x.book === "fuseki" ? "AI 포석" : "AI 정석"} · ${x.tier === "long" ? "상세" : "간단"}</td><td>${esc(when(x.updated_at))}</td><td class="rp-act">${x.deleted_at ? '<button class="btn" type="button" data-rp="back">되살리기</button>'
+      : `<a class="btn" href="read/edit.html#${esc(x.id)}">편집</a> <button class="btn" type="button" data-rp="copy">복제</button> <button class="btn" type="button" data-rp="del">지우기</button>`}</td></tr>`).join("")
+    || '<tr><td colspan="4" class="muted">아직 글이 없습니다.</td></tr>';
+}
+$("rpGone").onclick = () => { rpAll = !rpAll; loadPieces(); };
+$("rpRows").onclick = async (ev) => {
+  const k = ev.target.closest("[data-rp]")?.dataset.rp, id = ev.target.closest("tr")?.dataset.id, x = rpList.find((r) => r.id === id); if (!k || !x) return;
+  let error;
+  if (k === "copy") {
+    const { data, error: e } = await sb.from("read_pieces").select("doc").eq("id", id).single(), title = `${x.title} 사본`.slice(0, 100);
+    error = e || (await sb.from("read_pieces").insert({ book: x.book, tier: x.tier, title, doc: { ...data.doc, title } })).error;
+  } else if (k !== "del" || confirm(`'${x.title}'을(를) 지울까요? '지운 글 보기'에서 되살릴 수 있습니다.`)) ({ error } = await sb.from("read_pieces").update({ deleted_at: k === "del" ? new Date().toISOString() : null }).eq("id", id));
+  if (error) toast("하지 못했습니다: " + error.message, true);
+  loadPieces();
+};
+$("rpForm").onsubmit = async (ev) => {   // 빈 글: 표지·정석 진행(한 수씩)·갈림길(표) 두 구역으로 시작
+  ev.preventDefault(); const title = $("rpTitle").value.trim(), book = $("rpBook").value; if (!title) return;
+  const fig = book === "fuseki" ? { z: "", s: "", w: 19, h: 19 } : { z: "", s: "DD", w: 10, h: 8 };
+  const doc = { v: 1, small: "", title, lead: "", cover: "main", figs: { main: fig, line: { ...fig }, fork: { ...fig } }, sections: [
+    { id: "line", toc: "진행", who: "", html: '<h2></h2><div class="r"><figure class="stick"><div data-f="line"></div></figure><div><ol class="st" data-st="line"></ol></div></div>' },
+    { id: "turn", toc: "갈림길", who: "", html: '<h2></h2><div class="r"><figure><div data-f="fork"></div><figcaption></figcaption></figure><div><p></p><table class="fk"><thead><tr><th>자리</th><th>수</th><th>종류</th><th>손해</th></tr></thead><tbody></tbody></table></div></div>' }] };
+  const { data, error } = await sb.from("read_pieces").insert({ book, tier: $("rpTier").value, title, doc }).select("id").single();
+  if (error) return toast("만들지 못했습니다: " + error.message, true);
+  location.href = "read/edit.html#" + data.id;
+};
+
 $("reload").onclick = () => { load(); loadSupport(); if (money) loadCharges(); if (location.hash === "#stats") loadStats(); };
 
 const { data } = await sb.auth.getSession();
@@ -3488,7 +3548,7 @@ else if (!toReviewSite) {
   poll(); setInterval(() => { if (front()) poll(); }, 15000);
   pollCharges(); setInterval(() => { if (front()) pollCharges(); }, 15000); showPush().catch(() => {});
   loadEngine(); setInterval(() => { if (front()) pollEngine(); }, 30000);
-  adminReady = true; if (location.hash === "#engine") loadTune(); if (location.hash === "#price" && money) countKorea(); if (location.hash === "#bank") loadBankAdmin(); if (location.hash === "#stats") loadStats();
+  adminReady = true; if (location.hash === "#engine") loadTune(); if (location.hash === "#price" && money) countKorea(); if (location.hash === "#bank") loadBankAdmin(); if (location.hash === "#read" && money) loadPieces(); if (location.hash === "#stats") loadStats();
   document.addEventListener("visibilitychange", () => { if (front()) { poll(); pollCharges(); pollEngine(); } });
   sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.href = "index.html"; });   // signed out in another tab
 }
