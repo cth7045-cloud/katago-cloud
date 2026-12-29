@@ -499,7 +499,17 @@ if (!pid) location.replace("../admin.html#read");
 else if (!session) { try { sessionStorage.setItem("kgv.pieceBack", pid); } catch {} location.replace("../index.html"); }   // 로그인하면 이 글로 돌아옴(index.html)
 else {
   const { data, error } = await sb.from("read_pieces").select("doc,rev").eq("id", pid).maybeSingle();
-  if (error || !data) fail(error ? "불러오지 못했습니다: " + error.message : "글을 찾지 못했습니다.");
+  if (error) fail("불러오지 못했습니다: " + error.message);
+  else if (!data) {   // 볼 권한이 없어도 빈 답이 옴(RLS) — 운영 관리자가 아니면 그렇게 말하고 그 자리에서 계정을 바꾸게(2026-12-29)
+    const { data: me } = await sb.from("profiles").select("is_admin,admin_limited").eq("id", session.user.id).maybeSingle();
+    const op = me?.is_admin && !me.admin_limited;
+    fail(op ? "글을 찾지 못했습니다." : "지금 로그인한 계정으로는 편집할 수 없습니다. 운영 관리자 계정으로 로그인해 주세요.");
+    if (!op) {
+      const b = document.createElement("button"); b.className = "btn"; b.id = "edSwitch"; b.textContent = "다른 계정으로 로그인"; b.style.cssText = "display:block;margin:20px auto 0";
+      b.onclick = async () => { b.disabled = true; await sb.auth.signOut({ scope: "local" }); try { sessionStorage.setItem("kgv.pieceBack", pid); } catch {} location.replace("../index.html"); };
+      $("edMsg").append(b);
+    }
+  }
   else {
     try { document.execCommand("styleWithCSS", false, false); } catch { /* 지원하지 않는 브라우저 */ }
     $("edMsg").hidden = true; page.hidden = false; rev = data.rev; build(data.doc); cur = JSON.stringify(collect()); document.title = `${data.doc.title} 편집 · KataGo Cloud`; state("저장됨"); steps();
