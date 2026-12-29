@@ -1052,7 +1052,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 
     <div class="panel">
       <h2>GPU 목록 범위·원가 상한</h2>
-      <p class="muted small lead">카드 1장의 시간당 원가가 상한보다 비싼 GPU는 회원 목록에서 뺍니다. 2~4장 기계는 장수만큼 곱합니다. 칸을 비우면 그 종류는 상한이 없습니다.</p>
+      <p class="muted small lead">카드 1장의 시간당 원가가 상한보다 비싼 GPU는 회원 목록에서 뺍니다. 2~4장 기계는 장수만큼 곱합니다. ‘RTX 5090 ×4’처럼 장수까지 적으면 그 기계만 따로 정합니다(값은 똑같이 카드 1장). 칸을 비우면 그 종류는 상한이 없습니다.</p>
       <div class="inline-form" style="margin-bottom:12px; align-items:center">
         <button class="quiet" type="button" id="capToggle">상한 모두 끄기</button>
         <button class="quiet" type="button" id="abroadToggle">해외 GPU 열기</button>
@@ -1926,7 +1926,7 @@ $("capRows").addEventListener("change", (ev) => {
 });
 $("capAdd").onsubmit = (ev) => {
   ev.preventDefault();
-  const g = $("capName").value.trim().replace(/\s+/g, " "), v = Math.round(Number($("capWon").value));
+  const g = $("capName").value.trim().replace(/\s*[x×*]\s*([2-4])$/i, " ×$1").replace(/\s+/g, " "), v = Math.round(Number($("capWon").value));
   if (!/^RTX \d{4}/.test(g)) return toast("GPU 이름은 'RTX 4070S'처럼 Vast 표기대로 넣어 주세요.", true);
   if (!(v >= 10)) return toast("원가 상한을 넣어 주세요.", true);
   caps[g] = v; capsDirty = true; $("capName").value = ""; $("capWon").value = ""; drawCaps();
