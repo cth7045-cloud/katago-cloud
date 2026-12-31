@@ -3,7 +3,7 @@
 // 예전 저장본은 DB가 10분마다 하나씩 남긴다. 화면(DOM)이 원본이고 저장할 때 collect()가 doc으로 되돌린다. 덧그린 것은 모두 data-ui.
 import { sb } from "../app.js";
 const P = window.kcPiece, { board, clean, esc, KIND, list, lone, own } = P;
-const $ = (id) => document.getElementById(id), page = $("edPage"), LET = "가나다라마바사아자차카타파하", RANK = { ok: 0, fine: 1, odd: 2, trick: 2, bad: 3 };
+const $ = (id) => document.getElementById(id), page = $("edPage"), LET = "가나다라마바사아자차카타파하", RANK = { ok: 0, fine: 1, odd: 2, trick: 3, bad: 4 };
 const pid = location.hash.slice(1);
 let FIG = {}, META = {}, rev = 0, cur = "", undo = [], redo = [], timer = 0, saving = false, again = false, host = null, range = null;
 
@@ -57,7 +57,7 @@ function numbers(ol) {   // 한 수씩 설명하는 목록: 수의 번호는 그
 }
 function secEl(s) {
   const e = make(`<section id="${esc(s.id)}"><div class="in"></div></section>`); e.firstChild.innerHTML = clean(s.html);
-  e.dataset.toc = s.toc || ""; e.dataset.who = s.who || ""; e.dataset.fk = s.find?.k || ""; e.dataset.fn = s.find?.n || "";
+  e.dataset.toc = s.toc || ""; e.dataset.who = s.who || ""; e.dataset.fk = s.find?.k || ""; e.dataset.fn = s.find?.n || ""; e.dataset.part = s.part || "";
   return e;
 }
 function build(doc) {
@@ -69,11 +69,13 @@ function build(doc) {
 const secs = () => all(page, "main > section");
 const artIn = (el) => ({ id: el.id, name: el.querySelector(".ed-h span").textContent.trim(), kind: el.querySelector(".ed-h select").dataset.v, who: el.dataset.who || whoOf(el.querySelector(".ed-h i")) });
 const whoOf = (i) => { const t = i.textContent.trim(); return lone(t) ? "" : t; };
-function auto() {   // 차례·종류로 찾기·구역 고르기
-  const S = secs(); page.querySelector(".toc").innerHTML = S.filter((s) => s.dataset.toc).map((s) => `<a href="#${s.id}">${esc(s.dataset.toc)}</a>`).join("");
-  const f = P.finds(S.map((s) => ({ id: s.id, who: s.dataset.who, find: s.dataset.fk && { k: s.dataset.fk, n: s.dataset.fn }, arts: all(s, "article").map(artIn) })));
-  for (const d of all(page, "dl.find")) d.innerHTML = f;
-  const j = $("edJump"); j.innerHTML = `<option value="">구역으로 가기</option>` + S.map((s) => `<option value="${s.id}">${esc(secName(s))}</option>`).join("");
+function auto() {   // 번호·차례·종류로 찾기·구역 고르기
+  const S = secs().map((s) => ({ el: s, id: s.id, part: s.dataset.part, toc: s.dataset.toc, who: s.dataset.who, h: s.querySelector("h2")?.textContent, find: s.dataset.fk && { k: s.dataset.fk, n: s.dataset.fn }, arts: all(s, "article").map(artIn) }));
+  const no = P.nums(S.flatMap((s) => s.arts)), t = page.querySelector(".toc"); t.innerHTML = P.toc(S, no); t.classList.toggle("num", S.some((s) => s.part));
+  const f = P.finds(S, no); for (const d of all(page, "dl.find")) d.innerHTML = f;
+  for (const a of all(page, "article")) { a.classList.toggle("jm", !no[a.id].includes("-")); a.querySelector(".ed-h").dataset.no = no[a.id]; }
+  for (const a of all(page, 'section a[href^="#"]')) { const n = !a.closest(".find") && no[a.getAttribute("href").slice(1)]; if (n) a.dataset.no = a.closest(".fk") ? n : P.tail(n); else delete a.dataset.no; }   // 보이기만 하고 글에는 안 남음(clean이 뺌)
+  const j = $("edJump"); j.innerHTML = `<option value="">구역으로 가기</option>` + S.map((s) => `<option value="${s.id}">${esc(secName(s.el))}</option>`).join("");
 }
 const secName = (s) => s.dataset.toc || s.querySelector("h2")?.textContent || "이름 없는 구역";
 
@@ -90,7 +92,7 @@ function collect() {
     for (const o of all(c, "ol.st")) if ([...o.children].every((l, i) => +l.dataset.k === i + 1)) for (const l of o.children) delete l.dataset.k;   // 1부터 차례대로면 안 적음
     for (const d of all(c, "dl.find")) d.innerHTML = "";
     const d = sec.dataset, x = { id: sec.id, toc: d.toc, who: d.who, html: clean(c.innerHTML).trim() };
-    if (d.fk) x.find = { k: d.fk, n: d.fn };
+    if (d.fk) x.find = { k: d.fk, n: d.fn }; if (d.part) x.part = d.part;
     return x;
   });
   const top = Object.fromEntries(all(page, "[data-top]").map((e) => [e.dataset.top, e.textContent.replace(/\s+/g, " ").trim()]));
@@ -198,7 +200,7 @@ function addMenu(sec, after) {
     { t: "그림 두 장", go: () => fig(`<div class="two">${figHtml(newFig(near()))}${figHtml(newFig(near()))}</div>`, "figcaption") },
     { t: "문단", go: () => txt("<p></p>") }, { t: "작은 제목", go: () => txt("<h3></h3>") }, { t: "점 목록", go: () => txt("<ul><li></li></ul>") }]);
 }
-function sortFork(sec) {   // 정석 → 둘 만한 수 → 변칙수·꼼수 → 악수, 같은 종류끼리는 손해가 적은 것부터(정석끼리는 지금 차례대로)
+function sortFork(sec) {   // 정석 → 둘 만한 수 → 변칙수 → 꼼수 → 악수, 같은 종류끼리는 손해가 적은 것부터(정석끼리는 지금 차례대로). 한 자리에 정석이 둘이면 변화는 앞 정석에 딸리고 다음 정석이 그 뒤
   for (const t of tables(sec)) {
     const rs = all(t, "tbody tr").map((r, i) => { const k = r.querySelector("select").dataset.v; return { r, i, k: RANK[k], l: k === "ok" ? 0 : num(r.cells[3].textContent) || 0 }; });
     t.tBodies[0].append(...rs.sort((a, b) => a.k - b.k || a.l - b.l || a.i - b.i).map((x) => x.r)); reletter(t);
@@ -207,7 +209,8 @@ function sortFork(sec) {   // 정석 → 둘 만한 수 → 변칙수·꼼수 �
   for (const a of arts) {
     const w = who(a); if (done.has(w)) continue; done.add(w);
     const g = arts.filter((x) => who(x) === w), slots = g.map((x) => { const m = document.createComment(""); x.before(m); return m; });
-    const s = g.map((x, i) => ({ x, i, k: RANK[artIn(x).kind], r: rowAt(x) })).sort((p, q) => p.k - q.k || p.r - q.r || p.i - q.i);
+    const by = (p, q) => p.k - q.k || p.r - q.r || p.i - q.i, s = g.map((x, i) => ({ x, i, k: RANK[artIn(x).kind], r: rowAt(x) })).sort(by);
+    s.forEach((o, i) => { if (i && !o.k) o.k = 9; }); s.sort(by);
     slots.forEach((m, i) => m.replaceWith(s[i].x));
   }
 }
@@ -269,8 +272,8 @@ page.addEventListener("change", (ev) => {
 const go = (id) => page.querySelector(`[id="${id}"]`)?.scrollIntoView({ block: "start" });
 
 function setSec(sec, done) {
-  const d = $("edSec"), v = sec.dataset; $("scToc").value = v.toc; $("scWho").value = v.who; $("scKind").value = v.fk; $("scName").value = v.fn; d.returnValue = "";
-  d.onclose = () => { if (d.returnValue === "ok") { v.toc = $("scToc").value.trim(); v.who = $("scWho").value.trim(); v.fk = $("scName").value.trim() ? $("scKind").value : ""; v.fn = $("scName").value.trim(); } touched(true); done?.(); };
+  const d = $("edSec"), v = sec.dataset; $("scPart").value = v.part; $("scToc").value = v.toc; $("scWho").value = v.who; $("scKind").value = v.fk; $("scName").value = v.fn; d.returnValue = "";
+  d.onclose = () => { if (d.returnValue === "ok") { v.part = $("scPart").value.trim(); v.toc = $("scToc").value.trim(); v.who = $("scWho").value.trim(); v.fk = $("scName").value.trim() ? $("scKind").value : ""; v.fn = $("scName").value.trim(); } touched(true); done?.(); };
   d.showModal();
 }
 $("scKind").insertAdjacentHTML("beforeend", Object.entries(KIND).map(([k, n]) => `<option value="${k}">${n}</option>`).join(""));
@@ -316,7 +319,7 @@ function follow(tr, o, k) {   // 표의 줄을 옮기면 같은 구역의 변화
   const sec = tr.closest("section"), of = (r) => { const h = r.querySelector("a")?.getAttribute("href"); return h && sec.querySelector(`article[id="${h.slice(1)}"]`); }, a = of(tr), b = of(o);
   if (a && b && a !== b) k === "up" ? b.before(a) : b.after(a); reletter(tr.closest("table"));
 }
-function targets() { return secs().flatMap((s) => [{ id: s.id, t: secName(s) }, ...all(s, "article").map((a) => ({ id: a.id, t: artIn(a).name || "이름 없는 변화", sub: true, small: KIND[artIn(a).kind] }))]); }
+function targets() { return secs().flatMap((s) => [{ id: s.id, t: secName(s) }, ...all(s, "article").map((a) => ({ id: a.id, t: artIn(a).name || "이름 없는 변화", sub: true, small: `${a.querySelector(".ed-h").dataset.no || ""} ${KIND[artIn(a).kind]}` }))]); }
 function linkTo() {
   const h = host; pick("어디로 연결할까요", targets().map((x) => ({ ...x, go: () => {
     host = h; back(); const s = getSelection(), a = s.anchorNode?.parentElement?.closest("a");
@@ -453,14 +456,14 @@ function check() {
       for (const l of mk) if (!ls.includes(l)) add(t, `${n}: 그림의 '${l}'가 표에 없음`);
       for (const b of all(t.closest(".r"), "p b")) if (lone(b.textContent) && !mk.includes(b.textContent)) add(b, `${n}: 글에 적힌 '${b.textContent}'가 그림에 없음`);
     }
-    const g = {}; for (const a of all(s, "article")) {
-      const x = artIn(a); (g[x.who] ??= []).push([RANK[x.kind], 0]); const nm = x.name || "이름 없는 변화";
+    const g = []; for (const a of all(s, "article")) {
+      const x = artIn(a); if (x.kind === "ok" || !g.length) g.push([]); g[g.length - 1].push([RANK[x.kind], 0]); const nm = x.name || "이름 없는 변화";
       if (!x.name) add(a, `${n}: 이름이 비어 있는 변화`);
       if (!all(a, "p").some((p) => p.textContent.trim())) add(a, `${nm}: 글이 비어 있음`);
       if (!firstMove(FIG[a.querySelector("[data-f]").dataset.f])) add(a, `${nm}: 그림에 둔 수가 없음`);
       for (const r of rowsOf(s, a.id)) if (r.querySelector("select").dataset.v !== x.kind) add(r, `${nm}: 표에 적힌 종류와 다름`);
     }
-    if (Object.values(g).some(rank)) add(s, `${n}: 변화가 좋은 수부터가 아님`);
+    if (g.some(rank)) add(s, `${n}: 변화가 좋은 수부터가 아님`);
     for (const c of all(s, "figcaption, .tx, .in > p, li")) if (!c.textContent.trim()) add(c, `${n}: 빈 글이 있음`);
     for (const a of all(s, '.in a[href^="#"]')) if (!page.querySelector(`[id="${a.getAttribute("href").slice(1)}"]`)) add(a, `${n}: '${a.textContent}'의 연결이 끊김`);
   }
