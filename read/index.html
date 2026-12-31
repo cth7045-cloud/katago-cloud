@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>   // 로그인한 회원은 메뉴가 있는 같은 화면으로
-try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) location.replace("../#read"); } catch { /* storage blocked */ }
+try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) location.replace("../#read" + (location.hash.length > 1 ? "/" + location.hash.slice(1) : "")); } catch { /* storage blocked */ }
 </script>
 <meta name="theme-color" content="#fafbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)">
@@ -34,7 +34,8 @@ try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) l
   </div>
 </header>
 <main class="wrap app">
-  <h1 class="page-title">읽을거리</h1>
+  <a class="back hidden" href="#" id="readBack">‹ 읽을거리</a>
+  <h1 class="page-title" id="readHead">읽을거리</h1>
   <div id="readList"></div>
   <noscript><p><a href="komi-2027.html">AI가 덤을 바꿨다</a></p><p><a href="mystery-1.html">바둑 AI 미스터리</a></p></noscript>
 </main>
@@ -51,6 +52,13 @@ try { if (Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) l
   </div>
 </footer>
 <script src="list.js"></script>
-<script>kcRead(document.getElementById("readList"));</script>
+<script type="module">
+import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
+const $ = (id) => document.getElementById(id); let pieces = null;
+const draw = () => kcRead($("readList"), { path: location.hash.slice(1), pieces, head: $("readHead"), back: $("readBack") });
+draw(); addEventListener("hashchange", () => { draw(); scrollTo(0, 0); });
+fetch(`${SUPABASE_URL}/rest/v1/rpc/piece_list`, { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status)))).then((d) => { pieces = d; draw(); }).catch((e) => console.error("piece_list", e));
+</script>
 </body>
 </html>

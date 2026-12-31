@@ -39,7 +39,7 @@
 </style>
 <script>document.documentElement.classList.add("js")</script>
 <script>   // no login saved: the sign-in page's board comes next, fetch it alongside (2026-10-10)
-try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { if (location.hash === "#read") location.replace("read/");   // 읽을거리는 로그인 없이도
+try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) { if (/^#read(\/|$)/.test(location.hash)) location.replace("read/" + (location.hash.slice(6) && "#" + location.hash.slice(6)));   // 읽을거리는 로그인 없이도
   for (const f of ["hero.js", "hero-data.js"]) { const l = document.createElement("link"); l.rel = "modulepreload"; l.href = f; document.head.appendChild(l); } } } catch { /* storage blocked */ }
 </script>
 <script src="theme.js"></script>
@@ -480,7 +480,8 @@ try { if (!Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k))) 
 
     <!-- 읽을거리 (#read, 2026-12-26): 바둑 AI 글 목록 — read/list.js가 그림, 글은 read/<id>.html(로그인 없이도 열림). 한국어 글이라 한국어 화면에서만 -->
     <div class="wrap app hidden" id="readView">
-      <h1 class="page-title">읽을거리</h1>
+      <a class="back hidden" href="#read" id="readBack">‹ 읽을거리</a>
+      <h1 class="page-title" id="readHead">읽을거리</h1>
       <div id="readList"></div>
     </div>
 
@@ -1246,7 +1247,7 @@ $("termsDlg").addEventListener("cancel", (ev) => ev.preventDefault());   // answ
 for (const id of ["termsAge", "termsOk"]) $(id).onchange = () => { $("termsYes").disabled = !($("termsAge").checked && $("termsOk").checked); };
 $("termsYes").onclick = async () => {
   $("termsYes").disabled = true;
-  if (await agreeTerms()) { $("termsDlg").close(); return; }
+  if (await agreeTerms()) { $("termsDlg").close(); pieceReturn(); return; }
   $("termsError").textContent = "동의를 저장하지 못했습니다. 다시 눌러 주세요.";
   $("termsYes").disabled = false;
 };
@@ -1259,6 +1260,12 @@ $("termsNo").onclick = async () => {
     : "이용약관에 동의해야 서비스를 이용할 수 있습니다. 탈퇴나 환불은 이용약관의 문의처로 요청해 주세요.";
 };
 
+// 레포트를 사려고 로그인하러 왔으면(read/piece.html) 약관 동의까지 끝난 뒤 그 레포트로 돌아감
+function pieceReturn() {
+  if (!profile || (Number(profile.terms_version) || 0) < TERMS_VERSION) return;
+  let id = ""; try { id = sessionStorage.getItem("kgv.readBack") || ""; sessionStorage.removeItem("kgv.readBack"); } catch {}
+  if (/^[0-9a-f-]{36}$/.test(id)) location.replace("read/piece.html#" + id);
+}
 let entered = false;
 sb.auth.onAuthStateChange((_event, s) => {
   if (_event === "PASSWORD_RECOVERY") { $("pwResetError").textContent = ""; $("pwResetDlg").showModal(); }
@@ -1292,7 +1299,8 @@ async function enter() {
   if (curPage === "libraryView" && !libLoaded) libShow();   // opened at #library: showPage ran before the profile
   if (curPage === "usageView") showUsage(); else if (curPage === "meView") usRowVal();   // the same for #me/usage and #me
   if (curPage === "supportView") spRoute();   // the same for #support
-  if (curPage === "readView") readTouch();   // the same for #read
+  if (curPage === "readView") { drawRead(); readTouch(); }   // the same for #read
+  pieceReturn();
   if (location.hash.startsWith("#study/bank")) loadBank();
   else if (location.hash === "#study") bankData().catch(() => {});
   // every 4 s while the page is in front; in the background only while a GPU is on or a 기보 분석 waits for one (its
@@ -3416,14 +3424,26 @@ function showStudyPart() {   // 학습방 (#study): 오답노트 · 내 연구 �
   $("studyBack").classList.toggle("hidden", !part);
 }
 // 관리자 통계 › 기능별 사용률의 읽을거리 (10분 안은 한 번 — DB touch_feature)
+// 읽을거리(read/list.js): #read 목록 · #read/joseki/… AI 정석의 목차와 방. 레포트의 제목·값·산 것은 DB piece_list()
+let pieces = null;
+function drawRead() {
+  window.kcRead?.($("readList"), { path: location.hash.slice(6), to: (p) => `#read${p && "/" + p}`, pieces, op: opAdmin(profile), head: $("readHead"), back: $("readBack") });
+}
+async function loadPieces() {
+  const { data, error } = await sb.rpc("piece_list");
+  if (error) { console.error("piece_list", error); return; }
+  const same = JSON.stringify(pieces) === JSON.stringify(data); pieces = data;
+  if (!same && curPage === "readView") drawRead();
+}
 function readTouch() { sb.rpc("touch_feature", { p_feature: "read" }).then(() => {}, () => {}); }
 function showPage() {
   // 복기 요청은 2026-12-21부터 따로 바둑 복기 사이트에 (사용자 "복기 요청 서비스를 사이트 별도로 렌더에 만들어서 분리해줘" — 이 사이트에선
   // 완전히 뺌): 예전 링크·공지의 #reviews는 한국어면 그 사이트로, 다른 언어면 (예전처럼) 내 기보로
   if (location.hash === "#reviews") { location.replace(window.kgvLang && kgvLang.lang !== "ko" ? "#mine" : "https://baduk-review.onrender.com/"); return; }
-  if (location.hash === "#read" && document.documentElement.lang !== "ko") { location.replace("#"); return; }   // 읽을거리는 한국어 글
+  if (/^#read(\/|$)/.test(location.hash) && document.documentElement.lang !== "ko") { location.replace("#"); return; }   // 읽을거리는 한국어 글
   const page = PAGES[location.hash] || (location.hash.startsWith("#mine/") ? "mineView" : location.hash.startsWith("#study/") ? "studyView"
-    : location.hash.startsWith("#library/") ? "libraryView" : location.hash.startsWith("#support/") ? "supportView" : "hubView");
+    : location.hash.startsWith("#library/") ? "libraryView" : location.hash.startsWith("#support/") ? "supportView"
+    : location.hash.startsWith("#read/") ? "readView" : location.hash.startsWith("#charge/") ? "chargeView" : "hubView");
   // left 기보실: its search is not kept for the next time (사용자 2026-10-24 "나갔다 들어오면 검색했던게 그대로 남아 있던데")
   if (curPage === "libraryView" && page !== "libraryView" && $("libFind").value) { $("libFind").value = ""; libLoaded = false; }
   // one set of GPU parts (balance, my GPU, choosing one): on the 기보 분석 page while it shows, else on GPU 대여
@@ -3438,12 +3458,15 @@ function showPage() {
   if (page === "mineView") showMineFolder();
   if (page === "studyView") showStudyPart();
   if (page === "readView") {
-    if (!$("readList").firstChild) window.kcRead?.($("readList"));
+    drawRead(); loadPieces();
     if (profile) readTouch();
   }
   if (page === "libraryView") {
     const was = [libKind, libYear, libTour].join("|"); libFromHash();
     if (profile && (!libLoaded || was !== [libKind, libYear, libTour].join("|"))) libShow();
+  }
+  if (page === "chargeView" && location.hash.startsWith("#charge/")) {   // #charge/2000 = 레포트 결제 창에서 모자란 만큼 (1,000원 단위로 올림)
+    const need = Number(location.hash.slice(8)); if (need > 0) { $("chargeAmount").value = Math.min(50000, Math.max(1000, Math.ceil(need / 1000) * 1000)); showChargeAmount(); }
   }
   if (profile && page === "chargeView") { if (!$("chargeDepositor").value) $("chargeDepositor").value = profile.name || ""; loadCharge(); }
   if (profile && (page === "hubView" || page === "mineView" || page === "analyzeView" || page === "studyView")) loadMine();

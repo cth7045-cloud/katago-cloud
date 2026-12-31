@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>AI 정석 · KataGo Cloud</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e3b96f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4a3517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../icons/icon-light-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<link rel="stylesheet" href="piece.css">
+<style>
+/* 레포트 읽는 화면 (2026-12-31): 산 회원은 전문, 그 밖에는 첫 구역까지 읽고 그 자리에서 결제. 본문은 DB piece_open()이 권한을 보고 줌 */
+[hidden]{display:none!important}
+#top{background:var(--wood)}#top .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;font-size:15px;font-weight:500}
+#top a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}#top a:hover{text-decoration:underline;text-decoration-color:currentColor}
+.pay{padding-block:clamp(36px,6vw,72px);border-top:1px solid var(--line);background:var(--on);scroll-margin-top:0}
+.pay h2{margin-bottom:10px}.pay p{margin-bottom:22px}
+.go1,dialog button{font:600 17px/1.2 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:52px;padding:0 26px;border:0;border-radius:26px;background:var(--ink);color:var(--bg);cursor:pointer}
+.go1:focus-visible,dialog button:focus-visible{outline:3px solid var(--b);outline-offset:3px}
+#msg{padding:72px 0;text-align:center}#msg p{margin:0 auto 20px}
+#msg a{font-weight:600}
+dialog{border:0;padding:26px 24px 20px;width:min(420px,100vw - 24px);max-height:calc(100dvh - 24px);border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px #0007;font-size:16px;line-height:1.6}
+dialog::backdrop{background:#0009}dialog h2{font-size:26px;margin:0}dialog .what{color:var(--mute);margin:6px 0 20px}
+dialog dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:0;padding:14px 0;border-block:1px solid var(--line)}dialog dt{color:var(--mute)}dialog dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+dialog .rule{font-size:14.5px;line-height:1.55;color:var(--mute);margin:14px 0 18px}#pyMsg{color:light-dark(#a3271f,#ee9086);margin:12px 0 0}#pyMsg a{font-weight:600}
+dialog .act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}dialog button.no{background:none;color:var(--ink);padding:0 18px;font-weight:500}dialog button[disabled]{opacity:.35;cursor:default}
+@media(max-width:400px){dialog{padding-inline:18px}dialog button{font-size:16px;padding:0 14px}dialog button.no{padding:0 12px}}
+</style>
+<script src="../theme.js"></script>
+</head><body>
+<header id="top"><div class="in"><a id="back" href="../#read/joseki">‹ AI 정석</a><a id="edit" hidden>편집</a></div></header>
+<div id="msg" class="in" role="status"><p>불러오는 중…</p></div>
+<div id="page"></div>
+<dialog id="payDlg" aria-labelledby="pyTitle">
+  <h2 id="pyTitle"></h2><p class="what" id="pyWhat"></p>
+  <dl><dt>지금 잔액</dt><dd id="pyBal"></dd><dt>결제 금액</dt><dd id="pyPrice"></dd><dt id="pyLeftK">결제 뒤 잔액</dt><dd id="pyLeft"></dd></dl>
+  <p id="pyMsg" role="status" hidden></p>
+  <p class="rule">결제하면 바로 전체가 열리고, 계속 다시 읽을 수 있습니다. 전체가 열린 뒤에는 환불되지 않습니다. 열리지 않거나 내용에 문제가 있으면 전액 돌려드립니다. <a href="../policy.html#refund" target="_blank" rel="noopener">환불 규정</a></p>
+  <div class="act"><button class="no" type="button" id="pyNo">닫기</button><button type="button" id="pyYes"></button></div>
+</dialog>
+<script src="piece.js"></script>
+<script src="list.js"></script>
+<script type="module">
+import { sb, won, esc } from "../app.js";
+import { TERMS_VERSION } from "../config.js";
+const $ = (id) => document.getElementById(id), pid = location.hash.slice(1);
+let p = null, me = null, charging = null, busy = false;
+const { data: { session } } = await sb.auth.getSession();
+
+const say = (text, link = "") => { $("msg").innerHTML = `<p>${esc(text)}</p>${link}`; $("msg").hidden = false; };
+async function open(jump) {   // jump = 방금 샀음: 미리보기가 끝난 자리에서 이어서
+  const { data, error } = /^[0-9a-f-]{36}$/.test(pid) ? await sb.rpc("piece_open", { p_id: pid }) : { error: { message: "없는 레포트입니다." } };
+  if (error) { if (jump) location.reload(); else say(error.message, '<a href="../#read/joseki">AI 정석 목차로</a>'); return; }
+  p = data; const at = scrollY;
+  document.title = `${p.title} · KataGo Cloud`;
+  const r = kcRead.ROOMS.find((x) => x.key === p.room);
+  if (r) { $("back").href = `../#read/joseki/${r.key}`; $("back").textContent = `‹ ${r.no} ${r.name}`; }
+  if (p.op) { $("edit").hidden = false; $("edit").href = `edit.html#${p.id}`; }
+  $("msg").hidden = true;
+  kcPiece.render(p.doc, $("page"));
+  const secs = p.doc.sections.map((s) => [s, $("page").querySelector(`section[id="${CSS.escape(s.id)}"]`)]), locked = secs.filter(([s]) => s.locked);
+  if (!locked.length) { if (jump) scrollTo(0, at); return; }
+  const n = locked.reduce((a, [, e]) => a + e.querySelectorAll("article").length, 0);
+  locked[0][1].insertAdjacentHTML("beforebegin", `<div class="pay" id="pay"><div class="in"><h2>여기까지가 미리보기입니다</h2><p>${n ? `남은 변화 ${n}개와 받는 법` : "남은 내용"}을 모두 읽을 수 있습니다.</p><button class="go1" type="button" id="buy">${won(p.price)}에 모두 읽기</button></div></div>`);
+  for (const [, e] of locked) e.hidden = true;
+  $("buy").onclick = pay;
+}
+// 차례에서 아직 안 열린 곳을 누르면 결제 자리로
+$("page").addEventListener("click", (ev) => {
+  const a = ev.target.closest('a[href^="#"]'), to = a && $("page").querySelector(`[id="${CSS.escape(a.getAttribute("href").slice(1))}"]`);
+  if (to?.closest("section[hidden]")) $("pay").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+
+function toLogin() { try { sessionStorage.setItem("kgv.readBack", pid); } catch {} location.href = "../"; }   // 로그인·약관 동의 뒤 index.html이 이 레포트로 돌려보냄
+async function pay() {
+  if (!session) return toLogin();
+  $("buy").disabled = true;
+  const [m, c] = await Promise.all([sb.from("profiles").select("balance_krw,terms_version").eq("id", session.user.id).single(), sb.rpc("my_charge_requests")]);
+  $("buy").disabled = false;
+  if (m.error) return say("잔액을 읽지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+  if ((Number(m.data.terms_version) || 0) < TERMS_VERSION) return toLogin();
+  me = m.data; charging = (c.data?.requests || []).find((x) => x.status === "pending") || null; busy = false; $("pyMsg").hidden = true;
+  sum(); $("payDlg").showModal();
+}
+function sum(err = "") {
+  const low = me.balance_krw < p.price;
+  $("pyTitle").textContent = p.title; $("pyWhat").textContent = `${p.book === "fuseki" ? "AI 포석" : "AI 정석"} · ${p.tier === "long" ? "상세편" : "간단편"}`;
+  $("pyBal").textContent = won(me.balance_krw); $("pyPrice").textContent = won(p.price);
+  $("pyLeftK").textContent = low ? "모자란 금액" : "결제 뒤 잔액"; $("pyLeft").textContent = won(Math.abs(me.balance_krw - p.price));
+  $("pyMsg").hidden = !low && !err;
+  $("pyMsg").innerHTML = low ? `${charging ? `충전 ${won(charging.amount_krw)} 입금 확인 중입니다.` : "잔액이 부족합니다."} <a href="../#charge/${p.price - me.balance_krw}">${charging ? "계좌 보기" : "충전하기"}</a>` : esc(err);
+  $("pyYes").textContent = busy ? "결제하는 중…" : `${won(p.price)} 결제하고 읽기`; $("pyYes").disabled = busy || low;
+}
+$("pyNo").onclick = () => $("payDlg").close();
+$("payDlg").onclick = (ev) => { if (ev.target === $("payDlg") && !busy) $("payDlg").close(); };
+$("payDlg").addEventListener("cancel", (ev) => { if (busy) ev.preventDefault(); });
+$("pyYes").onclick = async () => {
+  if (busy) return; busy = true; sum();
+  const { error } = await sb.rpc("piece_buy", { p_id: p.id, p_price: p.price });
+  busy = false;
+  if (error) { const m = await sb.from("profiles").select("balance_krw").eq("id", session.user.id).single(); if (!m.error) me.balance_krw = m.data.balance_krw; return sum(error.message); }
+  await open(true); $("payDlg").close();
+};
+await open();
+if (session) sb.rpc("touch_feature", { p_feature: "read" }).then(() => {}, () => {});
+addEventListener("hashchange", () => location.reload());
+addEventListener("pageshow", (ev) => { if (ev.persisted) location.reload(); });   // 충전하고 뒤로 왔을 때 옛 잔액이 남지 않게
+</script>
+</body></html>

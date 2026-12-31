@@ -119,6 +119,9 @@ dialog.spa-dlg { width: min(720px, calc(100vw - 32px)); }
 .bk-row input[type=text] { flex: 1 1 160px; min-width: 0; }
 #rpGone { margin-top: 12px; }
 .rp-act { text-align: right; white-space: nowrap; }
+#rpRows select, #rpRows input { width: auto; min-height: 36px; padding: 4px 8px; font-size: 14.5px; }
+#rpRows input { width: 4.2em; }
+#rpRows td, #rpSales td { white-space: nowrap; }
 .bk-row input.sub { flex: 1 1 120px; }
 .bk-row select { flex: 0 1 170px; min-width: 0; }
 .bk-row .n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right; }
@@ -423,6 +426,7 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
 }
 </style>
 <script src="theme.js"></script>
+<script src="read/list.js"></script>   <!-- 읽을거리 탭의 방 목록 -->
 </head>
 <body>
 <main>
@@ -986,15 +990,23 @@ button.pill.ledger-paid:hover { filter: brightness(.94); }
     </section>
 
     <!-- 읽을거리 (2026-12-29 사용자 "정석 편집좀 내가 해서 올리고싶은데 편집할 수 있게 해줘"): 파는 글(AI 정석·AI 포석)의 목록. 본문은 DB read_pieces에만,
-         고치는 화면은 read/edit.html. 운영 관리자만(제한 관리자는 탭이 없고 DB도 막음). 회원에게는 아직 안 보인다. -->
+         고치는 화면은 read/edit.html. 운영 관리자만(제한 관리자는 탭이 없고 DB도 막음).
+         자리 = 목차의 방(read/list.js)과 그 안의 차례, 상태 = 숨김 / 준비 중(제목만 보임) / 판매 (2026-12-31, DB 20261231a_piece_sales) -->
     <section class="tab" data-tab="read" hidden>
     <div class="panel">
       <h2>AI 정석·AI 포석</h2>
       <div class="table-wrap"><table>
-        <thead><tr><th>제목</th><th>모음집</th><th>고친 때</th><th></th></tr></thead>
-        <tbody id="rpRows"><tr><td colspan="4" class="muted">불러오는 중…</td></tr></tbody>
+        <thead><tr><th>제목</th><th>모음집</th><th>방</th><th>차례</th><th>상태</th><th class="num">판매</th><th>고친 때</th><th></th></tr></thead>
+        <tbody id="rpRows"><tr><td colspan="8" class="muted">불러오는 중…</td></tr></tbody>
       </table></div>
       <button class="btn" type="button" id="rpGone" hidden></button>
+    </div>
+    <div class="panel">
+      <h2>판매 기록</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>산 때</th><th>회원</th><th>레포트</th><th class="num">금액</th><th></th></tr></thead>
+        <tbody id="rpSales"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
+      </table></div>
     </div>
     <div class="panel">
       <h2>새 글</h2>
@@ -2504,18 +2516,19 @@ function stSparkSvg(vals, stroke) {
   return `<div class="st-hero-mid"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/></svg></div>`;
 }
 
-// 바둑 복기 몫(admin_site_stats)을 더한다: 어디서나 charged = GPU 요금 + 복기 요금(전체), gpu·review = 사이트별, topup_review = 유료 충전 중 바둑 복기에서 요청한 것
+// 바둑 복기 몫과 읽을거리 몫(admin_site_stats)을 더한다: 어디서나 charged = GPU 요금 + 레포트 + 복기 요금(전체), gpu·piece·review = 따로따로, topup_review = 유료 충전 중 바둑 복기에서 요청한 것
 function stAddReview(data, site) {
   const put = (x, inRange) => {
     const sum = (rows, k) => rows.reduce((a, r) => a + (inRange(r) ? Number(r[k] || 0) : 0), 0);
     x.gpu = Number(x.charged || 0); x.review = sum(site.review, "krw"); x.review_n = sum(site.review, "n"); x.topup_review = sum(site.topup, "krw");
-    x.charged = x.gpu + x.review;
+    x.piece = sum(site.piece || [], "krw"); x.piece_n = sum(site.piece || [], "n");
+    x.charged = x.gpu + x.piece + x.review;
   };
   put(data.summary, () => true);
   for (const x of data.daily || []) put(x, (r) => r.d === x.d);
   for (const m of data.monthly || []) put(m, (r) => r.d.startsWith(m.m));
-  const by = new Map(site.members.map((m) => [m.id, m]));
-  for (const m of data.members || []) { m.review = Number(by.get(m.id)?.krw || 0); m.charged = Number(m.charged || 0) + m.review; }
+  const by = new Map(site.members.map((m) => [m.id, m])), read = new Map((site.piece_members || []).map((m) => [m.id, m]));
+  for (const m of data.members || []) { m.review = Number(by.get(m.id)?.krw || 0); m.piece = Number(read.get(m.id)?.krw || 0); m.charged = Number(m.charged || 0) + m.review + m.piece; }
   return data;
 }
 async function loadStats() {
@@ -2548,7 +2561,7 @@ function stRangeStats() {
     return {
       label, isSub: false, days: daily,
       topup: Number(s.topup || 0), freeTopup: Number(s.free_topup || 0),
-      charged: Number(s.charged || 0), gpu: s.gpu, review: s.review, reviewN: s.review_n, topupReview: s.topup_review, cost, costUsd: Number(s.cost_usd || 0),
+      charged: Number(s.charged || 0), gpu: s.gpu, piece: s.piece, pieceN: s.piece_n, review: s.review, reviewN: s.review_n, topupReview: s.topup_review, cost, costUsd: Number(s.cost_usd || 0),
       margin, cashLeft: Number(s.topup || 0) - cost, adminCost,
       balance: Number(s.balance || 0), members: Number(s.members || 0), paying: Number(s.paying || 0),
       rentals: Number(s.rentals || 0), failed: Number(s.failed || 0), hours: Number(s.hours || 0),
@@ -2571,7 +2584,7 @@ function stRangeStats() {
   const rentals = sum((x) => x.rentals), failed = sum((x) => x.failed), hours = sum((x) => x.hours), signups = sum((x) => x.signups);
   return {
     label, isSub: true, days: sub,
-    topup, freeTopup, charged, gpu: sum((x) => x.gpu), review: sum((x) => x.review), reviewN: sum((x) => x.review_n), topupReview: sum((x) => x.topup_review), cost, costUsd, margin: charged - cost, cashLeft: topup - cost, adminCost,
+    topup, freeTopup, charged, gpu: sum((x) => x.gpu), piece: sum((x) => x.piece), pieceN: sum((x) => x.piece_n), review: sum((x) => x.review), reviewN: sum((x) => x.review_n), topupReview: sum((x) => x.topup_review), cost, costUsd, margin: charged - cost, cashLeft: topup - cost, adminCost,
     balance: Number(s.balance || 0), members: signups, paying: Number(s.paying || 0),
     rentals, failed, hours,
   };
@@ -2636,7 +2649,7 @@ function drawStHero() {
 function drawStSites() {
   const r = stRangeStats();
   const sites = [
-    { name: "KataGo Cloud", color: "#818cf8", fee: r.gpu, cost: r.cost, use: `GPU ${r.rentals.toLocaleString()}회`, topup: r.topup - r.topupReview },
+    { name: "KataGo Cloud", color: "#818cf8", fee: r.gpu + r.piece, cost: r.cost, use: `GPU ${r.rentals.toLocaleString()}회${r.pieceN ? ` · 레포트 ${r.pieceN.toLocaleString()}편` : ""}`, topup: r.topup - r.topupReview },
     { name: "바둑 복기", color: "#f59e0b", fee: r.review, cost: 0, use: `복기 ${r.reviewN.toLocaleString()}건`, topup: r.topupReview },
   ];
   $("stSitePeriod").textContent = r.label;
@@ -2741,7 +2754,7 @@ function drawStDrill() {
   $("stDrillDate").textContent = `${y}년 ${mo}월 ${da}일 (${wd}) 상세`;
   $("stDrillBadge").textContent = rec.d === stData.summary?.max_day_date ? "최고 사용일" : margin < 0 ? "무료 개방/적자일" : `${hrs(rec.hours)} 사용`;
   const items = [
-    ["사용 요금", `${won(rec.charged)}${rec.review ? ` · 복기 ${won(rec.review)}` : ""}`],
+    ["사용 요금", `${won(rec.charged)}${rec.review ? ` · 복기 ${won(rec.review)}` : ""}${rec.piece ? ` · 레포트 ${won(rec.piece)}` : ""}`],
     ["GPU 원가", won(cost)],
     ["순차익", signedWon(margin), margin >= 0 ? "st-good" : "st-bad"],
     ["GPU 대여", `${rec.rentals}회 (실패 ${rec.failed})`],
@@ -3090,7 +3103,7 @@ function drawStMonthly() {
       `<div class="st-track xs"><div class="st-fill st-fill-rose" style="width:${wCo}%"></div></div>` +
       `</div>` +
       `<div class="st-mcard-bot">` +
-      (m.review || m.topup_review ? `<span style="flex:1 0 100%">KataGo Cloud <b>${signedWon(m.gpu - cost)}</b> · 바둑 복기 <b>${signedWon(m.review)}</b></span>` : "") +
+      (m.review || m.topup_review ? `<span style="flex:1 0 100%">KataGo Cloud <b>${signedWon(m.gpu + (m.piece || 0) - cost)}</b> · 바둑 복기 <b>${signedWon(m.review)}</b></span>` : "") +
       `<span>유료 충전 <b>${won(m.topup)}</b>${m.topup_review ? ` (바둑 복기 ${won(m.topup_review)})` : ""}${m.free_topup ? ` · 서비스 지급 <b>${won(m.free_topup)}</b>` : ""}</span>` +
       `<span>요금 ${won(m.charged)} · 원가 ${won(cost)}${adminCost ? ` · 시험 ${won(adminCost)}` : ""}</span>` +
       `</div></div>`;
@@ -3178,7 +3191,7 @@ function drawStatMembers() {
     `<span class="sub">${esc(m.email || "")}</span></td>` +
     `<td>${when(m.joined)}</td><td class="num">${topupCell(m)}</td><td class="num">${won(m.balance)}</td>` +
     `<td class="num">${m.rentals}${m.failed ? `<span class="sub">실패 ${m.failed}</span>` : ""}</td><td class="num">${m.hours > 0 ? hrs(m.hours) : "–"}</td>` +
-    `<td class="num">${won(m.charged)}${m.review ? `<span class="sub">복기 ${won(m.review)}</span>` : ""}</td><td class="num">${won(m.cost)}</td><td class="num">${m.charged || m.cost ? `${signed(m.margin)}<span class="sub">${pct(m.margin, m.charged)}</span>` : "–"}</td>` +
+    `<td class="num">${won(m.charged)}${m.review ? `<span class="sub">복기 ${won(m.review)}</span>` : ""}${m.piece ? `<span class="sub">레포트 ${won(m.piece)}</span>` : ""}</td><td class="num">${won(m.cost)}</td><td class="num">${m.charged || m.cost ? `${signed(m.margin)}<span class="sub">${pct(m.margin, m.charged)}</span>` : "–"}</td>` +
     `<td class="num">${m.device || "–"}</td><td class="num">${m.kifu || "–"}</td><td class="num">${m.notes || "–"}</td><td class="num">${m.bank || "–"}</td>` +
     `<td>${m.last_seen ? when(m.last_seen) : '<span class="muted">없음</span>'}</td></tr>`).join("")
     || `<tr><td colspan="14" class="empty">해당 회원 없음</td></tr>`;
@@ -3499,16 +3512,39 @@ $("spaState").onclick = async () => {
 
 // ---------- 읽을거리 (파는 글 목록) ----------
 let rpList = [], rpAll = false;
+const RP_SALE = [["off", "숨김"], ["soon", "준비 중"], ["on", "판매"]], rpRoom = (key) => window.kcRead.ROOMS.find((r) => r.key === key);
+const rpPick = (k, l, v) => `<select data-rs="${k}" aria-label="${k === "sale" ? "상태" : "방"}">${l.map(([a, b]) => `<option value="${a}"${a === v ? " selected" : ""}>${b}</option>`).join("")}</select>`;
 async function loadPieces() {
-  const { data, error } = await sb.from("read_pieces").select("id,book,tier,title,updated_at,deleted_at").order("created_at").order("id");
-  if (error) { $("rpRows").innerHTML = `<tr><td colspan="4" class="error">${esc(error.message)}</td></tr>`; return; }
+  const [{ data, error }, sales] = await Promise.all([sb.from("read_pieces").select("id,book,tier,title,room,pos,sale,updated_at,deleted_at").order("created_at").order("id"), sb.rpc("admin_piece_sales")]);
+  if (error) { $("rpRows").innerHTML = `<tr><td colspan="8" class="error">${esc(error.message)}</td></tr>`; return; }
+  const sold = sales.data?.count || {};
+  $("rpSales").innerHTML = sales.error ? `<tr><td colspan="5" class="error">${esc(sales.error.message)}</td></tr>` : sales.data.rows.map((x) => `<tr><td>${esc(when(x.created_at))}</td><td>${x.name || x.email ? `${esc(x.name || "")} <span class="muted small">${esc(x.email || "")}</span>` : '<span class="muted">탈퇴한 회원</span>'}</td>`
+    + `<td>${esc(x.title)}</td><td class="num">${won(x.price_krw)}</td><td class="rp-act">${x.refunded_at ? '<span class="muted">환불함</span>' : x.name || x.email ? `<button class="btn" type="button" data-refund="${Number(x.id)}">환불</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">아직 판매가 없습니다.</td></tr>';
   rpList = data; const gone = data.filter((x) => x.deleted_at).length;
   $("rpGone").hidden = !gone; $("rpGone").textContent = rpAll ? "지운 글 숨기기" : `지운 글 ${gone}편 보기`;
   $("rpRows").innerHTML = data.filter((x) => rpAll || !x.deleted_at).map((x) => `<tr data-id="${esc(x.id)}"><td>${x.deleted_at ? esc(x.title) : `<a href="read/edit.html#${esc(x.id)}"><b>${esc(x.title)}</b></a>`}</td>`
-    + `<td>${x.book === "fuseki" ? "AI 포석" : "AI 정석"} · ${x.tier === "long" ? "상세" : "간단"}</td><td>${esc(when(x.updated_at))}</td><td class="rp-act">${x.deleted_at ? '<button class="btn" type="button" data-rp="back">되살리기</button>'
+    + `<td>${x.book === "fuseki" ? "AI 포석" : "AI 정석"} · ${x.tier === "long" ? "상세" : "간단"}</td>`
+    + (x.deleted_at ? "<td></td><td></td><td></td>" : `<td>${x.book === "joseki" ? rpPick("room", [["", "없음"], ...window.kcRead.ROOMS.map((r) => [r.key, `${r.no} ${r.name}`])], x.room || "") : "–"}</td>`
+      + `<td><input type="number" min="1" max="99" value="${Number(x.pos) || ""}" data-rs="pos" aria-label="방 안의 차례"></td><td>${rpPick("sale", RP_SALE, x.sale)}</td>`)
+    + `<td class="num">${sold[x.id] ? `${Number(sold[x.id])}편` : "–"}</td><td>${esc(when(x.updated_at))}</td><td class="rp-act">${x.deleted_at ? '<button class="btn" type="button" data-rp="back">되살리기</button>'
       : `<a class="btn" href="read/edit.html#${esc(x.id)}">편집</a> <button class="btn" type="button" data-rp="copy">복제</button> <button class="btn" type="button" data-rp="del">지우기</button>`}</td></tr>`).join("")
-    || '<tr><td colspan="4" class="muted">아직 글이 없습니다.</td></tr>';
+    || '<tr><td colspan="8" class="muted">아직 글이 없습니다.</td></tr>';
 }
+$("rpRows").onchange = async (ev) => {   // 방·차례·상태는 고르는 대로 저장. 판매를 켤 때만 한 번 물음
+  const k = ev.target.dataset.rs, id = ev.target.closest("tr")?.dataset.id, x = rpList.find((r) => r.id === id); if (!k || !x) return;
+  const v = k === "pos" ? Math.max(0, Math.min(99, Math.round(Number(ev.target.value) || 0))) : ev.target.value || null;
+  const bad = k === "sale" && v !== "off" && !x.room ? "먼저 방을 골라 주세요." : k === "room" && !v && x.sale !== "off" ? "방에서 빼려면 상태를 먼저 '숨김'으로 바꿔 주세요." : "";
+  if (bad || (k === "sale" && v === "on" && !confirm(`'${x.title}'을(를) 회원에게 ${x.tier === "long" ? "5,000원" : "2,000원"}에 팔까요?`))) { if (bad) toast(bad, true); loadPieces(); return; }
+  const { error } = await sb.from("read_pieces").update({ [k]: v }).eq("id", id);
+  if (error) toast("저장하지 못했습니다: " + error.message, true);
+  else if (k === "sale") toast(v === "on" ? `'${x.title}' 판매를 시작했습니다.` : v === "soon" ? "준비 중으로 바꿨습니다." : "목차에서 숨겼습니다. 이미 산 회원은 계속 읽을 수 있습니다.");
+  loadPieces();
+};
+$("rpSales").onclick = async (ev) => {
+  const b = ev.target.closest("[data-refund]"); if (!b || !confirm("이 결제를 전액 잔액으로 돌려줄까요? 그 회원은 레포트를 더 읽을 수 없게 됩니다.")) return;
+  b.disabled = true; const { error } = await sb.rpc("admin_piece_refund", { p_purchase: Number(b.dataset.refund) });
+  toast(error ? "환불하지 못했습니다: " + error.message : "환불했습니다.", !!error); loadPieces();
+};
 $("rpGone").onclick = () => { rpAll = !rpAll; loadPieces(); };
 $("rpRows").onclick = async (ev) => {
   const k = ev.target.closest("[data-rp]")?.dataset.rp, id = ev.target.closest("tr")?.dataset.id, x = rpList.find((r) => r.id === id); if (!k || !x) return;
