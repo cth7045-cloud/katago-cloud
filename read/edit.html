@@ -29,7 +29,8 @@ html{scroll-padding-top:120px}[hidden]{display:none!important}
 .piece select.kd{font:600 14px/1 "IBM Plex Sans KR",sans-serif;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:5px 4px;max-width:100%}
 .ed-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.ed-h i,.ed-h span{min-width:1em}.ed-h span{flex:0 1 auto}
 #edPage ol.st li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;padding:12px 8px 12px 6px}#edPage ol.st li>span.no{margin-top:2px}
-#edPage .toc a{color:var(--mute);text-decoration:none}#edPage .find{opacity:.6}#edPage .find a{pointer-events:none}
+.ed-h::before{content:attr(data-no);font-variant-numeric:tabular-nums}.fk a[data-no]::before{content:attr(data-no);font-weight:600;margin-right:7px}a[data-no]:not(.fk a)::after{content:attr(data-no)}
+#edPage .toc:not(.num) a{color:var(--mute);text-decoration:none}#edPage .find{opacity:.6}#edPage .find a{pointer-events:none}
 .stick{position:static}.ghost{color:var(--mute);font-size:14px}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw - 20px);max-height:calc(100dvh - 20px);border-radius:14px;box-shadow:0 20px 60px #0006;font-size:16px;line-height:1.55;overflow:auto}
 dialog::backdrop{background:#0008}dialog .pad{padding:16px 18px}dialog h4{font-size:18px;font-weight:600;margin:0 0 10px}
@@ -69,8 +70,9 @@ dialog::backdrop{background:#0008}dialog .pad{padding:16px 18px}dialog h4{font-s
 
 <dialog id="edPick"><div class="pad"><h4></h4><input type="search" placeholder="찾기" hidden><div class="pick"></div></div><div class="foot"><button class="eb" type="button" data-x>닫기</button></div></dialog>
 <dialog id="edSec"><form method="dialog"><div class="pad"><h4>구역 설정</h4>
+  <label>큰 묶음의 이름(새 묶음이 여기서 시작할 때만)<input id="scPart" maxlength="40"></label>
   <label>차례에 보일 이름<input id="scToc" maxlength="40"></label>
-  <label>이 구역의 변화는 누가 둘 차례인가<input id="scWho" maxlength="40" placeholder="예: 머리를 맞은 백"></label>
+  <label>이 구역의 변화는 몇째 수, 누가 둘 차례인가<input id="scWho" maxlength="40" placeholder="예: 다섯째 수, 머리를 맞은 백"></label>
   <label>'종류로 찾기'에 이 구역도 한 수로 넣기<select id="scKind"><option value="">넣지 않음</option></select></label>
   <label>거기에 보일 이름<input id="scName" maxlength="60"></label></div>
   <div class="foot"><button class="eb" value="">취소</button><button class="eb main" value="ok">적용</button></div></form></dialog>
