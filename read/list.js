@@ -5,6 +5,11 @@
 // 주소: 목록 '' · AI 정석 'joseki/2'(두 번째 갈래) · 방 'joseki/star-33'. 회원 화면은 #read/…, 로그인 없는 화면은 read/#….
 {
   const ITEMS = [
+    { id: "ai-rule", cat: "AI 소식", date: "2027-01-02", title: "AI를 보면 진다",
+      sub: "2027년 중국 바둑의 새 규칙에 AI 조항이 들어갔습니다. 기보만 보고도 잡아낼 수 있을까요. 프로 대국 200판을 카타고에게 물었습니다.",
+      // 카타고끼리 둔 바둑의 64수째 오른쪽 위. ai = 카타고가 고른 자리(파란 점)
+      black: "cdcnddedfclqmcmdmomqnbnmnnnqocokoloooppcphpiplppqcqgqprcrgrirorq",
+      white: "cccldcdpecfbmemrncndnhnjnonpnrodojonoqpdpkpqqdqiqkqlqnqqrhrjrrsq", ai: "rdnfmg", view: [10.3, .4, 18.7, 8.6] },
     { id: "komi-2027", cat: "AI 소식", date: "2026-12-27", title: "AI가 덤을 바꿨다",
       sub: "2027년 1월 1일부터 중국 바둑의 덤이 7집반에서 7집으로 줄고 무승부가 생깁니다. 바둑 AI는 무엇을 보았을까요.",
       // 카타고끼리 두어 흑 184칸·백 177칸으로 끝난 바둑의 왼쪽 위
@@ -39,7 +44,7 @@
     for (let i = 0; i < 19; i++) line.push(`<path d="M${i} 0V18M0 ${i}H18" stroke="#5a3d12" stroke-width="${i % 18 ? .035 : .075}"/>`);
     for (const x of [3, 9, 15]) for (const y of [3, 9, 15]) line.push(`<circle cx="${x}" cy="${y}" r=".1" fill="#5a3d12"/>`);
     const stone = (fill) => ([x, y]) => `<circle cx="${x + .03}" cy="${y + .06}" r=".47" fill="#000" opacity=".19"/><circle cx="${x}" cy="${y}" r=".47" fill="${fill}"/>`;
-    return `<svg viewBox="${a} ${b} ${c - a} ${d - b}" preserveAspectRatio="xMinYMin slice" aria-hidden="true">${line.join("")}${at(it.black).map(stone("#1b1a18")).join("")}${at(it.white).map(stone("#faf8f2")).join("")}</svg>`;
+    return `<svg viewBox="${a} ${b} ${c - a} ${d - b}" preserveAspectRatio="xMinYMin slice" aria-hidden="true">${line.join("")}${at(it.black).map(stone("#1b1a18")).join("")}${at(it.white).map(stone("#faf8f2")).join("")}${at(it.ai).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".47" fill="#1f73d8"/>`).join("")}</svg>`;
   }
   // 정석 그림: 귀에서 x·y줄까지. 레포트의 표지는 DB의 그림(z 놓인 돌 + s 수순, 흑 대문자·백 소문자)
   const cut = (black, white, x = 6.45, y = 6.45) => pic({ black, white, view: [-.75, -.75, x, y] });

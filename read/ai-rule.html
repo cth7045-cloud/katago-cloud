@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>AI를 보면 진다 · KataGo Cloud</title>
+<meta name="description" content="2027년 중국 바둑의 새 규칙에 AI 조항이 들어갔습니다. 기보만 보고도 잡아낼 수 있을까요. 프로 대국 200판을 카타고에게 물었습니다.">
+<link rel="canonical" href="https://katago-cloud.com/read/ai-rule.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="KataGo Cloud">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="AI를 보면 진다">
+<meta property="og:description" content="2027년 중국 바둑의 새 규칙에 AI 조항이 들어갔습니다. 기보만 보고도 잡아낼 수 있을까요. 프로 대국 200판을 카타고에게 물었습니다.">
+<meta property="og:url" content="https://katago-cloud.com/read/ai-rule.html">
+<meta property="og:image" content="https://katago-cloud.com/read/ai-rule.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e3b96f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#4a3517" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-dark-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/icon-light-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="../icons/icon-light-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#17130d;--mute:#6a6257;--line:#e4dfd6;--wood:#e3b96f;--board:#e3b96f;--soft:#f6f3ee;--red:#c42a1c;--mark:#c42a1c;--ai:#1f73d8;--aiink:#1a61b8;--x0:#1b1a18;--x1:#b9b1a3}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15120e;--ink:#f1ebe0;--mute:#a99f90;--line:#352e25;--wood:#4a3517;--board:#b88d4b;--soft:#1e1913;--red:#ff7a63;--aiink:#7db4f5;--x0:#5b5145;--x1:#f7f5ef}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,.fig{font-family:"Nanum Myeongjo","AppleMyungjo",Batang,serif;font-weight:800;line-height:1.18;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,8vw,84px);letter-spacing:-.03em}h2{font-size:clamp(29px,4vw,42px);letter-spacing:-.02em}
+p{margin:0 0 1em;max-width:36em}a{color:inherit;text-underline-offset:3px}
+.in{max-width:1160px;margin:auto;padding-inline:max(5vw,18px)}
+.cover{background:var(--wood)}.cover .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center;padding-top:44px}
+.cover .t{padding-bottom:44px}.cover p{font-size:18px;margin-top:22px}.issue{font-weight:600;font-size:15px;margin-bottom:18px}
+.cover .p{padding-bottom:34px}.cover svg{display:block;width:100%;height:auto}.cover .cap{font-size:14px;margin-top:12px;color:inherit}
+section{padding-block:clamp(52px,7vw,96px);border-bottom:1px solid var(--line)}
+.s{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px);align-items:start}
+.s.f .pic{order:2}.txt h2{margin-bottom:24px}
+.pic svg{display:block;width:100%;height:auto}.cap{font-size:14px;line-height:1.6;color:var(--mute);margin:12px 0 0}
+.ans{margin-top:28px;padding-top:20px;border-top:2px solid var(--ink)}.ans b{display:block;font-size:14px;font-weight:600;color:var(--mute)}.fig{font-size:clamp(34px,5vw,50px);margin:6px 0 8px;font-variant-numeric:tabular-nums}.ans p{margin:0;font-size:16px}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:22px;background:none;color:inherit;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bars{display:grid;gap:26px}.bars b{display:block;font-size:16px;font-weight:600;line-height:1.5;margin-bottom:8px}
+.bar{display:flex;gap:2px;height:44px}.bar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .B{background:#1b1a18;color:#fff;box-shadow:inset 0 0 0 1px var(--x0)}.bar .D{background:var(--mark);color:#fff}.bar .W{background:#f7f5ef;color:#1b1a18;box-shadow:inset 0 0 0 1px var(--x1)}
+.books{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.books>div{background:var(--soft);padding:20px 20px 22px}.books svg{max-width:150px;margin:0 auto 16px}.books b{display:block;font-size:20px;font-weight:600}.books ul{list-style:none;margin:10px 0 0;padding:0;font-size:15.5px;line-height:1.55}.books li{padding:9px 0;border-top:1px solid var(--line)}.books li.r{color:var(--red);font-weight:600}
+.tl{display:grid;gap:0;margin-top:clamp(28px,4vw,44px)}.tl>div{display:grid;grid-template-columns:5.2em minmax(0,1.5fr) minmax(0,1fr);gap:8px clamp(18px,3vw,40px);padding:22px 0;border-top:1px solid var(--line);align-items:baseline}.tl>div:first-child{border-top:2px solid var(--ink)}.tl b{font:800 26px/1.2 "Nanum Myeongjo","AppleMyungjo",Batang,serif}.tl p{margin:0;max-width:none}.tl .r{color:var(--red);font-weight:600}
+.hun{background:var(--board);padding:clamp(12px,2.4vw,20px)}.cnt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:16px 0 0}.cnt .fig{margin:0;font-size:clamp(30px,4vw,42px);white-space:nowrap}.cnt span{font-size:16px;color:var(--mute)}
+.pair{display:grid;gap:18px}.pair div{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:12px;align-items:center;font-size:16px}.pair s{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600}.pair i{height:30px;background:var(--mute)}.pair .n i{background:var(--ai)}
+.last{background:var(--soft);border:0}
+@media(max-width:760px){.cover .in,.s{grid-template-columns:minmax(0,1fr)}.cover .in{padding-top:36px;gap:26px}.cover .t{padding-bottom:0}.s.f .pic{order:0}.s .txt{display:contents}.s .txt .hd{order:-1}.s .txt .hd h2{margin:0}.s .txt .bd{order:3}}
+@media(max-width:620px){.tl>div{grid-template-columns:minmax(0,1fr)}.books>div{padding:16px 14px}.books svg{max-width:110px}.books ul{font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.top{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;font-size:15px;font-weight:600}.top a,.end a{text-decoration:none}.cover .in{padding-top:20px}
+.end .in{display:flex;flex-wrap:wrap;gap:10px 24px;padding-block:30px 40px;font-size:15px;font-weight:600}.end p{flex-basis:100%;max-width:none;margin:6px 0 0;font-size:13px;font-weight:400;color:var(--mute)}
+@media(max-width:760px){.cover .in{padding-top:16px}}
+</style>
+<script src="../theme.js"></script></head><body>
+<header class="cover"><div class="in"><div class="top"><a href="./" data-list>‹ 읽을거리</a><a href="../">KataGo Cloud</a></div><div class="t"><div class="issue">AI 소식</div><h1>AI를 보면 진다</h1>
+<p>2027년 1월 1일, 중국 바둑의 새 규칙이 시작되었습니다. 덤만 바뀐 것이 아닙니다. 대국 중에 AI를 쓰면 그 판은 바로 패배라는 조항이 새로 들어갔습니다. 이 규칙책이 그동안 경계하던 기계는 휴대전화와 호출기였습니다.</p></div>
+<div class="p"><svg id="cv" role="img" aria-label="바둑판 위에 놓인 휴대전화. 화면 안에만 AI가 고른 자리가 파랗게 보인다"></svg><p class="cap">바둑판에는 아무 표시가 없습니다. AI가 고른 자리는 화면 안에서만 파랗게 빛납니다.</p></div></div></header>
+<main>
+<section id="book"><div class="in s"><div class="pic"><div class="books" id="b1"></div></div>
+<div class="txt"><div class="hd"><h2>호출기를 끄라던&nbsp;규칙책</h2></div><div class="bd">
+<p>지금까지 쓰던 중국 바둑 규칙은 2002년에 나왔습니다. 그때 걱정하던 기계는 휴대전화와 호출기였습니다. 대국장에 들어갈 때 끄고, 울리면 경고를 받고, 또 울리면 졌습니다.</p>
+<p>새 규칙을 풀이한 글들에 따르면 이제 전자기기는 꺼도 들고 들어갈 수 없습니다. 그리고 AI를 다룬 조항이 따로 생겼습니다. 대국 중에 AI를 쓴 것이 드러나면 경고를 거치지 않고 바로 그 판을 집니다. 사정에 따라 출전 정지가 더해집니다.</p>
+<p>대회 현장은 규칙책보다 빨랐습니다. 중국기원은 2017년에 이미 대국 중에 휴대전화를 지니기만 해도 바로 패배라고 못 박았습니다. 규칙책이 이제야 현장을 따라잡은 셈입니다.</p></div></div></div></section>
+
+<section id="case"><div class="in"><div class="s"><div class="hd"><h2>그사이에 일어난&nbsp;일들</h2></div><div>
+<p>AI가 사람보다 강해지자 훔쳐볼 이유가 생겼습니다. 한국과 중국에서 프로와 프로를 꿈꾸던 사람들이 차례로 적발되었습니다.</p></div></div>
+<div class="tl"><div><b>2020년</b><p>한국의 프로 입단대회. 옷 안에 단 작은 카메라로 바둑판을 찍어 보내면, 근처 PC방에 있던 사람이 AI가 찾은 수를 알려 주었습니다. 이어폰을 꽂은 귀에는 붕대를 감았습니다.</p><p class="r">1심에서 징역 1년</p></div>
+<div><b>2022년</b><p>중국의 프로 대회 예선. 온라인으로 둔 바둑에서 AI를 쓴 것이 문제가 되었습니다.</p><p class="r">그 판 패배, 출전 정지 1년</p></div>
+<div><b>2024년</b><p>중국의 전국 대회. 심판이 대국 중에 하는 검사에서 휴대전화가 나왔고, 그 안에서 AI 프로그램이 돌고 있었습니다.</p><p class="r">그 판 패배, 프로 단위 박탈, 출전 금지 8년</p></div></div></div></section>
+
+<section id="same"><div class="in s f"><div class="pic"><div class="hun"><svg id="b3" role="img"></svg></div><div class="cnt"><div class="fig" id="c3"></div><span id="t3"></span></div><div class="btn" id="bt3"></div></div>
+<div class="txt"><div class="hd"><h2>기보만 보고 잡을 수&nbsp;있을까</h2></div><div class="bd" id="x3"><p>가장 먼저 떠오르는 방법은 기보를 AI와 맞춰 보는 것입니다. 그래서 프로 대국 200판, 4만 4천여 수를 카타고에게 한 수씩 물었습니다. 네가 한눈에 고른 첫 번째 자리가 이 수인가.</p>
+<p>요즘 프로는 100수 가운데 53수가 같았습니다. 알파고가 나오기 전인 2010년대 초의 프로도 49수가 같았습니다. 바둑에는 누가 두어도 한 곳뿐인 자리가 그만큼 많습니다.</p>
+<p>카타고끼리 둔 바둑도 재 보았습니다. 54수였습니다. AI도 깊이 읽고 나면 첫눈에 고른 자리를 자주 버리기 때문입니다. 이 숫자로는 사람의 바둑과 기계의 바둑이 거의 갈리지 않습니다.</p></div></div></div></section>
+
+<section id="day"><div class="in s"><div class="pic"><svg id="b4" role="img"></svg><p class="cap" id="p4">돌 하나가 요즘 프로 한 사람이 둔 한 판입니다. 오른쪽일수록 카타고와 같은 수가 많습니다. 파란 돌은 60%를 넘긴 판입니다.</p></div>
+<div class="txt"><div class="hd"><h2>유난히 잘 맞는&nbsp;날</h2></div><div class="bd" id="x4"><p>같은 프로의 바둑인데 어떤 판은 27%, 어떤 판은 66%가 카타고와 같았습니다. 카타고끼리 둔 바둑에서 가장 높았던 값이 63%이니, 그보다 높은 사람도 있는 셈입니다.</p>
+<p>AI를 봤다는 뜻은 아닙니다. 한쪽의 숫자가 높은 판은 상대의 숫자도 높은 편이었습니다. 두는 사람만이 아니라 판의 모양도 숫자를 움직입니다.</p>
+<p>적발된 판의 숫자도 제각각입니다. 2024년의 그 판은 73%, 2022년의 그 판은 42%로 보도되었습니다. 재는 방법이 달라 위의 숫자와 나란히 놓을 수는 없지만, 숫자 하나로 선을 그을 수 없다는 것은 분명합니다. 물증 없이 상대를 의심한 기사가 도리어 출전 정지를 받은 일도 있습니다.</p></div></div></div></section>
+
+<section id="one"><div class="in s f"><div class="pic"><svg id="b5" role="img"></svg><p class="cap" id="p5">2020년대 프로 대국 한 판에서 진 쪽의 승률입니다. 빨간 선이 203번째 수입니다.</p></div>
+<div class="txt"><div class="hd"><h2>한 번만 훔쳐봐도&nbsp;된다면</h2></div><div class="bd" id="x5"><p>일치율은 처음부터 끝까지 베낀 사람을 찾을 때나 쓸모가 있습니다. 승부를 가르는 순간은 한 판에 한두 번이기 때문입니다.</p>
+<p>요즘 프로 대국 100판을 다시 보았습니다. 적어도 37판에서, 앞서 있던 쪽이 단 한 수로 승률을 20%포인트 넘게 잃고 끝내 졌습니다. 그림의 대국에서는 98%이던 승률이 203번째 수 하나로 30%가 되었습니다. 결과는 2집 반 패배였습니다.</p>
+<p>그 한 수만 훔쳐보았다면 결과가 달라졌을지 모릅니다. 나머지는 모두 자기 힘으로 두었을 테니 기보에는 거의 흔적이 남지 않습니다. 그래서 규칙은 기보가 아니라 주머니를 봅니다.</p></div></div></div></section>
+
+<section id="kj"><div class="in"><div class="s"><div class="hd"><h2>한국과 일본은 어떻게&nbsp;막나</h2></div><div>
+<p>한국기원은 2020년 온라인 대회에서 AI 사용이 드러난 뒤 소속 기사 규정에 한 줄을 더했습니다. "전문기사는 모든 대국에서 인공지능 프로그램의 사용을 엄금한다." 어기면 자격정지 3년이나 제명까지 받을 수 있습니다. 상금이 없는 온라인 친선대국에서 AI를 쓴 기사도 자격정지 1년을 받았습니다.</p>
+<p>일본기원은 2021년부터 대국을 잠시 멈추고 금속탐지기로 주머니와 가방을 살핍니다. 통신이 되는 기기가 나오면 쓰지 않았어도 반칙패입니다. 첫날 검사받은 기사는 열여섯 명이었고, 아무것도 나오지 않았습니다.</p></div></div></div></section>
+
+<section id="out" class="last"><div class="in s"><div class="pic"><div class="pair" id="b7"></div><p class="cap">첫 50수 가운데 카타고가 한눈에 고른 수와 같은 비율.</p></div>
+<div class="txt"><div class="hd"><h2>문밖에서는&nbsp;스승</h2></div><div class="bd" id="x7"><p>규칙이 막은 것은 AI가 아니라 대국 중의 AI입니다. 대국이 끝나면 프로기사는 다시 AI를 켜고 배웁니다.</p>
+<p>그 흔적은 바둑판에 남습니다. 첫 50수만 떼어 보면 AI 이전 프로는 100수 가운데 42수가 카타고와 같았습니다. 요즘 프로는 57수입니다. 카타고끼리 둔 바둑이 59수이니, 포석에서는 거의 따라잡았습니다.</p>
+<p>머리에 담아 온 수는 실력이고, 주머니에서 꺼낸 수는 패배입니다.</p></div></div></div></section>
+</main>
+<footer class="end"><div class="in"><a href="./" data-list>‹ 읽을거리</a><a href="../">KataGo Cloud</a><p>KataGo Cloud는 KataGo 개발자와 관계없는 개인 서비스입니다.</p></div></footer>
+<script>{
+const D={"pos": {"b": "cdcnddedfclqmcmdmomqnbnmnnnqocokoloooppcphpiplppqcqgqprcrgrirorq", "w": "cccldcdpecfbmemrncndnhnjnonpnrodojonoqpdpkpqqdqiqkqlqnqqrhrjrrsq", "ai": [["rd", 49], ["nf", 48], ["mg", 47]]}, "old": 49, "now": 53, "ai": 54, "aiN": 40, "per": [27.2, 29.3, 36.5, 37.7, 39.0, 40.0, 40.6, 41.6, 41.6, 41.7, 42.1, 42.4, 42.7, 43.0, 43.0, 43.4, 43.4, 43.4, 43.7, 43.8, 43.8, 43.9, 44.2, 44.4, 44.6, 44.7, 45.1, 45.3, 45.3, 45.5, 45.9, 45.9, 46.2, 46.4, 46.5, 46.5, 46.7, 46.7, 46.8, 46.8, 46.9, 46.9, 47.0, 47.0, 47.5, 47.6, 47.8, 47.8, 47.9, 48.1, 48.3, 48.4, 48.4, 48.4, 48.5, 48.5, 48.5, 48.6, 48.7, 49.0, 49.1, 49.2, 49.3, 49.5, 49.5, 50.0, 50.0, 50.3, 50.4, 50.5, 50.8, 50.8, 50.8, 51.0, 51.3, 51.3, 51.8, 51.9, 51.9, 51.9, 51.9, 52.0, 52.0, 52.0, 52.1, 52.1, 52.1, 52.2, 52.3, 52.3, 52.5, 52.6, 52.7, 52.7, 52.8, 52.9, 53.2, 53.2, 53.2, 53.3, 53.4, 53.4, 53.5, 53.5, 53.6, 53.6, 53.9, 53.9, 54.0, 54.2, 54.2, 54.3, 54.4, 54.7, 54.7, 54.7, 54.8, 54.8, 54.8, 54.9, 55.0, 55.0, 55.2, 55.2, 55.2, 55.3, 55.4, 55.4, 55.7, 55.8, 55.9, 55.9, 55.9, 56.0, 56.0, 56.1, 56.2, 56.3, 56.3, 56.5, 56.6, 56.7, 56.9, 57.1, 57.2, 57.5, 57.5, 57.6, 57.6, 57.6, 57.7, 57.8, 57.8, 57.8, 57.8, 58.1, 58.3, 58.4, 58.4, 58.5, 58.8, 58.9, 58.9, 58.9, 59.0, 59.0, 59.0, 59.0, 59.1, 59.2, 59.4, 59.4, 59.4, 59.7, 59.8, 60.0, 60.0, 60.6, 60.8, 60.8, 61.1, 61.2, 61.2, 61.3, 61.4, 61.4, 61.5, 61.6, 61.8, 62.7, 63.0, 63.6, 63.9, 64.1, 64.2, 64.6, 65.3, 65.5, 66.0, 66.1], "op": [42, 57, 59], "curve": [0.483, 0.48, 0.479, 0.472, 0.479, 0.486, 0.483, 0.461, 0.468, 0.445, 0.44, 0.438, 0.466, 0.466, 0.463, 0.466, 0.465, 0.464, 0.466, 0.473, 0.474, 0.454, 0.453, 0.458, 0.449, 0.448, 0.453, 0.459, 0.456, 0.458, 0.456, 0.459, 0.473, 0.473, 0.47, 0.472, 0.492, 0.463, 0.456, 0.434, 0.462, 0.441, 0.431, 0.444, 0.451, 0.462, 0.534, 0.48, 0.596, 0.436, 0.416, 0.38, 0.353, 0.384, 0.416, 0.402, 0.458, 0.467, 0.463, 0.467, 0.464, 0.387, 0.394, 0.404, 0.42, 0.439, 0.437, 0.469, 0.498, 0.526, 0.513, 0.517, 0.527, 0.419, 0.44, 0.423, 0.418, 0.399, 0.448, 0.422, 0.444, 0.408, 0.404, 0.261, 0.253, 0.186, 0.18, 0.162, 0.263, 0.289, 0.304, 0.342, 0.352, 0.351, 0.421, 0.292, 0.514, 0.517, 0.717, 0.611, 0.591, 0.517, 0.519, 0.304, 0.302, 0.308, 0.739, 0.285, 0.435, 0.421, 0.528, 0.535, 0.566, 0.563, 0.583, 0.603, 0.617, 0.381, 0.317, 0.326, 0.302, 0.253, 0.205, 0.193, 0.23, 0.195, 0.413, 0.118, 0.122, 0.161, 0.166, 0.124, 0.127, 0.135, 0.305, 0.315, 0.321, 0.349, 0.33, 0.313, 0.317, 0.321, 0.331, 0.322, 0.514, 0.564, 0.577, 0.362, 0.646, 0.604, 0.637, 0.489, 0.536, 0.554, 0.51, 0.476, 0.545, 0.447, 0.367, 0.356, 0.355, 0.253, 0.336, 0.257, 0.272, 0.392, 0.389, 0.316, 0.712, 0.354, 0.37, 0.327, 0.569, 0.483, 0.585, 0.533, 0.541, 0.471, 0.488, 0.272, 0.552, 0.403, 0.535, 0.456, 0.441, 0.388, 0.858, 0.716, 0.889, 0.891, 0.905, 0.94, 0.942, 0.952, 0.935, 0.947, 0.931, 0.919, 0.916, 0.931, 0.866, 0.899, 0.975, 0.297, 0.277, 0.23, 0.209, 0.223, 0.213, 0.263, 0.241, 0.092, 0.063, 0.026, 0.031, 0.037, 0.032, 0.038, 0.049, 0.049, 0.068, 0.079, 0.082, 0.087, 0.031, 0.035, 0.027, 0.03, 0.024, 0.035, 0.02, 0.015, 0.017, 0.013, 0.012, 0.015, 0.014, 0.01, 0.007, 0.006, 0.005, 0.005, 0.004, 0.006, 0.003, 0.003, 0.004, 0.003, 0.003, 0.004, 0.002, 0.001, 0.002, 0.001, 0.002, 0.002, 0.001, 0.001, 0.002, 0.001, 0.001, 0.002, 0.002, 0.002, 0.003, 0.003, 0.003, 0.001, 0.002, 0.001, 0.001, 0.001, 0.001, 0.002, 0.002, 0.002, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.001], "cut": 202, "side": -1};const $=i=>document.getElementById(i);
+const Z=innerWidth<620?1.6:1;   // 폰에서는 그래프가 줄어드니 글자를 키운다
+const WD="#4b3517",BK="#1b1a18",WH="#f7f5ef",AI="#1f73d8",at=s=>s.match(/../g).map(p=>[p.charCodeAt(0)-97,p.charCodeAt(1)-97]);
+// 표지: 바둑판 한 귀퉁이와 그 위의 휴대전화. 화면은 아래 바둑판을 그대로 비추고, AI가 고른 자리만 더 보인다
+{const P=D.pos;let g="";for(let i=0;i<19;i++)g+=`<path d="M${i} 0V18M0 ${i}H18" stroke="${WD}" stroke-width="${i%18?.035:.07}"/>`;for(const x of[3,9,15])for(const y of[3,9,15])g+=`<circle cx="${x}" cy="${y}" r=".1" fill="${WD}"/>`;
+const st=f=>([x,y])=>`<circle cx="${x+.03}" cy="${y+.06}" r=".47" fill="#000" opacity=".2"/><circle cx="${x}" cy="${y}" r=".47" fill="${f}"/>`;g+=at(P.b).map(st(BK)).join("")+at(P.w).map(st(WH)).join("");
+const sp=P.ai.map(([m,w],i)=>{const[x,y]=at(m)[0];return`<circle cx="${x}" cy="${y}" r=".5" fill="${AI}"${i?' opacity=".82"':""}/><text x="${x}" y="${y+.16}" font-size=".43" font-weight="600" text-anchor="middle" fill="#fff">${w}</text>`}).join("");
+const X=11.1,Y=-.55,W=7.2,H=12,T=`rotate(5 ${X+W/2} ${Y+H/2})`;const v=$("cv");v.setAttribute("viewBox","6.5 -1.1 13 13");
+v.innerHTML=`<defs><clipPath id="sc"><rect x="${X+.28}" y="${Y+.28}" width="${W-.56}" height="${H-.56}" rx=".62" transform="${T}"/></clipPath></defs><rect x="-1" y="-1" width="21" height="21" fill="var(--board)"/>${g}
+<g transform="${T}"><rect x="${X+.22}" y="${Y+.34}" width="${W}" height="${H}" rx=".95" fill="#000" opacity=".28"/><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx=".95" fill="#14161a"/><rect x="${X+.05}" y="${Y+.05}" width="${W-.1}" height="${H-.1}" rx=".9" fill="none" stroke="#5c626c" stroke-width=".05"/></g>
+<g clip-path="url(#sc)"><rect x="5" y="-3" width="16" height="18" fill="#f0cb86"/>${g}${sp}</g><g transform="${T}"><rect x="${X+W/2-.85}" y="${Y+.5}" width="1.7" height=".42" rx=".21" fill="#14161a"/></g>`}
+// 호출기와 휴대전화
+const pager=`<svg viewBox="0 0 150 96" aria-hidden="true"><rect x="9" y="15" width="132" height="74" rx="13" fill="#000" opacity=".16"/><rect x="6" y="9" width="132" height="74" rx="13" fill="#33363c"/><rect x="6" y="9" width="132" height="9" rx="4" fill="#4a4e56"/><rect x="20" y="25" width="104" height="32" rx="4" fill="#a9b79a"/><text x="72" y="49" font-size="23" letter-spacing="5" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" fill="#20261b">8282</text><rect x="20" y="65" width="26" height="9" rx="4.5" fill="#6b717c"/><rect x="52" y="65" width="26" height="9" rx="4.5" fill="#6b717c"/><circle cx="117" cy="69.500" r="5" fill="#c42a1c"/></svg>`;
+const phone=`<svg viewBox="0 0 150 96" aria-hidden="true"><rect x="53" y="6" width="50" height="88" rx="8" fill="#000" opacity=".16"/><rect x="50" y="3" width="50" height="88" rx="8" fill="#14161a"/><rect x="53.500" y="6.500" width="43" height="81" rx="5" fill="#f0cb86"/>${[0,1,2,3].map(i=>`<path d="M${59+i*10.700} 6.500V87.500" stroke="${WD}" stroke-width=".7"/>`).join("")}${[0,1,2,3,4,5,6].map(i=>`<path d="M53.500 ${14.800+i*10.700}H96.500" stroke="${WD}" stroke-width=".7"/>`).join("")}<circle cx="69.700" cy="36.200" r="5" fill="${BK}"/><circle cx="80.400" cy="36.200" r="5" fill="${WH}"/><circle cx="69.700" cy="46.900" r="5" fill="${WH}"/><circle cx="80.400" cy="57.600" r="5" fill="${AI}"/><path d="M31 88 119 6" stroke="var(--mark)" stroke-width="6" stroke-linecap="round"/></svg>`;
+$("b1").innerHTML=[["2002년 규칙",pager,["휴대전화와 호출기는 끄고 들어간다","울리면 경고, 또 울리면 패배","화면을 들여다보면 패배"],9],["2027년 규칙",phone,["전자기기는 들고 들어갈 수 없다","AI를 쓰면 그 판은 바로 패배","사정에 따라 출전 정지"],1]].map(([t,s,l,r])=>`<div>${s}<b>${t}</b><ul>${l.map((x,i)=>`<li${i>=r?' class="r"':""}>${x}</li>`).join("")}</ul></div>`).join("");
+// 100수 가운데 카타고와 같은 수: 자리는 씨앗으로 섞어 늘 같게
+const ord=(()=>{const a=[...Array(100).keys()];let s=7;for(let i=99;i;i--){s=(s*1103515245+12345)%2147483648;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a})();
+const KIND=[["AI 이전 프로",D.old,"2010~2014년 프로 대국 100판"],["요즘 프로",D.now,"2024~2026년 프로 대국 100판"],["AI끼리",D.ai,`2026년 카타고끼리 둔 ${D.aiN}판`]];
+const show=k=>{const n=KIND[k][1],on=new Set(ord.slice(0,n));let h="";for(let i=0;i<100;i++){const x=i%10+.5,y=(i/10|0)+.5;h+=`<circle cx="${x+.03}" cy="${y+.05}" r=".43" fill="#000" opacity=".2"/><circle cx="${x}" cy="${y}" r=".43" fill="${on.has(i)?AI:BK}"/>`}
+const v=$("b3");v.setAttribute("viewBox","0 0 10 10");v.setAttribute("aria-label",`100수 가운데 ${n}수가 카타고와 같다`);v.innerHTML=h;$("c3").textContent=`100수 중 ${n}수`;$("t3").textContent="파란 돌이 카타고와 같은 수. "+KIND[k][2];[...$("bt3").children].forEach((e,i)=>e.setAttribute("aria-pressed",i==k))};
+$("bt3").innerHTML=KIND.map((v,i)=>`<button data-i="${i}">${v[0]}</button>`).join("");$("bt3").onclick=e=>{const b=e.target.closest("button");if(b)show(+b.dataset.i)};show(1);
+// 사람·판마다 일치율: 돌 하나 = 한 사람이 둔 한 판, 가로 2%씩
+{const a=D.per,lo=26,hi=70,c={};let h="",m=0;for(const p of a){const k=Math.floor((p-lo)/2);c[k]=(c[k]||0)+1;m=Math.max(m,c[k])}
+const s=26,H=m*s*.5+14;for(const[k,n]of Object.entries(c))for(let i=0;i<n;i++)h+=`<circle cx="${(+k+.5)*s}" cy="${H-10-i*13}" r="6" fill="${lo+k*2>=60?AI:"var(--ink)"}"/>`;
+for(let p=lo;p<=hi;p+=2)if(p%10==0)h+=`<text x="${(p-lo)/2*s}" y="${H+5+15*Z}" font-size="${15*Z}" text-anchor="middle" fill="var(--mute)">${p}%</text><path d="M${(p-lo)/2*s} ${H-1}v6" stroke="var(--mute)"/>`;
+const v=$("b4");v.setAttribute("viewBox",`-14 -8 ${(hi-lo)/2*s+20+16*Z} ${H+20+16*Z}`);v.setAttribute("aria-label","프로기사 한 사람이 한 판에서 카타고와 같게 둔 비율의 분포");v.innerHTML=`<path d="M-10 ${H-1}H${(hi-lo)/2*s+10}" stroke="var(--mute)"/>`+h}
+// 진 쪽의 승률: 한 수에 무너진 자리
+{const a=D.curve,W=520,H=300,x=i=>i/(a.length-1)*W,y=p=>H-p*H,j=D.cut;const v=$("b5");v.setAttribute("viewBox",`-6 -36 ${W+12+40*Z} ${H+44+24*Z}`);v.setAttribute("aria-label",`${j+1}수째 한 수로 진 쪽의 승률이 ${Math.round(a[j]*100)}%에서 ${Math.round(a[j+1]*100)}%로 떨어지는 그래프`);
+v.innerHTML=[1,.5,0].map(p=>`<path d="M0 ${y(p)}H${W}" stroke="var(--line)" stroke-width="${p==.5?2:1}"/><text x="${W+8}" y="${y(p)+5}" font-size="${14*Z}" fill="var(--mute)">${p*100}%</text>`).join("")+`<polyline points="${a.map((p,i)=>`${x(i).toFixed(1)},${y(p).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.500" stroke-linejoin="round"/><path d="M${x(j)} ${y(a[j])}L${x(j+1)} ${y(a[j+1])}" stroke="var(--mark)" stroke-width="6" stroke-linecap="round"/><circle cx="${x(j)}" cy="${y(a[j])}" r="9" fill="${AI}"/><text x="${x(j)+(D.side<0?-16:16)}" y="${y(a[j])-12}" font-size="${14*Z+3}" font-weight="600" text-anchor="${D.side<0?"end":"start"}" fill="var(--aiink)">여기서 한 번</text><text x="0" y="${H+8+16*Z}" font-size="${14*Z}" fill="var(--mute)">첫 수</text><text x="${W}" y="${H+8+16*Z}" font-size="${14*Z}" text-anchor="end" fill="var(--mute)">마지막 수</text>`}
+$("b7").innerHTML=[["AI 이전 프로",D.op[0],""],["요즘 프로",D.op[1],"n"],["AI끼리",D.op[2],""]].map(([t,n,c])=>`<div class="${c}"><span>${t}</span><s><i style="width:${n*1.25}%"></i>${n}%</s></div>`).join("");
+}
+// 로그인한 회원은 메뉴가 있는 목록으로, 읽은 것은 관리자 통계의 기능별 사용률에 (10분 안은 한 번)
+try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))){for(const a of document.querySelectorAll("[data-list]"))a.href="../#read";
+import("../app.js").then(m=>m.sb.rpc("touch_feature",{p_feature:"read"})).catch(()=>{})}}catch{}
+// #이야기로 들어오면: 바둑판·글꼴이 들어오며 글이 길어진 뒤 그 자리로 다시 (그 사이 읽는 사람이 움직였으면 그대로)
+{const t=location.hash&&document.getElementById(location.hash.slice(1));let moved=false;for(const e of["wheel","touchstart","keydown","pointerdown"])addEventListener(e,()=>{moved=true},{once:true,passive:true});
+const go=()=>{if(t&&!moved)t.scrollIntoView({behavior:"instant"})};go();document.fonts?.ready.then(go);addEventListener("load",go)}
+</script></body></html>
